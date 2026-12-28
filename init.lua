@@ -13,6 +13,21 @@ local TAME_FOOD_COUNT = 4
 local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
+local MAX_FLY_ANIMATION_SPEED = 18
+local GROUND_BONES = {
+	"wingbone1left",
+	"wingbone1right",
+	"wingbone2left",
+	"wingbone2right",
+	"arm.upper.left",
+	"arm.upper.right",
+	"arm.middle.left",
+	"arm.middle.right",
+	"leg.upper.left",
+	"leg.upper.right",
+	"leg.middle.left",
+	"leg.middle.right",
+}
 local mod_storage = minetest.get_mod_storage()
 
 local function store_start_dragon(object)
@@ -61,6 +76,80 @@ local function ensure_visual(self)
 	object:set_attach(self.object, "", VISUAL_OFFSET, vector.zero())
 end
 
+local function rotate_bone(self, bone, x, y, z)
+	local previous = self._bone_rotations and self._bone_rotations[bone]
+	if previous and math.abs(previous.x - x) < 0.0001
+		and math.abs(previous.y - y) < 0.0001
+		and math.abs(previous.z - z) < 0.0001 then
+		return
+	end
+	self._bone_rotations = self._bone_rotations or {}
+	self._bone_rotations[bone] = vector.new(x, y, z)
+	self.object:set_bone_override(bone, {
+		rotation = {
+			vec = vector.new(x, y, z),
+			interpolation = 0.12,
+			absolute = false,
+		},
+	})
+end
+
+local function clear_ground_pose(self)
+	if not self._ground_pose then
+		return
+	end
+	for _, bone in ipairs(GROUND_BONES) do
+		self.object:set_bone_override(bone, nil)
+	end
+	self._bone_rotations = nil
+	self._ground_pose = false
+	self._animation_name = nil
+end
+
+local function update_ground_pose(self, mob, dtime)
+	if not self._ground_pose then
+		self.object:set_animation({x = 0, y = 0}, 0, 0, false)
+		self._animation_name = "ground"
+		self._ground_pose = true
+		self._walk_phase = 0
+		self._walk_strength = 0
+		self._pose_timer = 0.08
+	end
+	local velocity = mob.object:get_velocity()
+	local speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+	local target_strength = math.min(1, speed / 2.4)
+	local strength_difference = target_strength - self._walk_strength
+	self._walk_strength = self._walk_strength + math.max(
+		-dtime * 6,
+		math.min(dtime * 6, strength_difference)
+	)
+	if speed > 0.05 then
+		self._walk_phase = (self._walk_phase + dtime * (3.5 + speed * 1.25)) % (2 * math.pi)
+	end
+	self._pose_timer = (self._pose_timer or 0) + dtime
+	if self._pose_timer < 0.08 then
+		return
+	end
+	self._pose_timer = 0
+	local swing = math.sin(self._walk_phase) * 0.42 * self._walk_strength
+	local left_arm = swing
+	local right_arm = -swing
+	local left_leg = -swing
+	local right_leg = swing
+	rotate_bone(self, "wingbone1left", math.rad(-35), math.rad(25), 0)
+	rotate_bone(self, "wingbone1right", math.rad(-35), math.rad(-25), 0)
+	rotate_bone(self, "wingbone2left", math.rad(-45), math.rad(55), 0)
+	rotate_bone(self, "wingbone2right", math.rad(-45), math.rad(-55), 0)
+	rotate_bone(self, "arm.upper.left", left_arm, 0, 0)
+	rotate_bone(self, "arm.upper.right", right_arm, 0, 0)
+	rotate_bone(self, "leg.upper.left", left_leg, 0, 0)
+	rotate_bone(self, "leg.upper.right", right_leg, 0, 0)
+	rotate_bone(self, "arm.middle.left", math.max(0, -left_arm) * 0.65, 0, 0)
+	rotate_bone(self, "arm.middle.right", math.max(0, -right_arm) * 0.65, 0, 0)
+	rotate_bone(self, "leg.middle.left", math.max(0, -left_leg) * 0.65, 0, 0)
+	rotate_bone(self, "leg.middle.right", math.max(0, -right_leg) * 0.65, 0, 0)
+end
+
 minetest.register_entity(VISUAL_NAME, {
 	initial_properties = {
 		physical = false,
@@ -75,7 +164,7 @@ minetest.register_entity(VISUAL_NAME, {
 		collisionbox = {0, 0, 0, 0, 0, 0},
 		selectionbox = {0, 0, 0, 0, 0, 0},
 	},
-	on_step = function(self)
+	on_step = function(self, dtime)
 		local parent = self.object:get_attach()
 		if not parent then
 			self.object:remove()
@@ -95,6 +184,11 @@ minetest.register_entity(VISUAL_NAME, {
 			self.object:set_properties({glow = clipped and -1 or 0, shaded = not clipped})
 		end
 		mob._visual = self.object
+		if not mob._flying and not mob._landing then
+			update_ground_pose(self, mob, dtime or 0)
+			return
+		end
+		clear_ground_pose(self)
 		local animation_name = mob._current_animation or "stand"
 		local animations = mob.animation or {}
 		local first = animations[animation_name .. "_start"] or animations.stand_start
@@ -107,6 +201,9 @@ minetest.register_entity(VISUAL_NAME, {
 			speed = mob:get_animation_speed(animation_name) or speed
 		else
 			speed = animations[animation_name .. "_speed"] or speed
+		end
+		if animation_name == "fly" then
+			speed = math.min(speed, MAX_FLY_ANIMATION_SPEED)
 		end
 		if self._animation_name ~= animation_name then
 			self.object:set_animation(
