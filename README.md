@@ -42,16 +42,16 @@ LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 
 ## Fedora Silverblue med Flatpak
 
-Til Fedora Silverblue bruges det selvstændige script [scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
+Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). Scriptet forbereder en verden, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
 
 ```sh
-sh test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
+sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
 ```
 
 Scriptet finder én eksisterende verden eller opretter `dragemod`, sætter verdenen og spillerne i kreativtilstand og holder vejret klart, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. En kørende Luanti lukkes automatisk før installationen. Scriptet venter op til 10 sekunder og standser uden at ændre verdenen, hvis programmet stadig kører. En separat testudvidelse retter også eksisterende spilleres gemte overlevelsestilstand ved indlogging og deaktiverer den naturlige vejrcyklus. Ved flere verdener angives den ønskede verdensmappe:
 
 ```sh
-sh test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh Verdensmappe
+sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh Verdensmappe
 ```
 
 Ved opdatering af en eksisterende verden genskabes startdragen ved næste indlogging, hvis den mangler, medmindre funktionen er deaktiveret.

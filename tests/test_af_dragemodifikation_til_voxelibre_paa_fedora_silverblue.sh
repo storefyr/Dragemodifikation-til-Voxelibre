@@ -27,8 +27,8 @@ printf 'title = VoxeLibre\n' > "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME/gam
 VOXELIBRE_FIXTURE="$WORK/voxelibre.tar.gz"
 tar -czf "$VOXELIBRE_FIXTURE" -C "$WORK/voxelibre-fixture" "$VOXELIBRE_ROOT_NAME"
 
-SCRIPT="$WORK/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
-cp "$ROOT/scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
+SCRIPT="$WORK/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
+cp "$ROOT/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
 MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
 VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
 sed -i "s/^MOD_ARCHIVE_SHA256=.*/MOD_ARCHIVE_SHA256=$MOD_SUM/" "$SCRIPT"
