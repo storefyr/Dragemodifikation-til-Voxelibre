@@ -113,7 +113,7 @@ function object:get_pos()
 	end
 
 	function object:get_attach()
-		return self.attached_to
+		return self.attached_to, self.attach_bone, self.attach_offset, self.attach_rotation
 	end
 
 	function object:get_children()
@@ -136,6 +136,9 @@ function object:get_pos()
 		end
 		self.attached_to = nil
 		local entity = parent:get_luaentity()
+		if entity and entity.on_detach_child then
+			entity.on_detach_child(entity, self)
+		end
 		if entity and entity.detach_child then
 			entity.detach_child(entity, self)
 		end
@@ -766,9 +769,35 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	player.wielded = make_item("", 0)
 	mob_definition.on_rightclick(dragon, player)
 	assert_equal(dragon.driver, player)
-	assert_equal(player:get_attach(), dragon.object)
+	local anchor = dragon._ride_anchor
+	assert_equal(anchor ~= nil, true)
+	local anchor_parent, _, anchor_position = anchor:get_attach()
+	assert_equal(anchor_parent, dragon.object)
+	assert_near(anchor_position.y, 35)
+	local parent, _, position = player:get_attach()
+	assert_equal(parent, anchor)
+	assert_near(position.y, -13.5)
+	assert_near(anchor_position.y + position.y, dragon.driver_attach_at.y)
+	assert_equal(anchor:get_luaentity().driver, player)
 	mob_definition.on_rightclick(dragon, player)
 	assert_equal(dragon.driver, nil)
+	assert_equal(player:get_attach(), nil)
+	assert_equal(anchor:get_luaentity().driver, nil)
+	assert_equal(dragon._ride_anchor, anchor)
+end)
+
+test("rytteranker rydder fører ved direkte afstigning", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	mob_definition.on_rightclick(dragon, player)
+	local anchor = dragon._ride_anchor
+	assert_equal(anchor ~= nil, true)
+	player:set_detach()
+	assert_equal(dragon.driver, nil)
+	assert_equal(anchor:get_luaentity().driver, nil)
 	assert_equal(player:get_attach(), nil)
 end)
 
@@ -798,15 +827,24 @@ test("den synlige model følger væsenets flyveanimation", function()
 	assert_equal(visual.animation_speed, 18)
 end)
 
-test("død giver sadlen som bytte og fjerner den synlige model", function()
+test("død giver sadlen som bytte og fjerner model og rytteranker", function()
 	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
 	dragon._saddle = true
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
+	local player = make_player("spiller")
+	mob_definition.on_rightclick(dragon, player)
+	local anchor = dragon._ride_anchor
+	assert_equal(anchor ~= nil, true)
 	mob_definition.on_die(dragon, dragon.object:get_pos())
 	assert_equal(drops[1].name, SADDLE)
 	assert_equal(visual.removed, true)
 	assert_equal(dragon._visual, nil)
+	assert_equal(anchor.removed, true)
+	assert_equal(dragon._ride_anchor, nil)
+	assert_equal(dragon.driver, nil)
 end)
 
 test("rytter kan gå og hoppe uden at aktivere flyvning", function()

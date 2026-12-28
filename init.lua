@@ -4,6 +4,8 @@ local movement = dofile(mod_path .. "/movement.lua")
 
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
+local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
+local CAMERA_ANCHOR_OFFSET = {x = 0, y = 35, z = 0}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local VISUAL_OFFSET = {x = 0, y = -30, z = 0}
@@ -97,6 +99,100 @@ minetest.register_entity(VISUAL_NAME, {
 	end,
 })
 
+local function configure_ride_anchor(self, object)
+	local entity = object:get_luaentity()
+	entity._dragon = self
+	entity.player_rotation = vector.zero()
+	entity.driver_attach_at = {
+		x = self.driver_attach_at.x - CAMERA_ANCHOR_OFFSET.x,
+		y = self.driver_attach_at.y - CAMERA_ANCHOR_OFFSET.y,
+		z = self.driver_attach_at.z - CAMERA_ANCHOR_OFFSET.z,
+	}
+	entity.driver_eye_offset = vector.zero()
+	entity.driver_scale = {x = 1, y = 1}
+	return entity
+end
+
+local function ensure_ride_anchor(self)
+	if self._ride_anchor and self._ride_anchor:get_pos() then
+		return self._ride_anchor
+	end
+	if self.object.get_children then
+		local children = self.object:get_children() or {}
+		for _, object in ipairs(children) do
+			local entity = object:get_luaentity()
+			if entity and entity.name == RIDE_ANCHOR_NAME then
+				self._ride_anchor = object
+				configure_ride_anchor(self, object)
+				return object
+			end
+		end
+	end
+	local pos = self.object:get_pos()
+	if not pos then
+		return nil
+	end
+	local object = minetest.add_entity(pos, RIDE_ANCHOR_NAME)
+	if not object then
+		return nil
+	end
+	self._ride_anchor = object
+	configure_ride_anchor(self, object)
+	object:set_attach(self.object, "", CAMERA_ANCHOR_OFFSET, vector.zero())
+	return object
+end
+
+local function remove_ride_anchor(self)
+	if self._ride_anchor and self._ride_anchor:get_pos() then
+		self._ride_anchor:remove()
+	end
+	self._ride_anchor = nil
+end
+
+minetest.register_entity(RIDE_ANCHOR_NAME, {
+	initial_properties = {
+		physical = false,
+		visual = "sprite",
+		visual_size = {x = 0.01, y = 0.01},
+		textures = {"dragemod_usynlig.png"},
+		use_texture_alpha = true,
+		pointable = false,
+		collide_with_objects = false,
+		static_save = false,
+		collisionbox = {0, 0, 0, 0, 0, 0},
+		selectionbox = {0, 0, 0, 0, 0, 0},
+	},
+	on_step = function(self)
+		local parent = self.object:get_attach()
+		if not parent then
+			self.object:remove()
+			return
+		end
+		local dragon = parent:get_luaentity()
+		if not dragon or dragon.name ~= DRAGON_NAME then
+			self.object:remove()
+			return
+		end
+		self._dragon = dragon
+	end,
+	on_detach_child = function(self, child)
+		self.driver = nil
+		local dragon = self._dragon
+		if dragon and dragon.driver == child then
+			dragon.driver = nil
+			if dragon._flying then
+				movement.set_flight(dragon, false)
+			end
+		end
+	end,
+	on_detach = function(self)
+		local dragon = self._dragon
+		if dragon and dragon._ride_anchor == self.object then
+			dragon._ride_anchor = nil
+		end
+	end,
+})
+
 local function take_item(player, item)
 	if not minetest.is_creative_enabled(player:get_player_name()) then
 		item:take_item()
@@ -176,7 +272,14 @@ local function on_rightclick(self, clicker)
 	if not self._flying and (ground == nil or ground > 0.45) then
 		movement.set_flight(self, true)
 	end
-	mcl_mobs.attach(self, clicker)
+	local anchor = ensure_ride_anchor(self)
+	local anchor_entity = anchor and anchor:get_luaentity()
+	if not anchor_entity then
+		return
+	end
+	mcl_mobs.attach(anchor_entity, clicker)
+	self.driver = clicker
+	clicker:set_look_horizontal(self.object:get_yaw())
 	send_message(clicker, S("Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning."))
 end
 
@@ -185,6 +288,9 @@ local function on_detach_child(self, child)
 	if child == self._visual or (entity and entity.name == VISUAL_NAME) then
 		self._visual = nil
 		return true
+	end
+	if child == self._ride_anchor or (entity and entity.name == RIDE_ANCHOR_NAME) then
+		self._ride_anchor = nil
 	end
 	self._aux1_held = false
 	if self._flying then
@@ -201,6 +307,7 @@ local function on_die(self, pos)
 		minetest.add_item(pos, SADDLE)
 	end
 	remove_visual(self)
+	remove_ride_anchor(self)
 end
 
 local function do_custom(self, dtime)
@@ -305,7 +412,10 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	on_rightclick = on_rightclick,
 	detach_child = on_detach_child,
 	on_die = on_die,
-	on_corpse_remove = remove_visual,
+	on_corpse_remove = function(self)
+		remove_visual(self)
+		remove_ride_anchor(self)
+	end,
 })
 
 minetest.registered_entities[DRAGON_NAME].flight_check = function(self)
