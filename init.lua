@@ -268,6 +268,7 @@ local function on_rightclick(self, clicker)
 	end
 	movement.initialize(self)
 	self._aux1_held = false
+	self._rmb_held = true
 	local ground = movement.ground_distance(self)
 	if not self._flying and (ground == nil or ground > 0.45) then
 		movement.set_flight(self, true)
@@ -312,6 +313,14 @@ end
 
 local function do_custom(self, dtime)
 	ensure_visual(self)
+	local player = self.driver
+	local rmb_held = player and player:get_player_control().RMB and true or false
+	if player and rmb_held and not self._rmb_held and player:get_wielded_item():get_name() == "" then
+		self._rmb_held = true
+		mcl_mobs.detach(player, {x = 1, y = 0, z = 1})
+		return true
+	end
+	self._rmb_held = rmb_held
 	local skip, event = movement.update(self, dtime)
 	if event and self.driver then
 		if event == "takeoff" then
