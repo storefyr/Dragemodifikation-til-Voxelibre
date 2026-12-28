@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=0eb414bc2af3aec67e97f7b0f813a9b933d29cf9
+MOD_SHA=f894e7da86a6adef3987b4e1fc00e37b34de0dd0
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -15,7 +15,7 @@ mkdir -p "$HOME_DIR" "$MOCK_BIN"
 MOD_ROOT_NAME="Dragemodifikation-til-Voxelibre-$MOD_SHA"
 mkdir -p "$WORK/mod-fixture/$MOD_ROOT_NAME"
 cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$ROOT/README.md" "$ROOT/LICENSE" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
-cp -R "$ROOT/locale" "$ROOT/textures" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
+cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
 mkdir -p "$WORK/mod-fixture/$MOD_ROOT_NAME/tests/integration/worldmods"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORK/mod-fixture/$MOD_ROOT_NAME/tests/integration/worldmods/"
 MOD_FIXTURE="$WORK/mod.tar.gz"
@@ -107,6 +107,8 @@ WORLD="$USER_PATH/worlds/dragemod"
 test -f "$WORLD/world.mt"
 test -f "$WORLD/worldmods/dragemod/init.lua"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
+test -f "$WORLD/worldmods/dragemod/textures/dragemod_halsbaand.png"
+test -f "$WORLD/worldmods/dragemod/models/dragemod_halsbaand.obj"
 test -f "$WORLD/worldmods/dragemod_testkreativ/init.lua"
 test -f "$WORLD/worldmods/dragemod_testkreativ/mod.conf"
 test -f "$USER_PATH/games/voxelibre/game.conf"

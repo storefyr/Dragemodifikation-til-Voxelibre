@@ -1,16 +1,20 @@
 # Dragemodifikation til VoxeLibre
 
-Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller. Dragen bruger VoxeLibres egen animerede dragemodel, væsenmotor og ridnings-API.
+Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære en spiller. Dragen bruger VoxeLibres egen animerede dragemodel, væsenmotor og ridnings-API.
 
 ## Funktioner
 
 - Én garanteret startdrage nær den første spiller i hver verden.
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
-- Gang har foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
-- Vingebasken følger hastigheden op til 18 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.
+- Gang har en 30° løftet krop, foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
+- Modellens offset skifter mellem gang og flyvning, så benene holdes over jorden uden at ændre flyvestillingen.
+- Vingebasken følger hastigheden op til 20 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.
+- Svømning bruger modellens oprindelige frames 0–20 og har egen hastighed og vertikal styring.
+- Ridning på land har en fremadhastighed på 6 blokke/s uden væsenmotorens ekstra hastighedsdæmpning.
 - Tæmning med fire stykker råt oksekød.
 - Personligt ejerskab efter tæmning.
+- Tæmmede drager bærer et rødt halsbånd ved halsknoglen `neck1`, så de kan skelnes fra vilde drager.
 - Sadel fra VoxeLibres almindelige genstand `mcl_mobitems:saddle`.
 - Ridning med spillerens bevægelsestaster og mus.
 - Førstepersonskameraet følger et usynligt rytteranker, så det ikke klippes ind i dragemodellen.
@@ -28,7 +32,7 @@ Luk først en kørende udgave af verdenen, og kør derefter:
 sh scripts/install.sh /sti/til/verden
 ```
 
-Installationsskriptet kopierer mod-filerne til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Alle øvrige afhængigheder og grafikfiler følger med VoxeLibre.
+Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen, dens originale tekstur, lydene og alle øvrige afhængigheder følger med VoxeLibre.
 
 Installation og start kan også kombineres:
 
@@ -71,10 +75,10 @@ dragemod_startdrage = false
 | Højreklik med råt oksekød | Fodrer og tæmmer en vild drage efter fire fodringer |
 | Højreklik som ejer med en sadel | Lægger sadlen på dragen |
 | Højreklik som ejer med tom hånd | Stiger op eller ned, når sadlen er monteret |
-| Bevæg fremad/tilbage | Går eller flyver fremad/tilbage |
+| Bevæg fremad/tilbage | Går, svømmer eller flyver fremad/tilbage |
 | Mus | Styrer dragen |
-| Hop | Hopper under gang og stiger under flyvning |
-| Snig | Synker under flyvning |
+| Hop | Hopper under gang samt stiger under svømning og flyvning |
+| Snig | Synker under svømning og flyvning |
 | Specialtast (`aux1`, normalt E) | Skifter mellem flyvning og landing; tryk igen for at afbryde landing |
 
 Et gydeæg placerer normalt en tæmmet drage med placereren som ejer. VoxeLibres standardregel med at holde snig nede under placering fremkalder i stedet en vild drage. Naturligt fremkomne drager skal tæmmes.
@@ -102,10 +106,10 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Flyvehastighed med VoxeLibres faktiske dæmpning, opstigning, bremsning og modellens belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden den frosne jordanimation, diagonale bensving, stille vinger, flyveanimationens hastighedsloft og oprydning af knogleoverstyringer ved overgangen til flyvning. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 ## Grafik og licens
 
-Dragemodellen, teksturen og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den eneste medfølgende grafikfil er en gennemsigtig 1×1 PNG, som skjuler væsenmotorens styreentitet og det usynlige rytteranker, mens den synlige model følger som en vedhæftet entitetsmodel. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen.
+Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.

@@ -64,6 +64,7 @@ local function execute_server_checks()
 		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")
 		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
 		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
+		assert(minetest.registered_entities["dragemod:drage_halsbaand"], "Halsbåndsentiteten mangler")
 		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
 		assert(sheep_definition and sheep_definition.can_despawn == false, "Fårs aflastning er ændret")
 		assert(
@@ -76,12 +77,12 @@ local function execute_server_checks()
 		assert(visual_entity and visual_entity.name == "dragemod:drage_visual", "Forkert modelentitet")
 		local parent, _, position = visual:get_attach()
 		assert(parent == object, "Modellen er ikke vedhæftet dragen")
-		assert(position.y == -30, "Modellens højdeoffset er forkert")
+		assert(position.y == 24, "Modellens ganghøjdeoffset er forkert")
 		local visual_pos = visual:get_pos()
 		minetest.set_node(visual_pos, {name = "mcl_core:stone"})
 		visual_entity.on_step(visual_entity, 0)
 		local visual_properties = visual:get_properties()
-		assert(visual_properties.glow == -1, "Modellens lys blev ikke deaktiveret inde i en blok")
+		assert(visual_properties.glow == minetest.LIGHT_MAX, "Modellens fulde lys mangler inde i en blok")
 		assert(visual_properties.shaded == false, "Modellens skygge blev ikke deaktiveret inde i en blok")
 		minetest.set_node(visual_pos, {name = "air"})
 		visual_entity.on_step(visual_entity, 0)
@@ -100,6 +101,10 @@ local function execute_server_checks()
 		assert(ground_range.x == 0 and ground_range.y == 0, "Jordmodellens frameområde er ikke frosset")
 		assert(ground_speed == 0, "Jordmodellens flyveframes afspilles stadig")
 		local ground_overrides = visual:get_bone_overrides()
+		assert(math.abs(ground_overrides["body"].rotation.vec.x - math.rad(30)) < 0.0001, "Kroppens gangvinkel mangler")
+		assert(math.abs(ground_overrides["tail1"].rotation.vec.x - math.rad(-90)) < 0.0001, "Halens gangvinkel mangler")
+		local _, _, ground_position = visual:get_attach()
+		assert(ground_position.y == 24, "Gangoffset blev ikke genaktiveret")
 		local left_leg = ground_overrides["leg.upper.left"]
 		local right_leg = ground_overrides["leg.upper.right"]
 		assert(left_leg and right_leg, "Gangcyklussens benoverstyringer mangler")
@@ -118,15 +123,39 @@ local function execute_server_checks()
 		visual_entity.on_step(visual_entity, 0.1)
 		local flight_range, flight_speed = visual:get_animation()
 		assert(flight_range.x == 0 and flight_range.y == 20, "Flyveframes blev ikke genoptaget")
-		assert(flight_speed == 18, "Flyveanimationens hastighed er ikke loftet")
+		assert(flight_speed == 20, "Flyveanimationens hastighed er ikke loftet")
+		local _, _, flight_position = visual:get_attach()
+		assert(flight_position.y == -30, "Flyveoffset blev ikke genaktiveret")
 		local cleared_overrides = visual:get_bone_overrides()
-		for _, bone in ipairs({"wingbone1left", "wingbone1right", "leg.upper.left", "leg.upper.right"}) do
+		for _, bone in ipairs({"body", "tail1", "wingbone1left", "wingbone1right", "leg.upper.left", "leg.upper.right"}) do
 			local override = cleared_overrides[bone]
 			assert(override, "Knogleposten mangler efter flyveovergangen: " .. bone)
 			assert(override.rotation.vec.x == 0 and override.rotation.vec.y == 0 and override.rotation.vec.z == 0, "Knoglerotationen blev ikke nulstillet: " .. bone)
 			assert(override.position.vec.x == 0 and override.position.vec.y == 0 and override.position.vec.z == 0, "Knoglepositionen blev ikke nulstillet: " .. bone)
 			assert(override.scale.vec.x == 1 and override.scale.vec.y == 1 and override.scale.vec.z == 1, "Knogleskalaen blev ikke nulstillet: " .. bone)
 		end
+
+		minetest.set_node(spawn_pos, {name = "mcl_core:water_source"})
+		object:set_pos(spawn_pos)
+		object:set_velocity(vector.zero())
+		entity.tamed = true
+		entity._flying = false
+		entity._landing = false
+		entity._swimming = false
+		local swim_skip = entity.do_custom(entity, 0.1)
+		assert(swim_skip == false, "Svømning blev ikke overtaget af dragens bevægelseskode")
+		assert(entity._swimming == true, "Dragen registrerede ikke vand")
+		visual_entity.on_step(visual_entity, 0.1)
+		local swim_range = visual:get_animation()
+		assert(swim_range.x == 0 and swim_range.y == 20, "Svømmeframes blev ikke afspillet")
+		local _, _, swim_position = visual:get_attach()
+		assert(swim_position.y == -30, "Svømmeoffset er forkert")
+		minetest.set_node(spawn_pos, {name = "air"})
+		entity.do_custom(entity, 0.1)
+		assert(entity._swimming == false, "Dragen forblev i svømmetilstand på land")
+		visual_entity.on_step(visual_entity, 0.1)
+		local _, _, landed_position = visual:get_attach()
+		assert(landed_position.y == 24, "Gangoffset blev ikke genoprettet efter svømning")
 
 		object:set_pos(spawn_pos)
 		object:set_velocity(vector.zero())
@@ -180,14 +209,24 @@ local function execute_server_checks()
 			return 0
 		end
 		entity.driver = fake_player
-		entity._flying = true
+		entity._flying = false
 		entity._landing = false
+		controls.up = true
+		controls.jump = false
+		for _ = 1, 40 do
+			entity.check_death_and_slow_mob(entity)
+			entity.do_custom(entity, 0.1)
+		end
+		local velocity = object:get_velocity()
+		assert(math.abs(velocity.z - 6) < 0.001, "Dragens gangfart blev dæmpet af væsenmotoren")
+		entity._flying = true
+		controls.jump = true
 		for _ = 1, 40 do
 			entity.check_death_and_slow_mob(entity)
 			entity.do_custom(entity, 0.1)
 		end
 		local fast_speed = tonumber(minetest.settings:get("movement_speed_fast"))
-		local velocity = object:get_velocity()
+		velocity = object:get_velocity()
 		assert(math.abs(velocity.z - fast_speed) < 0.001, "Dragens flyvehastighed svarer ikke til spillerens")
 		assert(math.abs(velocity.y - fast_speed) < 0.001, "Dragens opstigning svarer ikke til spillerens")
 		controls.up = false
@@ -241,6 +280,9 @@ local function execute_player_checks(player, attempts)
 		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")
 		assert(start_entity._saddle == true, "Startdragen har ingen sadel")
 		assert(start_entity.persistent == true, "Startdragen er ikke blivende")
+		assert(start_entity._collar, "Startdragen har intet halsbånd")
+		local collar_parent, collar_bone = start_entity._collar:get_attach()
+		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
 		start_object:remove()
 
 		local player_pos = player:get_pos()
@@ -257,6 +299,10 @@ local function execute_player_checks(player, attempts)
 		end
 		assert(entity.tamed == true, "Dragen blev ikke tæmmet")
 		assert(entity.owner == player_name, "Dragen fik forkert ejer")
+		entity.do_custom(entity, 0)
+		assert(entity._collar, "Tæmningen oprettede ikke halsbåndet")
+		local tamed_collar_parent, tamed_collar_bone = entity._collar:get_attach()
+		assert(tamed_collar_parent == entity._visual and tamed_collar_bone == "neck1", "Halsbåndet blev ikke vedhæftet neck1")
 
 		player:set_wielded_item(ItemStack("mcl_mobitems:saddle 1"))
 		object:right_click(player)
@@ -272,12 +318,24 @@ local function execute_player_checks(player, attempts)
 		assert(anchor_position.y == 35, "Rytterankerets højdeoffset er forkert")
 		local parent, _, position = player:get_attach()
 		assert(parent == anchor, "Spilleren er ikke vedhæftet rytterankeret")
-		assert(position.y == -13.5, "Rytterens modregnede offset er forkert")
-		assert(anchor_position.y + position.y == 21.5, "Rytterens samlede højdeoffset er forkert")
+		assert(position.y == 10, "Rytterens gangoffset er forkert")
+		assert(anchor_position.y + position.y == 45, "Rytterens samlede ganghøjde er forkert")
+		local eye_offset = player:get_eye_offset()
+		assert(eye_offset.y == 20, "Kameraets gangoffset er forkert")
+		entity._flying = true
+		entity.do_custom(entity, 0.1)
+		parent, _, position = player:get_attach()
+		assert(parent == anchor, "Spilleren slap rytterankeret ved let")
+		assert(position.y == -13.5, "Rytterens flyveoffset er forkert")
+		assert(anchor_position.y + position.y == 21.5, "Rytterens samlede flyvehøjde er forkert")
+		eye_offset = player:get_eye_offset()
+		assert(eye_offset.y == 10, "Kameraets flyveoffset er forkert")
 
 		object:right_click(player)
 		assert(entity.driver == nil, "Spilleren steg ikke ned")
 		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
+		eye_offset = player:get_eye_offset()
+		assert(eye_offset.y == 0, "Kameraoffset blev ikke nulstillet ved afstigning")
 		mcl_gamemode.set_gamemode(player, "survival")
 		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
 		set_rain_for_reuse()

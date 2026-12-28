@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=0eb414bc2af3aec67e97f7b0f813a9b933d29cf9
-MOD_ARCHIVE_SHA256=3e144e0486e11363e91677fb6b15804398824d2af0ab749a23943bd5dd5578e9
+MOD_SHA=f894e7da86a6adef3987b4e1fc00e37b34de0dd0
+MOD_ARCHIVE_SHA256=b661f3905a074e0afa4ebe24894c3cce3cbd54645c3398494045c279d8ce1602
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -141,8 +141,8 @@ if [ -f "$DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dr
 fi
 mkdir -p "$DESTINATION"
 cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT/README.md" "$MOD_ROOT/LICENSE" "$DESTINATION/"
-rm -rf "$DESTINATION/locale" "$DESTINATION/textures"
-cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$DESTINATION/"
+rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
+cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$MOD_ROOT/models" "$DESTINATION/"
 
 TEST_MOD_ROOT="$MOD_ROOT/tests/integration/worldmods/dragemod_testkreativ"
 [ -f "$TEST_MOD_ROOT/init.lua" ] || fail "Testudvidelsen mangler i dragemodifikationens arkiv"
