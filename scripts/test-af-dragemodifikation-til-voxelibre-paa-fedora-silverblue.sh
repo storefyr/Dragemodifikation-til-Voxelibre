@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=a8530f80f8243b9bde9e33e62593422429994ef5
-MOD_ARCHIVE_SHA256=6bf91b65343ef550ca782a8e5434d4904a9f11154a95d16e9466972ff5a9691e
+MOD_SHA=a244ce4c42b0b301d70e4f4f8959c02bad9b9b3a
+MOD_ARCHIVE_SHA256=76fe7f1c4e012157feb93f9d241acef4db8c8e3355a150728fb38f0e01ee2bc9
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -38,6 +38,16 @@ download() {
 	expected=$3
 	curl -fsSL "$url" -o "$destination"
 	printf '%s  %s\n' "$expected" "$destination" | sha256sum -c -
+}
+
+set_world_setting() {
+	key=$1
+	value=$2
+	if grep -q "^$key[[:space:]]*=" "$WORLD/world.mt"; then
+		sed -i "s/^$key[[:space:]]*=.*/$key = $value/" "$WORLD/world.mt"
+	else
+		printf '\n%s = %s\n' "$key" "$value" >> "$WORLD/world.mt"
+	fi
 }
 
 if [ "$#" -eq 1 ]; then
@@ -116,13 +126,23 @@ cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT
 rm -rf "$DESTINATION/locale" "$DESTINATION/textures"
 cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$DESTINATION/"
 
-if grep -q '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt"; then
-	sed -i 's/^load_mod_dragemod[[:space:]]*=.*/load_mod_dragemod = true/' "$WORLD/world.mt"
-else
-	printf '\nload_mod_dragemod = true\n' >> "$WORLD/world.mt"
+TEST_MOD_ROOT="$MOD_ROOT/tests/integration/worldmods/dragemod_testkreativ"
+[ -f "$TEST_MOD_ROOT/init.lua" ] || fail "Testudvidelsen mangler i dragemodifikationens arkiv"
+TEST_DESTINATION="$WORLD/worldmods/dragemod_testkreativ"
+if [ -e "$TEST_DESTINATION" ] && [ ! -f "$TEST_DESTINATION/mod.conf" ]; then
+	fail "Destinationen er ikke en genkendt testudvidelsesmappe: $TEST_DESTINATION"
 fi
+if [ -f "$TEST_DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dragemod_testkreativ[[:space:]]*$' "$TEST_DESTINATION/mod.conf"; then
+	fail "Destinationen tilhører en anden mod: $TEST_DESTINATION"
+fi
+mkdir -p "$TEST_DESTINATION"
+cp "$TEST_MOD_ROOT/init.lua" "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/"
 
-printf 'Dragemod er installeret og aktiveret i %s\n' "$WORLD"
+set_world_setting creative_mode true
+set_world_setting load_mod_dragemod true
+set_world_setting load_mod_dragemod_testkreativ true
+
+printf 'Dragemod og kreativ testtilstand er installeret og aktiveret i %s\n' "$WORLD"
 trap - EXIT
 rm -rf "$WORK"
 flatpak run "$APP_ID" --world "$WORLD" --go

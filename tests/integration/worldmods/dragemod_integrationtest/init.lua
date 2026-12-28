@@ -66,6 +66,17 @@ local function execute_server_checks()
 		local parent, _, position = visual:get_attach()
 		assert(parent == object, "Modellen er ikke vedhæftet dragen")
 		assert(position.y == -30, "Modellens højdeoffset er forkert")
+		local visual_pos = visual:get_pos()
+		minetest.set_node(visual_pos, {name = "mcl_core:stone"})
+		visual_entity.on_step(visual_entity, 0)
+		local visual_properties = visual:get_properties()
+		assert(visual_properties.glow == -1, "Modellens lys blev ikke deaktiveret inde i en blok")
+		assert(visual_properties.shaded == false, "Modellens skygge blev ikke deaktiveret inde i en blok")
+		minetest.set_node(visual_pos, {name = "air"})
+		visual_entity.on_step(visual_entity, 0)
+		visual_properties = visual:get_properties()
+		assert(visual_properties.glow == 0, "Modellens almindelige lys blev ikke genoprettet")
+		assert(visual_properties.shaded == true, "Modellens almindelige skygge blev ikke genoprettet")
 
 		object:set_pos(spawn_pos)
 		object:set_velocity(vector.zero())
@@ -109,7 +120,37 @@ local function execute_server_checks()
 		assert(skip == false, "Landing blev ikke behandlet")
 		assert(entity._landing == false, "Dragen landede ikke")
 		assert(entity.fly == false, "Flyvetilstand blev ikke deaktiveret")
-		finish(true, "opstart, gydeæg, model, let og landing", true)
+
+		local controls = {up = true, jump = true}
+		local fake_player = {}
+		function fake_player:get_player_control()
+			return controls
+		end
+		function fake_player:get_look_horizontal()
+			return 0
+		end
+		entity.driver = fake_player
+		entity._flying = true
+		entity._landing = false
+		for _ = 1, 40 do
+			entity.do_custom(entity, 0.1)
+		end
+		local fast_speed = tonumber(minetest.settings:get("movement_speed_fast"))
+		local velocity = object:get_velocity()
+		assert(math.abs(velocity.z - fast_speed) < 0.001, "Dragens flyvehastighed svarer ikke til spillerens")
+		assert(math.abs(velocity.y - fast_speed) < 0.001, "Dragens opstigning svarer ikke til spillerens")
+		controls.up = false
+		controls.jump = false
+		for _ = 1, 40 do
+			entity.do_custom(entity, 0.1)
+		end
+		velocity = object:get_velocity()
+		assert(math.abs(velocity.z) < 0.001, "Dragen bremsede ikke horisontalt")
+		assert(math.abs(velocity.y) < 0.001, "Dragen bremsede ikke vertikalt")
+		entity.driver = nil
+		entity._flying = false
+		entity.fly = false
+		finish(true, "opstart, gydeæg, model, let, landing og flyvehastighed", true)
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)
@@ -181,7 +222,9 @@ local function execute_player_checks(player, attempts)
 		object:right_click(player)
 		assert(entity.driver == nil, "Spilleren steg ikke ned")
 		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
-		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning og afstigning")
+		mcl_gamemode.set_gamemode(player, "survival")
+		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
+		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning og kreativ genbrug")
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)

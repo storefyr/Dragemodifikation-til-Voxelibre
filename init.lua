@@ -86,6 +86,14 @@ minetest.register_entity(VISUAL_NAME, {
 			self.object:remove()
 			return
 		end
+		local pos = self.object:get_pos()
+		local node = pos and minetest.get_node(pos) or {name = "air"}
+		local definition = minetest.registered_nodes[node.name]
+		local clipped = definition ~= nil and definition.walkable == true
+		if self._light_clipped ~= clipped then
+			self._light_clipped = clipped
+			self.object:set_properties({glow = clipped and -1 or 0, shaded = not clipped})
+		end
 		mob._visual = self.object
 		local animation_name = mob._current_animation or "stand"
 		local animations = mob.animation or {}

@@ -4,7 +4,8 @@ local GRAVITY = -9.81
 local GROUND_PROBE = 24
 local GROUND_TOLERANCE = 0.45
 local WALK_SPEED = 5
-local FLY_SPEED = 10
+local FLY_SPEED = tonumber(minetest.settings:get("movement_speed_fast")) or 20
+local FLY_ACCELERATION = tonumber(minetest.settings:get("movement_acceleration_fast")) or 10
 local AUTONOMOUS_SPEED = 4.5
 
 local function random_range(minimum, maximum)
@@ -122,6 +123,42 @@ function movement.set_flight(self, enabled)
 	end
 end
 
+local function approach(current, target, maximum_difference)
+	if current < target then
+		return math.min(current + maximum_difference, target)
+	end
+	return math.max(current - maximum_difference, target)
+end
+
+local function drive_flight(self, dtime)
+	local controls = self.driver:get_player_control()
+	local velocity = copy_velocity(self.object)
+	local yaw = self.object:get_yaw() or 0
+	local speed = velocity.x * -math.sin(yaw) + velocity.z * math.cos(yaw)
+	local target_speed = 0
+	if controls.up then
+		target_speed = FLY_SPEED
+	elseif controls.down then
+		target_speed = -FLY_SPEED
+	end
+	speed = approach(speed, target_speed, FLY_ACCELERATION * dtime)
+
+	local target_vertical_speed = 0
+	if controls.jump and not controls.sneak then
+		target_vertical_speed = FLY_SPEED
+	elseif controls.sneak and not controls.jump then
+		target_vertical_speed = -FLY_SPEED
+	end
+	velocity.y = approach(velocity.y, target_vertical_speed, FLY_ACCELERATION * dtime)
+
+	self:set_yaw(self.driver:get_look_horizontal() - (self.rotate or 0), 2)
+	velocity.x = -math.sin(yaw) * speed
+	velocity.z = math.cos(yaw) * speed
+	self.object:set_velocity(velocity)
+	self.object:set_acceleration(vector.zero())
+	self:set_animation(speed == 0 and velocity.y == 0 and "stand" or "fly")
+end
+
 function movement.update_ridden(self, dtime)
 	movement.initialize(self)
 	local player = self.driver
@@ -144,9 +181,13 @@ function movement.update_ridden(self, dtime)
 
 	local can_fly = self._flying or self._landing
 	self.max_speed_forward = can_fly and FLY_SPEED or WALK_SPEED
-	self.max_speed_reverse = can_fly and 3 or 2
+	self.max_speed_reverse = can_fly and FLY_SPEED or 2
 	self.acc = vector.zero()
-	mcl_mobs.drive(self, can_fly and "fly" or "walk", "stand", can_fly, dtime)
+	if can_fly then
+		drive_flight(self, dtime)
+	else
+		mcl_mobs.drive(self, "walk", "stand", false, dtime)
+	end
 
 	if self._landing then
 		local velocity = copy_velocity(self.object)
