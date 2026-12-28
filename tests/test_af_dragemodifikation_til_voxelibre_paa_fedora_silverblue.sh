@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=f894e7da86a6adef3987b4e1fc00e37b34de0dd0
+MOD_SHA=c77645270f359afb976056cacd4f8bf355cd2d18
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -27,8 +27,8 @@ printf 'title = VoxeLibre\n' > "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME/gam
 VOXELIBRE_FIXTURE="$WORK/voxelibre.tar.gz"
 tar -czf "$VOXELIBRE_FIXTURE" -C "$WORK/voxelibre-fixture" "$VOXELIBRE_ROOT_NAME"
 
-SCRIPT="$WORK/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
-cp "$ROOT/scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
+SCRIPT="$WORK/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
+cp "$ROOT/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
 MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
 VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
 sed -i "s/^MOD_ARCHIVE_SHA256=.*/MOD_ARCHIVE_SHA256=$MOD_SUM/" "$SCRIPT"

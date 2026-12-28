@@ -14,7 +14,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth
       - name: Kontrollér script- og Lua-syntaks
         run: |
-          sh -n scripts/install.sh scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/integration/run.sh
+          sh -n scripts/install.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/integration/run.sh
           luac5.1 -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua
       - name: Kør enhedsafprøvninger
         run: lua5.1 tests/run.lua
