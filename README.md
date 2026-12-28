@@ -30,6 +30,22 @@ Installation og start kan også kombineres:
 LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 ```
 
+## Fedora Silverblue med Flatpak
+
+Til Fedora Silverblue bruges det selvstændige script [scripts/fedora-silverblue.sh](scripts/fedora-silverblue.sh). Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Luk Luanti, og kør:
+
+```sh
+sh fedora-silverblue.sh
+```
+
+Scriptet finder én eksisterende verden eller opretter `dragemod`, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. Ved flere verdener angives den ønskede verdensmappe:
+
+```sh
+sh fedora-silverblue.sh Verdensmappe
+```
+
+De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
+
 Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
 
 ## Brug
