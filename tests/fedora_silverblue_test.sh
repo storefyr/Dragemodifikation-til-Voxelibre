@@ -1,0 +1,125 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+MOD_SHA=2efefd3a86ea4a2408c47e5ae1fd8597ae39541c
+VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
+HOME_DIR="$WORK/home"
+MOCK_BIN="$WORK/bin"
+COMMAND_LOG="$WORK/commands.log"
+mkdir -p "$HOME_DIR" "$MOCK_BIN"
+: > "$COMMAND_LOG"
+
+MOD_ROOT_NAME="Dragemodifikation-til-Voxelibre-$MOD_SHA"
+mkdir -p "$WORK/mod-fixture/$MOD_ROOT_NAME"
+cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$ROOT/README.md" "$ROOT/LICENSE" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
+cp -R "$ROOT/locale" "$ROOT/textures" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
+MOD_FIXTURE="$WORK/mod.tar.gz"
+tar -czf "$MOD_FIXTURE" -C "$WORK/mod-fixture" "$MOD_ROOT_NAME"
+
+VOXELIBRE_ROOT_NAME="VoxeLibre-$VOXELIBRE_SHA"
+mkdir -p "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME"
+printf 'title = VoxeLibre\n' > "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME/game.conf"
+VOXELIBRE_FIXTURE="$WORK/voxelibre.tar.gz"
+tar -czf "$VOXELIBRE_FIXTURE" -C "$WORK/voxelibre-fixture" "$VOXELIBRE_ROOT_NAME"
+
+SCRIPT="$WORK/fedora-silverblue.sh"
+cp "$ROOT/scripts/fedora-silverblue.sh" "$SCRIPT"
+MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
+VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
+sed -i "s/^MOD_ARCHIVE_SHA256=.*/MOD_ARCHIVE_SHA256=$MOD_SUM/" "$SCRIPT"
+sed -i "s/^VOXELIBRE_ARCHIVE_SHA256=.*/VOXELIBRE_ARCHIVE_SHA256=$VOXELIBRE_SUM/" "$SCRIPT"
+
+cat > "$MOCK_BIN/curl" <<'__MOCK_CURL__'
+#!/bin/sh
+set -eu
+URL=
+DESTINATION=
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-o)
+			DESTINATION=$2
+			shift 2
+			;;
+		-*)
+			shift
+			;;
+		*)
+			URL=$1
+			shift
+			;;
+	esac
+done
+printf 'curl %s\n' "$URL" >> "$COMMAND_LOG"
+case "$URL" in
+	*storefyr*) cp "$MOD_FIXTURE" "$DESTINATION" ;;
+	*VoxeLibre*) cp "$VOXELIBRE_FIXTURE" "$DESTINATION" ;;
+	*) exit 1 ;;
+esac
+__MOCK_CURL__
+
+cat > "$MOCK_BIN/flatpak" <<'__MOCK_FLATPAK__'
+#!/bin/sh
+set -eu
+printf 'flatpak %s\n' "$*" >> "$COMMAND_LOG"
+case "$1" in
+	info)
+		exit 0
+		;;
+	ps)
+		if [ "${FLATPAK_RUNNING:-0}" = "1" ]; then
+			printf 'org.luanti.luanti\n'
+		fi
+		exit 0
+		;;
+	run)
+		exit 0
+		;;
+	*)
+		exit 1
+		;;
+esac
+__MOCK_FLATPAK__
+chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/flatpak"
+
+run_script() {
+	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" VOXELIBRE_FIXTURE="$VOXELIBRE_FIXTURE" sh "$SCRIPT" "$@"
+}
+
+cd "$WORK"
+run_script
+USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
+WORLD="$USER_PATH/worlds/dragemod"
+test -f "$WORLD/world.mt"
+test -f "$WORLD/worldmods/dragemod/init.lua"
+test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
+test -f "$USER_PATH/games/voxelibre/game.conf"
+grep -q '^load_mod_dragemod = true$' "$WORLD/world.mt"
+grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
+
+run_script
+test "$(grep -c '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt")" -eq 1
+test "$(grep -c 'codeload.github.com/VoxeLibre' "$COMMAND_LOG")" -eq 1
+test "$(grep -c 'codeload.github.com/storefyr' "$COMMAND_LOG")" -eq 2
+
+mkdir -p "$USER_PATH/worlds/anden"
+cp "$WORLD/world.mt" "$USER_PATH/worlds/anden/world.mt"
+set +e
+run_script > "$WORK/flere-verdener.log" 2>&1
+STATUS=$?
+set -e
+test "$STATUS" -eq 2
+grep -q 'Flere verdener fundet' "$WORK/flere-verdener.log"
+
+export FLATPAK_RUNNING=1
+set +e
+run_script "$WORLD" > "$WORK/kørende.log" 2>&1
+STATUS=$?
+set -e
+unset FLATPAK_RUNNING
+test "$STATUS" -eq 1
+grep -q 'Luk Luanti' "$WORK/kørende.log"
+
+printf 'Fedora Silverblue-scriptet bestod alle mock-afprøvninger\n'
