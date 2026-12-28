@@ -7,6 +7,8 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 - Én garanteret startdrage nær den første spiller i hver verden.
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
+- Gang har foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
+- Vingebasken følger hastigheden op til 18 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.
 - Tæmning med fire stykker råt oksekød.
 - Personligt ejerskab efter tæmning.
 - Sadel fra VoxeLibres almindelige genstand `mcl_mobitems:saddle`.
@@ -100,7 +102,7 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Flyvehastighed med VoxeLibres faktiske dæmpning, opstigning, bremsning og modellens belysning ved blokklipning kontrolleres også. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Flyvehastighed med VoxeLibres faktiske dæmpning, opstigning, bremsning og modellens belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden den frosne jordanimation, diagonale bensving, stille vinger, flyveanimationens hastighedsloft og oprydning af knogleoverstyringer ved overgangen til flyvning. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 ## Grafik og licens
 

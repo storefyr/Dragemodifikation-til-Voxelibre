@@ -90,6 +90,45 @@ local function execute_server_checks()
 		assert(visual_properties.shaded == true, "Modellens almindelige skygge blev ikke genoprettet")
 
 		object:set_pos(spawn_pos)
+		object:set_velocity(vector.new(0, 0, 2.4))
+		entity._flying = false
+		entity._landing = false
+		for _ = 1, 5 do
+			visual_entity.on_step(visual_entity, 0.1)
+		end
+		local ground_range, ground_speed = visual:get_animation()
+		assert(ground_range.x == 0 and ground_range.y == 0, "Jordmodellens frameområde er ikke frosset")
+		assert(ground_speed == 0, "Jordmodellens flyveframes afspilles stadig")
+		local ground_overrides = visual:get_bone_overrides()
+		local left_leg = ground_overrides["leg.upper.left"]
+		local right_leg = ground_overrides["leg.upper.right"]
+		assert(left_leg and right_leg, "Gangcyklussens benoverstyringer mangler")
+		assert(math.abs(left_leg.rotation.vec.x + right_leg.rotation.vec.x) < 0.0001, "Benene svinger ikke modsat")
+		assert(math.abs(left_leg.rotation.vec.x) > 0.01, "Gangcyklussen bevæger ikke benene")
+		local wing_override = ground_overrides["wingbone1left"]
+		assert(wing_override and wing_override.rotation.absolute == false, "Vingernes jordstilling mangler")
+		local wing_angle = wing_override.rotation.vec.y
+		visual_entity.on_step(visual_entity, 0.1)
+		ground_overrides = visual:get_bone_overrides()
+		assert(math.abs(ground_overrides["wingbone1left"].rotation.vec.y - wing_angle) < 0.0001, "Vingerne bevæger sig under gang")
+
+		entity._flying = true
+		entity._current_animation = "fly"
+		object:set_velocity(vector.new(0, 25, 25))
+		visual_entity.on_step(visual_entity, 0.1)
+		local flight_range, flight_speed = visual:get_animation()
+		assert(flight_range.x == 0 and flight_range.y == 20, "Flyveframes blev ikke genoptaget")
+		assert(flight_speed == 18, "Flyveanimationens hastighed er ikke loftet")
+		local cleared_overrides = visual:get_bone_overrides()
+		for _, bone in ipairs({"wingbone1left", "wingbone1right", "leg.upper.left", "leg.upper.right"}) do
+			local override = cleared_overrides[bone]
+			assert(override, "Knogleposten mangler efter flyveovergangen: " .. bone)
+			assert(override.rotation.vec.x == 0 and override.rotation.vec.y == 0 and override.rotation.vec.z == 0, "Knoglerotationen blev ikke nulstillet: " .. bone)
+			assert(override.position.vec.x == 0 and override.position.vec.y == 0 and override.position.vec.z == 0, "Knoglepositionen blev ikke nulstillet: " .. bone)
+			assert(override.scale.vec.x == 1 and override.scale.vec.y == 1 and override.scale.vec.z == 1, "Knogleskalaen blev ikke nulstillet: " .. bone)
+		end
+
+		object:set_pos(spawn_pos)
 		object:set_velocity(vector.zero())
 		object:set_acceleration(vector.zero())
 		entity.tamed = false

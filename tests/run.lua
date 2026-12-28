@@ -38,6 +38,7 @@ local function new_object(pos)
 		acceleration = vector.zero(),
 		children = {},
 		properties = {},
+		bone_overrides = {},
 		yaw = 0,
 		controls = {},
 	}
@@ -102,6 +103,14 @@ function object:get_pos()
 
 	function object:set_animation_frame_speed(speed)
 		self.animation_speed = speed
+	end
+
+	function object:set_bone_override(bone, override)
+		self.bone_overrides[bone] = copy(override)
+	end
+
+	function object:get_bone_override(bone)
+		return copy(self.bone_overrides[bone] or {})
 	end
 
 	function object:set_attach(parent, bone, offset, rotation)
@@ -572,7 +581,15 @@ local function make_dragon()
 	end
 
 	function entity:get_animation_speed(name)
-		return self.animation[name .. "_speed"] or 15
+		local speed = self.animation[name .. "_speed"] or 15
+		if name == "walk" or name == "run" or name == "fly" then
+			local velocity = self.object:get_velocity()
+			local horizontal_speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+			if horizontal_speed > 0.05 then
+				speed = speed * (horizontal_speed / math.max(1, self.run_velocity or 1))
+			end
+		end
+		return speed
 	end
 
 	setmetatable(entity, {__index = mob_definition})
@@ -999,12 +1016,110 @@ test("den synlige model følger væsenets flyveanimation", function()
 	assert_equal(visual ~= nil, true)
 	assert_equal(visual:get_attach(), dragon.object)
 	assert_equal(visual.attach_offset.y, -30)
+	dragon._flying = true
 	dragon._current_animation = "fly"
 	local entity = visual:get_luaentity()
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 20)
 	assert_equal(visual.animation_speed, 18)
+end)
+
+test("flyveanimationen loftes ved vandret topfart men ikke ved lavere hastighed", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	dragon._flying = true
+	dragon._current_animation = "fly"
+	dragon.object:set_velocity(vector.new(0, 25, 25))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.animation_range.x, 0)
+	assert_equal(visual.animation_range.y, 20)
+	assert_equal(visual.animation_speed, 18)
+	dragon.object:set_velocity(vector.new(0, 0, 2))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_near(visual.animation_speed, 9)
+	dragon.object:set_velocity(vector.new(0, 25, 0))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.animation_speed, 18)
+end)
+
+test("jordstilling fryser flyveframes og går med diagonale bensving og stille vinger", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	dragon._current_animation = "walk"
+	dragon.object:set_velocity(vector.new(0, 0, 2.4))
+	for _ = 1, 5 do
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	end
+	assert_equal(visual.animation_range.x, 0)
+	assert_equal(visual.animation_range.y, 0)
+	assert_equal(visual.animation_speed, 0)
+	local overrides = visual.bone_overrides
+	local left_leg = overrides["leg.upper.left"].rotation.vec.x
+	local right_leg = overrides["leg.upper.right"].rotation.vec.x
+	local left_arm = overrides["arm.upper.left"].rotation.vec.x
+	local right_arm = overrides["arm.upper.right"].rotation.vec.x
+	assert_near(left_leg, -right_leg)
+	assert_near(left_arm, -right_arm)
+	assert_near(left_leg, right_arm)
+	assert_near(left_arm, right_leg)
+	assert_equal(math.abs(left_leg) > 0.01, true)
+	assert_equal(overrides["wingbone1left"].rotation.absolute, false)
+	assert_near(overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
+	assert_near(overrides["wingbone1right"].rotation.vec.y, math.rad(-25))
+	local wing_angle = overrides["wingbone2left"].rotation.vec.y
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
+end)
+
+test("overgang til flyvning rydder jordstilling og genoptager loftede flyveframes", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.bone_overrides["wingbone1left"] ~= nil, true)
+	dragon._flying = true
+	dragon._current_animation = "fly"
+	dragon.object:set_velocity(vector.new(0, 25, 25))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.animation_range.x, 0)
+	assert_equal(visual.animation_range.y, 20)
+	assert_equal(visual.animation_speed, 18)
+	for bone, override in pairs(visual.bone_overrides) do
+		assert_equal(override, nil, bone)
+	end
+end)
+
+test("landing genaktiverer jordstilling efter flyvning", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	dragon._flying = true
+	dragon._current_animation = "fly"
+	dragon.object:set_velocity(vector.new(0, 25, 25))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	dragon._flying = false
+	dragon._landing = false
+	dragon._current_animation = "stand"
+	dragon.object:set_velocity(vector.zero())
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.animation_range.x, 0)
+	assert_equal(visual.animation_range.y, 0)
+	assert_equal(visual.animation_speed, 0)
+	assert_near(visual.bone_overrides["leg.upper.left"].rotation.vec.x, 0)
+	assert_near(visual.bone_overrides["leg.upper.right"].rotation.vec.x, 0)
+	assert_near(visual.bone_overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
+	dragon.object:set_velocity(vector.new(0, 0, 2.4))
+	for _ = 1, 5 do
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	end
+	assert_equal(math.abs(visual.bone_overrides["leg.upper.left"].rotation.vec.x) > 0.01, true)
 end)
 
 test("den synlige model beholder farver inde i blokke og genoptager normal belysning", function()
