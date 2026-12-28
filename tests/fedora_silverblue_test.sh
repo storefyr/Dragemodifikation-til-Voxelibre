@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=aed3d2f6fafff215220e3abeccb7a0a76fed5884
+MOD_SHA=a8530f80f8243b9bde9e33e62593422429994ef5
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -97,10 +97,12 @@ test -f "$WORLD/worldmods/dragemod/init.lua"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
 test -f "$USER_PATH/games/voxelibre/game.conf"
 grep -q '^load_mod_dragemod = true$' "$WORLD/world.mt"
+grep -q '^creative_mode = true$' "$WORLD/world.mt"
 grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
 
 run_script
 test "$(grep -c '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt")" -eq 1
+test "$(grep -c '^creative_mode[[:space:]]*=' "$WORLD/world.mt")" -eq 1
 test "$(grep -c 'codeload.github.com/VoxeLibre' "$COMMAND_LOG")" -eq 1
 test "$(grep -c 'codeload.github.com/storefyr' "$COMMAND_LOG")" -eq 2
 
@@ -122,4 +124,4 @@ unset FLATPAK_RUNNING
 test "$STATUS" -eq 1
 grep -q 'Luk Luanti' "$WORK/kørende.log"
 
-printf 'Fedora Silverblue-scriptet bestod alle mock-afprøvninger\n'
+printf 'Test af dragemodifikation til VoxeLibre på Fedora Silverblue bestod alle mock-afprøvninger\n'

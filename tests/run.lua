@@ -152,8 +152,14 @@ function object:get_pos()
 	end
 
 	function object:remove()
+		if self.removed then
+			return
+		end
 		if self.attached_to then
 			self:set_detach()
+		end
+		if self.luaentity and self.luaentity.on_deactivate then
+			self.luaentity.on_deactivate(self.luaentity, true)
 		end
 		self.removed = true
 	end
@@ -208,6 +214,7 @@ local start_dragon_enabled = true
 local start_grounds = {}
 local start_spawn_fails = false
 local spawn_calls = {}
+local start_objects = {}
 local node_changes = {}
 local join_player_callback = nil
 local logs = {}
@@ -241,6 +248,29 @@ function mod_storage:set_int(name, value)
 	mod_storage_data[name] = value
 end
 
+function mod_storage:get_string(name)
+	return mod_storage_data[name] or ""
+end
+
+function mod_storage:set_string(name, value)
+	mod_storage_data[name] = value
+end
+
+function minetest.pos_to_string(pos)
+	return string.format("%f,%f,%f", pos.x, pos.y, pos.z)
+end
+
+function minetest.string_to_pos(text)
+	if not text or text == "" then
+		return nil
+	end
+	local x, y, z = text:match("^([^,]+),([^,]+),([^,]+)$")
+	if not x then
+		return nil
+	end
+	return {x = tonumber(x), y = tonumber(y), z = tonumber(z)}
+end
+
 function minetest.get_mod_storage()
 	return mod_storage
 end
@@ -250,7 +280,23 @@ function minetest.register_on_joinplayer(callback)
 end
 
 function minetest.emerge_area(_, _, callback)
-	callback()
+	callback(nil, nil, 0)
+end
+
+function minetest.get_objects_inside_radius(center, radius)
+	local objects = {}
+	for _, object in ipairs(start_objects) do
+		local pos = object:get_pos()
+		if not object.removed and pos then
+			local dx = pos.x - center.x
+			local dy = pos.y - center.y
+			local dz = pos.z - center.z
+			if dx * dx + dy * dy + dz * dz <= radius * radius then
+				objects[#objects + 1] = object
+			end
+		end
+	end
+	return objects
 end
 
 function minetest.find_nodes_in_area_under_air(_, _, nodenames)
@@ -380,6 +426,7 @@ function mcl_mobs.spawn(pos, name, options)
 	}
 	setmetatable(entity, {__index = mob_definition})
 	object.luaentity = entity
+	start_objects[#start_objects + 1] = object
 	call.object = object
 	call.entity = entity
 	return object
@@ -551,6 +598,7 @@ local function test(name, callback)
 	start_grounds = {}
 	start_spawn_fails = false
 	spawn_calls = {}
+	start_objects = {}
 	node_changes = {}
 	logs = {}
 	local ok, err = xpcall(callback, debug.traceback)
@@ -607,6 +655,59 @@ test("første spiller får én tæmmet og sadlet startdrage", function()
 	assert_equal(messages[#messages].message, "En tæmmet og sadlet startdrage er fremkommet i nærheden.")
 	join_player_callback(make_player("anden"))
 	assert_equal(#spawn_calls, 1)
+end)
+
+test("aktivering tilsidesætter ældre aflastningsdata", function()
+	local dragon = make_dragon()
+	dragon.can_despawn = true
+	dragon._start_dragon = true
+	dragon.persistent = false
+	mob_definition.after_activate(dragon)
+	assert_equal(dragon.can_despawn, false)
+	assert_equal(dragon.persistent, true)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
+end)
+
+test("midlertidigt aflæst startdrage dubleres ikke", function()
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	local entity = spawn_calls[1].entity
+	mob_definition.on_deactivate(entity, false)
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+end)
+
+test("fjernet startdrage genskabes ved næste login", function()
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	local first = spawn_calls[1]
+	first.object:remove()
+	assert_equal(mod_storage_data.start_dragon_spawned, 0)
+	assert_equal(mod_storage_data.start_dragon_position, "")
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 2)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(spawn_calls[2].entity ~= first.entity, true)
+end)
+
+test("ældre verden uden startdrage får en erstatning", function()
+	mod_storage_data.start_dragon_spawned = 1
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
+end)
+
+test("ældre verden med startdrage dubleres ikke", function()
+	local object = mcl_mobs.spawn({x = 3.5, y = 64.01, z = 0.5}, DRAGON_NAME, {force = true})
+	object:get_luaentity()._start_dragon = true
+	mod_storage_data.start_dragon_spawned = 1
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
 end)
 
 test("startdrage kan deaktiveres", function()
