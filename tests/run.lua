@@ -117,6 +117,9 @@ function object:get_pos()
 	end
 
 	function object:get_children()
+		if #self.children == 0 then
+			return nil
+		end
 		return self.children
 	end
 
@@ -493,7 +496,7 @@ test("initialiserer gang og ridningsparametre", function()
 	assert_equal(dragon._flying, false)
 	assert_equal(dragon._landing, false)
 	assert_equal(dragon.max_speed_forward, 5)
-	assert_equal(dragon.driver_attach_at.y, 2.15)
+	assert_equal(dragon.driver_attach_at.y, 21.5)
 	assert_equal(dragon.driver_scale.x, 1)
 	assert_near(movement.ground_distance(dragon), 0)
 end)
@@ -626,7 +629,7 @@ test("den synlige model følger væsenets flyveanimation", function()
 	local visual = dragon._visual
 	assert_equal(visual ~= nil, true)
 	assert_equal(visual:get_attach(), dragon.object)
-	assert_equal(visual.attach_offset.y, -3)
+	assert_equal(visual.attach_offset.y, -30)
 	dragon._current_animation = "fly"
 	local entity = visual:get_luaentity()
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)

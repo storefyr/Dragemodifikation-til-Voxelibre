@@ -6,7 +6,7 @@ local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
-local VISUAL_OFFSET = {x = 0, y = -3, z = 0}
+local VISUAL_OFFSET = {x = 0, y = -30, z = 0}
 local TAME_FOOD_COUNT = 4
 
 local function remove_visual(self)
@@ -21,7 +21,8 @@ local function ensure_visual(self)
 		return
 	end
 	if self.object.get_children then
-		for _, object in ipairs(self.object:get_children()) do
+		local children = self.object:get_children() or {}
+		for _, object in ipairs(children) do
 			local entity = object:get_luaentity()
 			if entity and entity.name == VISUAL_NAME then
 				self._visual = object

@@ -36,7 +36,7 @@ function movement.initialize(self)
 	self.accel = 6
 	self.run_velocity = 4
 	self.terrain_type = 3
-	self.driver_attach_at = {x = 0, y = 2.15, z = 0}
+	self.driver_attach_at = {x = 0, y = 21.5, z = 0}
 	self.driver_eye_offset = vector.zero()
 	self.driver_scale = {x = 1, y = 1}
 	self.player_rotation = vector.zero()

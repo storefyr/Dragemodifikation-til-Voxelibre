@@ -14,13 +14,23 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
-## Installation
+## Automatiseret installation
 
-1. Kopiér depotets indhold til en mappe ved navn `dragemod` i VoxeLibres `mods`-mappe.
-2. Aktivér `dragemod` for verdenen.
-3. Genstart verdenen.
+Luk først en kørende udgave af verdenen, og kør derefter:
 
-Alle øvrige afhængigheder og grafikfiler følger med VoxeLibre. Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
+```sh
+sh scripts/install.sh /sti/til/verden
+```
+
+Installationsskriptet kopierer mod-filerne til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Alle øvrige afhængigheder og grafikfiler følger med VoxeLibre.
+
+Installation og start kan også kombineres:
+
+```sh
+LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
+```
+
+Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
 
 ## Brug
 
@@ -45,16 +55,22 @@ dragemod:drage = 1800,1
 
 Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
 
-## Kontroller
+## Automatiserede kontroller
 
 Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 
 ```sh
-luac -p init.lua movement.lua tests/run.lua
+luac -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
+sh tests/install_test.sh
+sh tests/integration/run.sh
 ```
 
-Afprøvningerne bruger efterlignede VoxeLibre-funktioner og kræver ikke en kørende spilserver.
+Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
+
+Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
+
+Integrationstesten kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 ## Grafik og licens
 

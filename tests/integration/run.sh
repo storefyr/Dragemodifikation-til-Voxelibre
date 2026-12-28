@@ -1,0 +1,214 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+WORK=$(mktemp -d /tmp/dragemod-integration-XXXXXX)
+SERVER_PID=
+CLIENT_PID=
+
+cleanup() {
+	STATUS=$?
+	trap - EXIT
+	set +e
+	if [ -n "$CLIENT_PID" ] && kill -0 "$CLIENT_PID" 2>/dev/null; then
+		kill -TERM -- "-$CLIENT_PID" 2>/dev/null
+		kill -TERM "$CLIENT_PID" 2>/dev/null
+		wait "$CLIENT_PID" 2>/dev/null
+	fi
+	if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+		kill -TERM "$SERVER_PID" 2>/dev/null
+		wait "$SERVER_PID" 2>/dev/null
+	fi
+	if [ "${DRAGEMOD_KEEP_TEMP:-0}" = "1" ]; then
+		printf 'Midlertidige testfiler: %s\n' "$WORK"
+	else
+		rm -rf "$WORK"
+	fi
+	exit "$STATUS"
+}
+trap cleanup EXIT
+
+LUANTI_RELEASE='5.18.1-3%402026-12-22_1797965708'
+VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
+VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
+
+case "$(uname -m)" in
+	x86_64)
+		LUANTI_ASSET=Luanti-5.18.1-3-anylinux-x86_64.AppImage
+		LUANTI_SHA256=fe03cd804578c6b4de348b88e6241df5e130909929c527f40fc1e652a8d85553
+		;;
+	aarch64|arm64)
+		LUANTI_ASSET=Luanti-5.18.1-3-anylinux-aarch64.AppImage
+		LUANTI_SHA256=a9400f457091c05cb064b855d6959a9efe816233d95a9688a1878511591dec4c
+		;;
+	*)
+		printf 'Uunderstøttet arkitektur: %s\n' "$(uname -m)" >&2
+		exit 1
+		;;
+esac
+
+CLIENT_MODE=${DRAGEMOD_TEST_CLIENT:-auto}
+if [ "$CLIENT_MODE" = "auto" ]; then
+	if command -v xvfb-run >/dev/null 2>&1; then
+		CLIENT_MODE=1
+	else
+		CLIENT_MODE=0
+	fi
+fi
+if [ "$CLIENT_MODE" != "0" ] && [ "$CLIENT_MODE" != "1" ]; then
+	printf 'DRAGEMOD_TEST_CLIENT skal være 0, 1 eller auto\n' >&2
+	exit 2
+fi
+if [ "$CLIENT_MODE" = "1" ] && ! command -v xvfb-run >/dev/null 2>&1; then
+	printf 'Klienttesten kræver xvfb-run og xauth\n' >&2
+	exit 1
+fi
+
+CACHE=${DRAGEMOD_CACHE:-$WORK}
+mkdir -p "$CACHE"
+APPIMAGE="$CACHE/$LUANTI_ASSET"
+ARCHIVE="$CACHE/voxelibre-$VOXELIBRE_SHA.tar.gz"
+if [ ! -f "$APPIMAGE" ]; then
+	curl -fsSL "https://github.com/pkgforge-dev/Luanti-AppImage/releases/download/$LUANTI_RELEASE/$LUANTI_ASSET" -o "$APPIMAGE"
+fi
+printf '%s  %s\n' "$LUANTI_SHA256" "$APPIMAGE" | sha256sum -c -
+if [ ! -f "$ARCHIVE" ]; then
+	curl -fsSL "https://codeload.github.com/VoxeLibre/VoxeLibre/tar.gz/$VOXELIBRE_SHA" -o "$ARCHIVE"
+fi
+printf '%s  %s\n' "$VOXELIBRE_ARCHIVE_SHA256" "$ARCHIVE" | sha256sum -c -
+
+mkdir -p "$WORK/appimage" "$WORK/home/.minetest/games" "$WORK/home" "$WORK/xdg"
+chmod 700 "$WORK/xdg"
+ln -s .minetest "$WORK/home/.luanti"
+chmod +x "$APPIMAGE"
+cd "$WORK/appimage"
+"$APPIMAGE" --appimage-extract >/dev/null
+LUANTI="$WORK/appimage/squashfs-root/AppRun"
+cd "$ROOT"
+tar -xzf "$ARCHIVE" -C "$WORK/home/.minetest/games"
+mv "$WORK/home/.minetest/games/VoxeLibre-$VOXELIBRE_SHA" "$WORK/home/.minetest/games/voxelibre"
+
+WORLD="$WORK/world"
+mkdir -p "$WORLD/worldmods/dragemod"
+cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
+cp -R "$ROOT/locale" "$ROOT/textures" "$WORLD/worldmods/dragemod/"
+cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/worldmods/"
+
+cat > "$WORLD/world.mt" <<'__WORLD_MT__'
+gameid = voxelibre
+backend = sqlite3
+player_backend = sqlite3
+auth_backend = sqlite3
+mod_storage_backend = sqlite3
+load_mod_dragemod = true
+load_mod_dragemod_integrationtest = true
+__WORLD_MT__
+
+PORT=$(python3 - <<'PY'
+import socket
+sock = socket.socket()
+sock.bind(('127.0.0.1', 0))
+print(sock.getsockname()[1])
+sock.close()
+PY
+)
+
+CONFIG="$WORK/minetest.conf"
+cat > "$CONFIG" <<__MINETEST_CONF__
+bind_address = 127.0.0.1
+port = $PORT
+server_announce = false
+enable_remote_media_server = false
+enable_player_register = true
+default_privs = interact, shout
+dragemod:drage = 0,1
+dragemod_test_client = $CLIENT_MODE
+__MINETEST_CONF__
+
+LOG="$WORK/luanti.log"
+OUTPUT="$WORK/luanti-output.log"
+CLIENT_LOG="$WORK/client.log"
+CLIENT_OUTPUT="$WORK/client-output.log"
+STATUS=0
+
+if [ "$CLIENT_MODE" = "0" ]; then
+	set +e
+	HOME="$WORK/home" timeout 120 "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1
+	STATUS=$?
+	set -e
+else
+	HOME="$WORK/home" "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1 &
+	SERVER_PID=$!
+	READY=0
+	for _ in $(seq 1 90); do
+		if grep -q 'DRAGEMOD_INTEGRATION_SERVER_OK' "$OUTPUT" 2>/dev/null; then
+			READY=1
+			break
+		fi
+		if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+			break
+		fi
+		sleep 1
+	done
+	if [ "$READY" -ne 1 ]; then
+		printf 'Serveren blev ikke klar til klienttesten\n' >&2
+		exit 1
+	fi
+
+	PASSWORD_FILE="$WORK/client-password"
+	python3 - <<PY > "$PASSWORD_FILE"
+import secrets
+print(secrets.token_hex(24))
+PY
+	chmod 600 "$PASSWORD_FILE"
+	CLIENT_CONFIG="$WORK/client.conf"
+	cat > "$CLIENT_CONFIG" <<'__CLIENT_CONF__'
+enable_sound = false
+screen_w = 640
+screen_h = 480
+fullscreen = false
+__CLIENT_CONF__
+
+	HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/xdg" LIBGL_ALWAYS_SOFTWARE=1 setsid timeout 150 xvfb-run -a -s '-screen 0 640x480x24' "$LUANTI" --address 127.0.0.1 --port "$PORT" --name dragemodtest --password-file "$PASSWORD_FILE" --gameid voxelibre --go --config "$CLIENT_CONFIG" --logfile "$CLIENT_LOG" > "$CLIENT_OUTPUT" 2>&1 &
+	CLIENT_PID=$!
+	for _ in $(seq 1 150); do
+		if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+			break
+		fi
+		if ! kill -0 "$CLIENT_PID" 2>/dev/null; then
+			printf 'Klienten afsluttede før servertesten var færdig\n' >&2
+			break
+		fi
+		sleep 1
+	done
+	if kill -0 "$SERVER_PID" 2>/dev/null; then
+		printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+		exit 1
+	fi
+	set +e
+	wait "$SERVER_PID"
+	STATUS=$?
+	set -e
+	SERVER_PID=
+fi
+
+cat "$OUTPUT"
+if [ ! -s "$OUTPUT" ] && [ -f "$LOG" ]; then
+	cat "$LOG"
+fi
+if [ -f "$CLIENT_OUTPUT" ]; then
+	cat "$CLIENT_OUTPUT"
+fi
+if [ "$STATUS" -ne 0 ]; then
+	printf 'Luanti afsluttede med status %s\n' "$STATUS" >&2
+	exit "$STATUS"
+fi
+if ! grep -q 'DRAGEMOD_INTEGRATION_OK' "$OUTPUT" && ! grep -q 'DRAGEMOD_INTEGRATION_OK' "$LOG"; then
+	printf 'Integrationstesten bekræftede ikke succes\n' >&2
+	exit 1
+fi
+if [ "$CLIENT_MODE" = "1" ]; then
+	printf 'VoxeLibre-integrationstest med automatisk klient bestået\n'
+else
+	printf 'VoxeLibre-integrationstest uden grafisk brugerflade bestået\n'
+fi

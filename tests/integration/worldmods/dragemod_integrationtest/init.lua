@@ -1,0 +1,173 @@
+local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
+local finished = false
+local server_checked = false
+
+local function finish(success, message, wait_for_player)
+	if finished then
+		return
+	end
+	if success and wait_for_player and client_enabled then
+		local text = "DRAGEMOD_INTEGRATION_SERVER_OK: " .. tostring(message)
+		minetest.log("action", text)
+		print(text)
+		return
+	end
+	finished = true
+	local status = success and "OK" or "FEJL"
+	local text = "DRAGEMOD_INTEGRATION_" .. status .. ": " .. tostring(message)
+	minetest.log("action", text)
+	print(text)
+	minetest.request_shutdown()
+end
+
+local function make_platform(center)
+	for x = center.x - 3, center.x + 3 do
+		for z = center.z - 3, center.z + 3 do
+			minetest.set_node({x = x, y = center.y - 1, z = z}, {name = "mcl_core:stone"})
+			for y = center.y, center.y + 8 do
+				minetest.set_node({x = x, y = y, z = z}, {name = "air"})
+			end
+		end
+	end
+end
+
+local function spawn_dragon(center)
+	make_platform(center)
+	local object = minetest.add_entity(center, "dragemod:drage")
+	assert(object and object:is_valid(), "Dragen kunne ikke spawnes")
+	local entity = object:get_luaentity()
+	assert(entity and entity.name == "dragemod:drage", "Drageentiteten mangler")
+	entity.do_custom(entity, 0)
+	assert(object:is_valid(), "Dragen blev inaktiv under kontrollen")
+	return object, entity
+end
+
+local function execute_server_checks()
+	if server_checked then
+		return
+	end
+	server_checked = true
+	local ok, err = xpcall(function()
+		local spawn_pos = {x = 0, y = 80, z = 0}
+		local object, entity = spawn_dragon(spawn_pos)
+		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
+		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
+		local visual = entity._visual
+		assert(visual and visual:get_pos(), "Den synlige model mangler")
+		local visual_entity = visual:get_luaentity()
+		assert(visual_entity and visual_entity.name == "dragemod:drage_visual", "Forkert modelentitet")
+		local parent, _, position = visual:get_attach()
+		assert(parent == object, "Modellen er ikke vedhæftet dragen")
+		assert(position.y == -30, "Modellens højdeoffset er forkert")
+
+		object:set_pos(spawn_pos)
+		object:set_velocity(vector.zero())
+		object:set_acceleration(vector.zero())
+		entity.tamed = false
+		entity.state = "stand"
+		entity._flying = false
+		entity._landing = false
+		entity._flight_timer = 0
+		entity.fly = false
+
+		local previous_random = math.random
+		math.random = function(minimum, maximum)
+			if minimum == nil then
+				return 0.5
+			end
+			if minimum == 1 and maximum == 3 then
+				return 2
+			end
+			if maximum == nil then
+				return minimum
+			end
+			return minimum
+		end
+		local flight_ok, flight_err = xpcall(function()
+			local skip = entity.do_custom(entity, 0.1)
+			assert(skip == false, "Let blev ikke overtaget af dragens bevægelseskode")
+			assert(entity._flying == true, "Dragen lettede ikke")
+			assert(entity.fly == true, "Flyvetilstand blev ikke aktiveret")
+		end, debug.traceback)
+		math.random = previous_random
+		assert(flight_ok, flight_err)
+
+		object:set_pos(spawn_pos)
+		object:set_velocity(vector.new(0, -2, 0))
+		entity._flying = false
+		entity._landing = true
+		entity._flight_time = 1
+		entity.fly = true
+		local skip = entity.do_custom(entity, 0.1)
+		assert(skip == false, "Landing blev ikke behandlet")
+		assert(entity._landing == false, "Dragen landede ikke")
+		assert(entity.fly == false, "Flyvetilstand blev ikke deaktiveret")
+		finish(true, "opstart, gydeæg, model, let og landing", true)
+	end, debug.traceback)
+	if not ok then
+		finish(false, err)
+	end
+end
+
+local function execute_player_checks(player)
+	local ok, err = xpcall(function()
+		local player_pos = player:get_pos()
+		local center = {
+			x = math.floor(player_pos.x) + 3,
+			y = math.floor(player_pos.y),
+			z = math.floor(player_pos.z),
+		}
+		local object, entity = spawn_dragon(center)
+		local player_name = player:get_player_name()
+
+		player:set_wielded_item(ItemStack("mcl_mobitems:beef 4"))
+		for _ = 1, 4 do
+			object:right_click(player)
+		end
+		assert(entity.tamed == true, "Dragen blev ikke tæmmet")
+		assert(entity.owner == player_name, "Dragen fik forkert ejer")
+
+		player:set_wielded_item(ItemStack("mcl_mobitems:saddle 1"))
+		object:right_click(player)
+		assert(entity._saddle == true, "Sadlen blev ikke monteret")
+
+		player:set_wielded_item(ItemStack(""))
+		object:right_click(player)
+		assert(entity.driver == player, "Spilleren steg ikke op")
+		local parent, _, position = player:get_attach()
+		assert(parent == object, "Spilleren er ikke vedhæftet dragen")
+		assert(position.y == 21.5, "Rytterens højdeoffset er forkert")
+
+		object:right_click(player)
+		assert(entity.driver == nil, "Spilleren steg ikke ned")
+		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
+		finish(true, "opstart, model, let, landing, tæmning, sadel, ridning og afstigning")
+	end, debug.traceback)
+	if not ok then
+		finish(false, err)
+	end
+end
+
+minetest.register_on_mods_loaded(function()
+	minetest.after(2, function()
+		local ok, err = xpcall(function()
+			minetest.emerge_area(
+				{x = -4, y = 70, z = -4},
+				{x = 4, y = 90, z = 4},
+				execute_server_checks
+			)
+		end, debug.traceback)
+		if not ok then
+			finish(false, err)
+		end
+	end)
+end)
+
+minetest.register_on_joinplayer(function(player)
+	if not client_enabled then
+		return
+	end
+	minetest.after(2, function()
+		execute_player_checks(player)
+	end)
+end)
