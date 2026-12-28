@@ -786,6 +786,46 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	assert_equal(dragon._ride_anchor, anchor)
 end)
 
+test("højreklik med tom hånd stiger af uden entitetsklik", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	player.controls.RMB = true
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon.driver, player)
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(dragon.driver, player)
+	player.controls.RMB = false
+	mob_definition.do_custom(dragon, 0.1)
+	player.controls.RMB = true
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(dragon.driver, nil)
+	assert_equal(player:get_attach(), nil)
+	assert_equal(dragon._ride_anchor:get_luaentity().driver, nil)
+end)
+
+test("højreklik med en genstand stiger ikke af", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	mob_definition.on_rightclick(dragon, player)
+	mob_definition.do_custom(dragon, 0.1)
+	player.wielded = make_item(FOOD, 1)
+	player.controls.RMB = true
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(dragon.driver, player)
+	player.controls.RMB = false
+	mob_definition.do_custom(dragon, 0.1)
+	player.wielded = make_item("", 0)
+	player.controls.RMB = true
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(dragon.driver, nil)
+end)
+
 test("rytteranker rydder fører ved direkte afstigning", function()
 	local dragon = make_dragon()
 	dragon.tamed = true
