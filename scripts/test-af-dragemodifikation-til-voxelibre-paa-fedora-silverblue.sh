@@ -141,8 +141,8 @@ if [ -f "$DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dr
 fi
 mkdir -p "$DESTINATION"
 cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT/README.md" "$MOD_ROOT/LICENSE" "$DESTINATION/"
-rm -rf "$DESTINATION/locale" "$DESTINATION/textures"
-cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$DESTINATION/"
+rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
+cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$MOD_ROOT/models" "$DESTINATION/"
 
 TEST_MOD_ROOT="$MOD_ROOT/tests/integration/worldmods/dragemod_testkreativ"
 [ -f "$TEST_MOD_ROOT/init.lua" ] || fail "Testudvidelsen mangler i dragemodifikationens arkiv"

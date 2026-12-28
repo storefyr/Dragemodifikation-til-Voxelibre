@@ -27,8 +27,8 @@ fi
 
 mkdir -p "$DESTINATION"
 cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$DESTINATION/"
-rm -rf "$DESTINATION/locale" "$DESTINATION/textures"
-cp -R "$SOURCE/locale" "$SOURCE/textures" "$DESTINATION/"
+rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
+cp -R "$SOURCE/locale" "$SOURCE/textures" "$SOURCE/models" "$DESTINATION/"
 
 if grep -q '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt"; then
 	sed -i 's/^load_mod_dragemod[[:space:]]*=.*/load_mod_dragemod = true/' "$WORLD/world.mt"

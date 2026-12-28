@@ -3,10 +3,20 @@ local movement = {}
 local GRAVITY = -9.81
 local GROUND_PROBE = 24
 local GROUND_TOLERANCE = 0.45
-local WALK_SPEED = 5
+local WALK_SPEED = 6
+local WALK_REVERSE_SPEED = 2
+local WALK_ACCELERATION = 6
+local SWIM_SPEED = 6
+local SWIM_VERTICAL_SPEED = 3
+local SWIM_ACCELERATION = 6
 local FLY_SPEED = tonumber(minetest.settings:get("movement_speed_fast")) or 20
 local FLY_ACCELERATION = tonumber(minetest.settings:get("movement_acceleration_fast")) or 10
 local AUTONOMOUS_SPEED = 4.5
+local AUTONOMOUS_SWIM_SPEED = 3
+local GROUND_DRIVER_ATTACH_AT = {x = 0, y = 45, z = 0}
+local FLIGHT_DRIVER_ATTACH_AT = {x = 0, y = 21.5, z = 0}
+local GROUND_DRIVER_EYE_OFFSET = {x = 0, y = 20, z = 0}
+local FLIGHT_DRIVER_EYE_OFFSET = {x = 0, y = 10, z = 0}
 
 local function random_range(minimum, maximum)
 	return minimum + math.random() * (maximum - minimum)
@@ -22,6 +32,28 @@ function movement.reset_flight_timer(self)
 	self._turn_timer = random_range(2, 5)
 end
 
+function movement.get_ride_pose(self)
+	if self._flying or self._landing or self._swimming then
+		return "flight"
+	end
+	return "ground"
+end
+
+function movement.update_ride_offsets(self)
+	local pose = movement.get_ride_pose(self)
+	if self._ride_pose == pose then
+		return
+	end
+	self._ride_pose = pose
+	if pose == "flight" then
+		self.driver_attach_at = FLIGHT_DRIVER_ATTACH_AT
+		self.driver_eye_offset = FLIGHT_DRIVER_EYE_OFFSET
+	else
+		self.driver_attach_at = GROUND_DRIVER_ATTACH_AT
+		self.driver_eye_offset = GROUND_DRIVER_EYE_OFFSET
+	end
+end
+
 function movement.initialize(self)
 	if self._dragemod_initialized then
 		return
@@ -29,18 +61,19 @@ function movement.initialize(self)
 	self._dragemod_initialized = true
 	self._flying = false
 	self._landing = false
+	self._swimming = false
 	self._flight_time = 0
+	self._swim_time = 0
 	self._flight_duration = random_range(10, 18)
 	self._aux1_held = false
 	self.max_speed_forward = WALK_SPEED
-	self.max_speed_reverse = 2
-	self.accel = 6
+	self.max_speed_reverse = WALK_REVERSE_SPEED
+	self.accel = WALK_ACCELERATION
 	self.run_velocity = 4
 	self.terrain_type = 3
-	self.driver_attach_at = {x = 0, y = 21.5, z = 0}
-	self.driver_eye_offset = vector.zero()
-	self.driver_scale = {x = 1, y = 1}
 	self.player_rotation = vector.zero()
+	self.driver_scale = {x = 1, y = 1}
+	movement.update_ride_offsets(self)
 	movement.reset_flight_timer(self)
 end
 
@@ -82,6 +115,24 @@ function movement.has_clearance(self)
 	return true
 end
 
+function movement.is_swimming(self)
+	local pos = self.object:get_pos()
+	if not pos then
+		return false
+	end
+	local node = minetest.get_node(pos)
+	return minetest.get_item_group(node.name, "water") > 0
+end
+
+function movement.update_swimming(self)
+	local swimming = movement.is_swimming(self) and not self._flying and not self._landing
+	if self._swimming ~= swimming then
+		self._swimming = swimming
+		self._ridden_vertical_speed = 0
+	end
+	movement.update_ride_offsets(self)
+end
+
 function movement.land(self)
 	self._flying = false
 	self._landing = false
@@ -94,6 +145,7 @@ function movement.land(self)
 	self.object:set_velocity(vector.zero())
 	self.object:set_acceleration(vector.new(0, GRAVITY, 0))
 	self:set_animation("stand")
+	movement.update_ride_offsets(self)
 	movement.reset_flight_timer(self)
 end
 
@@ -104,6 +156,7 @@ function movement.set_flight(self, enabled)
 	if enabled then
 		self._flying = true
 		self._landing = false
+		self._swimming = false
 		self._flight_time = 0
 		self._flight_duration = random_range(10, 18)
 		self.fly = true
@@ -123,6 +176,7 @@ function movement.set_flight(self, enabled)
 		self.object:set_acceleration(vector.zero())
 		self:set_animation("fly")
 	end
+	movement.update_ride_offsets(self)
 end
 
 local function approach(current, target, maximum_difference)
@@ -135,7 +189,7 @@ end
 local function drive_flight(self, dtime)
 	local controls = self.driver:get_player_control()
 	local velocity = copy_velocity(self.object)
-	local yaw = self.object:get_yaw() or 0
+	local yaw = self.driver:get_look_horizontal() - (self.rotate or 0)
 	local speed = self._ridden_speed
 	if speed == nil then
 		speed = velocity.x * -math.sin(yaw) + velocity.z * math.cos(yaw)
@@ -163,7 +217,7 @@ local function drive_flight(self, dtime)
 	self._ridden_vertical_speed = vertical_speed
 	velocity.y = vertical_speed
 
-	self:set_yaw(self.driver:get_look_horizontal() - (self.rotate or 0), 2)
+	self:set_yaw(yaw, 2)
 	velocity.x = -math.sin(yaw) * speed
 	velocity.z = math.cos(yaw) * speed
 	self.object:set_velocity(velocity)
@@ -171,8 +225,58 @@ local function drive_flight(self, dtime)
 	self:set_animation(speed == 0 and velocity.y == 0 and "stand" or "fly")
 end
 
+local function drive_ground(self, dtime, swimming)
+	local controls = self.driver:get_player_control()
+	local velocity = copy_velocity(self.object)
+	local yaw = self.driver:get_look_horizontal() - (self.rotate or 0)
+	local speed = self._ridden_speed
+	if speed == nil then
+		speed = velocity.x * -math.sin(yaw) + velocity.z * math.cos(yaw)
+	end
+	local forward_speed = swimming and SWIM_SPEED or WALK_SPEED
+	local reverse_speed = swimming and SWIM_SPEED or WALK_REVERSE_SPEED
+	local acceleration = swimming and SWIM_ACCELERATION or WALK_ACCELERATION
+	local target_speed = 0
+	if controls.up then
+		target_speed = forward_speed
+	elseif controls.down then
+		target_speed = -reverse_speed
+	end
+	speed = approach(speed, target_speed, acceleration * dtime)
+	self._ridden_speed = speed
+	self:set_yaw(yaw, 2)
+	velocity.x = -math.sin(yaw) * speed
+	velocity.z = math.cos(yaw) * speed
+
+	if swimming then
+		local vertical_speed = self._ridden_vertical_speed or velocity.y
+		local target_vertical_speed = 0
+		if controls.jump and not controls.sneak then
+			target_vertical_speed = SWIM_VERTICAL_SPEED
+		elseif controls.sneak and not controls.jump then
+			target_vertical_speed = -SWIM_VERTICAL_SPEED
+		end
+		vertical_speed = approach(vertical_speed, target_vertical_speed, acceleration * dtime)
+		self._ridden_vertical_speed = vertical_speed
+		velocity.y = vertical_speed
+		self.object:set_acceleration(vector.zero())
+		self:set_animation("fly")
+	else
+		if controls.jump then
+			local ground = movement.ground_distance(self)
+			if ground ~= nil and ground <= GROUND_TOLERANCE and velocity.y <= 0 then
+				velocity.y = self.jump_height or 6
+			end
+		end
+		self.object:set_acceleration(vector.new(0, GRAVITY, 0))
+		self:set_animation(speed == 0 and "stand" or "walk")
+	end
+	self.object:set_velocity(velocity)
+end
+
 function movement.update_ridden(self, dtime)
 	movement.initialize(self)
+	movement.update_swimming(self)
 	local player = self.driver
 	local controls = player:get_player_control()
 	local aux1 = controls.aux1 and true or false
@@ -192,15 +296,13 @@ function movement.update_ridden(self, dtime)
 	self._aux1_held = aux1
 
 	local can_fly = self._flying or self._landing
-	self.max_speed_forward = can_fly and FLY_SPEED or WALK_SPEED
-	self.max_speed_reverse = can_fly and FLY_SPEED or 2
+	self.max_speed_forward = can_fly and FLY_SPEED or (self._swimming and SWIM_SPEED or WALK_SPEED)
+	self.max_speed_reverse = can_fly and FLY_SPEED or (self._swimming and SWIM_SPEED or WALK_REVERSE_SPEED)
 	self.acc = vector.zero()
 	if can_fly then
 		drive_flight(self, dtime)
 	else
-		self._ridden_speed = 0
-		self._ridden_vertical_speed = 0
-		mcl_mobs.drive(self, "walk", "stand", false, dtime)
+		drive_ground(self, dtime, self._swimming)
 	end
 
 	if self._landing then
@@ -223,6 +325,7 @@ function movement.update_ridden(self, dtime)
 	else
 		self.fly = false
 	end
+	movement.update_ride_offsets(self)
 	return false, event
 end
 
@@ -275,13 +378,38 @@ local function update_autonomous_flight(self, dtime)
 	self:set_animation("fly")
 end
 
+local function update_autonomous_swim(self, dtime)
+	self.fly = false
+	self.state = "walk"
+	self.acc = vector.zero()
+	self._swim_time = self._swim_time + dtime
+	self._turn_timer = self._turn_timer - dtime
+	if self._turn_timer <= 0 then
+		self:turn_by((math.random() - 0.5) * 0.8, 4)
+		self._turn_timer = random_range(2, 5)
+	end
+	local yaw = (self.object:get_yaw() or 0) + (self.rotate or 0)
+	local velocity = copy_velocity(self.object)
+	velocity.x = -math.sin(yaw) * AUTONOMOUS_SWIM_SPEED
+	velocity.z = math.cos(yaw) * AUTONOMOUS_SWIM_SPEED
+	velocity.y = math.sin(self._swim_time * 1.5) * 0.35
+	self.object:set_velocity(velocity)
+	self.object:set_acceleration(vector.zero())
+	self:set_animation("fly")
+end
+
 function movement.update(self, dtime)
 	movement.initialize(self)
 	if self.driver then
 		return movement.update_ridden(self, dtime)
 	end
+	movement.update_swimming(self)
 	if self._flying or self._landing then
 		update_autonomous_flight(self, dtime)
+		return false
+	end
+	if self._swimming then
+		update_autonomous_swim(self, dtime)
 		return false
 	end
 

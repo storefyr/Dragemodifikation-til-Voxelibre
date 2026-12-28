@@ -91,7 +91,7 @@ mv "$WORK/home/.minetest/games/VoxeLibre-$VOXELIBRE_SHA" "$WORK/home/.minetest/g
 WORLD="$WORK/world"
 mkdir -p "$WORLD/worldmods/dragemod"
 cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
-cp -R "$ROOT/locale" "$ROOT/textures" "$WORLD/worldmods/dragemod/"
+cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORLD/worldmods/dragemod/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/worldmods/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORLD/worldmods/"
 
@@ -220,6 +220,10 @@ run_phase() {
 	if [ -f "$CLIENT_OUTPUT" ]; then
 		cat "$CLIENT_OUTPUT"
 	fi
+	if [ -f "$CLIENT_LOG" ] && grep -q 'Could not load mesh' "$CLIENT_LOG"; then
+		printf 'Klienten kunne ikke indlæse en mesh\n' >&2
+		return 1
+	fi
 	if [ "$STATUS" -ne 0 ]; then
 		printf 'Luanti afsluttede med status %s\n' "$STATUS" >&2
 		return "$STATUS"
@@ -233,7 +237,7 @@ run_phase() {
 run_phase 1
 run_phase 2
 if [ "$CLIENT_MODE" = "1" ]; then
-	printf 'VoxeLibre-integrationstest med automatisk klient og genbrugt kreativ verden bestået\n'
+	printf 'VoxeLibre-integrationstest af gang, svømning, flyvning og halsbånd med automatisk klient bestået\n'
 else
-	printf 'VoxeLibre-integrationstest med to serversessioner i kreativ verden bestået\n'
+	printf 'VoxeLibre-integrationstest af gang, svømning, flyvning og halsbånd med to serversessioner bestået\n'
 fi

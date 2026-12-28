@@ -4,17 +4,21 @@ local movement = dofile(mod_path .. "/movement.lua")
 
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
+local COLLAR_NAME = "dragemod:drage_halsbaand"
 local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
 local CAMERA_ANCHOR_OFFSET = {x = 0, y = 35, z = 0}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
-local VISUAL_OFFSET = {x = 0, y = -30, z = 0}
+local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
+local GROUND_VISUAL_OFFSET = {x = 0, y = 24, z = 0}
 local TAME_FOOD_COUNT = 4
 local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
-local MAX_FLY_ANIMATION_SPEED = 18
+local MAX_FLY_ANIMATION_SPEED = 20
 local GROUND_BONES = {
+	"body",
+	"tail1",
 	"wingbone1left",
 	"wingbone1right",
 	"wingbone2left",
@@ -43,11 +47,35 @@ local function clear_start_dragon()
 	mod_storage:set_string(START_POSITION_KEY, "")
 end
 
+local function remove_collar(self)
+	if self._collar and self._collar:get_pos() then
+		self._collar:remove()
+	end
+	self._collar = nil
+end
+
 local function remove_visual(self)
+	remove_collar(self)
 	if self._visual and self._visual:get_pos() then
 		self._visual:remove()
 	end
 	self._visual = nil
+end
+
+local function visual_offset_for(mob)
+	if mob._flying or mob._landing or mob._swimming then
+		return FLIGHT_VISUAL_OFFSET
+	end
+	return GROUND_VISUAL_OFFSET
+end
+
+local function attach_visual(self, object)
+	local offset = visual_offset_for(self)
+	object:set_attach(self.object, "", offset, vector.zero())
+	local entity = object:get_luaentity()
+	entity._dragon = self
+	entity._visual_offset = offset
+	self._visual = object
 end
 
 local function ensure_visual(self)
@@ -59,7 +87,7 @@ local function ensure_visual(self)
 		for _, object in ipairs(children) do
 			local entity = object:get_luaentity()
 			if entity and entity.name == VISUAL_NAME then
-				self._visual = object
+				attach_visual(self, object)
 				return
 			end
 		end
@@ -69,11 +97,9 @@ local function ensure_visual(self)
 		return
 	end
 	local object = minetest.add_entity(pos, VISUAL_NAME)
-	if not object then
-		return
+	if object then
+		attach_visual(self, object)
 	end
-	self._visual = object
-	object:set_attach(self.object, "", VISUAL_OFFSET, vector.zero())
 end
 
 local function rotate_bone(self, bone, x, y, z)
@@ -136,6 +162,8 @@ local function update_ground_pose(self, mob, dtime)
 	local right_arm = -swing
 	local left_leg = -swing
 	local right_leg = swing
+	rotate_bone(self, "body", math.rad(30), 0, 0)
+	rotate_bone(self, "tail1", math.rad(-90), 0, 0)
 	rotate_bone(self, "wingbone1left", math.rad(-35), math.rad(25), 0)
 	rotate_bone(self, "wingbone1right", math.rad(-35), math.rad(-25), 0)
 	rotate_bone(self, "wingbone2left", math.rad(-45), math.rad(55), 0)
@@ -148,6 +176,35 @@ local function update_ground_pose(self, mob, dtime)
 	rotate_bone(self, "arm.middle.right", math.max(0, -right_arm) * 0.65, 0, 0)
 	rotate_bone(self, "leg.middle.left", math.max(0, -left_leg) * 0.65, 0, 0)
 	rotate_bone(self, "leg.middle.right", math.max(0, -right_leg) * 0.65, 0, 0)
+end
+
+local function update_frame_animation(self, mob, animation_name)
+	clear_ground_pose(self)
+	local animations = mob.animation or {}
+	local first = animations[animation_name .. "_start"] or animations.stand_start
+	local last = animations[animation_name .. "_end"] or animations.stand_end
+	if not first or not last then
+		return
+	end
+	local speed = 15
+	if mob.get_animation_speed then
+		speed = mob:get_animation_speed(animation_name) or speed
+	else
+		speed = animations[animation_name .. "_speed"] or speed
+	end
+	if animation_name == "fly" then
+		speed = math.min(speed, MAX_FLY_ANIMATION_SPEED)
+	end
+	if self._animation_name ~= animation_name then
+		self.object:set_animation(
+			{x = first, y = last},
+			speed,
+			0,
+			animations[animation_name .. "_loop"] ~= false
+		)
+		self._animation_name = animation_name
+	end
+	self.object:set_animation_frame_speed(speed)
 end
 
 minetest.register_entity(VISUAL_NAME, {
@@ -175,51 +232,112 @@ minetest.register_entity(VISUAL_NAME, {
 			self.object:remove()
 			return
 		end
+		local offset = visual_offset_for(mob)
+		if self._visual_offset ~= offset then
+			self.object:set_attach(parent, "", offset, vector.zero())
+			self._visual_offset = offset
+		end
+		self._dragon = mob
+		mob._visual = self.object
 		local pos = self.object:get_pos()
 		local node = pos and minetest.get_node(pos) or {name = "air"}
 		local definition = minetest.registered_nodes[node.name]
 		local clipped = definition ~= nil and definition.walkable == true
 		if self._light_clipped ~= clipped then
 			self._light_clipped = clipped
-			self.object:set_properties({glow = clipped and -1 or 0, shaded = not clipped})
+			self.object:set_properties({glow = clipped and minetest.LIGHT_MAX or 0, shaded = not clipped})
 		end
-		mob._visual = self.object
-		if not mob._flying and not mob._landing then
+		if not mob._flying and not mob._landing and not mob._swimming then
 			update_ground_pose(self, mob, dtime or 0)
 			return
 		end
-		clear_ground_pose(self)
-		local animation_name = mob._current_animation or "stand"
-		local animations = mob.animation or {}
-		local first = animations[animation_name .. "_start"] or animations.stand_start
-		local last = animations[animation_name .. "_end"] or animations.stand_end
-		if not first or not last then
-			return
-		end
-		local speed = 15
-		if mob.get_animation_speed then
-			speed = mob:get_animation_speed(animation_name) or speed
-		else
-			speed = animations[animation_name .. "_speed"] or speed
-		end
-		if animation_name == "fly" then
-			speed = math.min(speed, MAX_FLY_ANIMATION_SPEED)
-		end
-		if self._animation_name ~= animation_name then
-			self.object:set_animation(
-				{x = first, y = last},
-				speed,
-				0,
-				animations[animation_name .. "_loop"] ~= false
-			)
-			self._animation_name = animation_name
-		end
-		self.object:set_animation_frame_speed(speed)
+		local animation_name = mob._swimming and "fly" or (mob._current_animation or "stand")
+		update_frame_animation(self, mob, animation_name)
 	end,
 })
 
+minetest.register_entity(COLLAR_NAME, {
+	initial_properties = {
+		physical = false,
+		collide_with_objects = false,
+		pointable = false,
+		static_save = false,
+		visual = "mesh",
+		mesh = "dragemod_halsbaand.obj",
+		visual_size = {x = 1, y = 1, z = 1},
+		textures = {"dragemod_halsbaand.png"},
+		backface_culling = false,
+		glow = 0,
+		shaded = true,
+		collisionbox = {0, 0, 0, 0, 0, 0},
+		selectionbox = {0, 0, 0, 0, 0, 0},
+	},
+	on_step = function(self)
+		local parent = self.object:get_attach()
+		if not parent then
+			self.object:remove()
+			return
+		end
+		local visual = parent:get_luaentity()
+		local dragon = self._dragon or (visual and visual._dragon)
+		if not dragon or not dragon.tamed or dragon._visual ~= parent then
+			self.object:remove()
+			return
+		end
+		self._dragon = dragon
+		local properties = parent:get_properties()
+		if self._glow ~= properties.glow or self._shaded ~= properties.shaded then
+			self._glow = properties.glow
+			self._shaded = properties.shaded
+			self.object:set_properties({glow = properties.glow, shaded = properties.shaded})
+		end
+	end,
+})
+
+local function attach_collar(self, object)
+	object:set_attach(self._visual, "neck1", vector.zero(), vector.zero())
+	object:get_luaentity()._dragon = self
+	self._collar = object
+end
+
+local function ensure_collar(self)
+	if not self.tamed or not self._visual then
+		remove_collar(self)
+		return
+	end
+	if self._collar and self._collar:get_pos() then
+		local parent = self._collar:get_attach()
+		if parent ~= self._visual then
+			attach_collar(self, self._collar)
+		end
+		return
+	end
+	if self._visual.get_children then
+		local children = self._visual:get_children() or {}
+		for _, object in ipairs(children) do
+			local entity = object:get_luaentity()
+			if entity and entity.name == COLLAR_NAME then
+				attach_collar(self, object)
+				return
+			end
+		end
+	end
+	local pos = self.object:get_pos()
+	if not pos then
+		return
+	end
+	local object = minetest.add_entity(pos, COLLAR_NAME)
+	if object then
+		attach_collar(self, object)
+	end
+end
+
 local function configure_ride_anchor(self, object)
 	local entity = object:get_luaentity()
+	if entity._configured_ride_pose == self._ride_pose then
+		return entity
+	end
+	entity._configured_ride_pose = self._ride_pose
 	entity._dragon = self
 	entity.player_rotation = vector.zero()
 	entity.driver_attach_at = {
@@ -227,8 +345,12 @@ local function configure_ride_anchor(self, object)
 		y = self.driver_attach_at.y - CAMERA_ANCHOR_OFFSET.y,
 		z = self.driver_attach_at.z - CAMERA_ANCHOR_OFFSET.z,
 	}
-	entity.driver_eye_offset = vector.zero()
+	entity.driver_eye_offset = self.driver_eye_offset
 	entity.driver_scale = {x = 1, y = 1}
+	if entity.driver then
+		entity.driver:set_attach(object, "", entity.driver_attach_at, entity.player_rotation)
+		entity.driver:set_eye_offset(entity.driver_eye_offset, vector.zero())
+	end
 	return entity
 end
 
@@ -392,6 +514,7 @@ local function on_rightclick(self, clicker)
 	if not self._flying and (ground == nil or ground > 0.45) then
 		movement.set_flight(self, true)
 	end
+	movement.update_ride_offsets(self)
 	local anchor = ensure_ride_anchor(self)
 	local anchor_entity = anchor and anchor:get_luaentity()
 	if not anchor_entity then
@@ -407,6 +530,7 @@ local function on_detach_child(self, child)
 	local entity = child:get_luaentity()
 	if child == self._visual or (entity and entity.name == VISUAL_NAME) then
 		self._visual = nil
+		self._collar = nil
 		return true
 	end
 	if child == self._ride_anchor or (entity and entity.name == RIDE_ANCHOR_NAME) then
@@ -432,6 +556,7 @@ end
 
 local function do_custom(self, dtime)
 	ensure_visual(self)
+	ensure_collar(self)
 	if self._start_dragon then
 		self._start_position_timer = (self._start_position_timer or 0) + dtime
 		if self._start_position_timer >= 5 then
@@ -448,6 +573,9 @@ local function do_custom(self, dtime)
 	end
 	self._rmb_held = rmb_held
 	local skip, event = movement.update(self, dtime)
+	if self._ride_anchor then
+		configure_ride_anchor(self, self._ride_anchor)
+	end
 	if event and self.driver then
 		if event == "takeoff" then
 			send_message(self.driver, S("Flyvning slået til. Brug specialtasten for at lande."))
@@ -547,6 +675,7 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 			store_start_dragon(self.object)
 		end
 		ensure_visual(self)
+		ensure_collar(self)
 	end,
 	do_custom = do_custom,
 	on_rightclick = on_rightclick,
