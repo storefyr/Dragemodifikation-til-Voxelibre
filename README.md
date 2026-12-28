@@ -5,7 +5,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 ## Funktioner
 
 - Én garanteret startdrage nær den første spiller i hver verden.
-- Naturlig, sjælden fremkomst i bjergbiomer.
+- Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Tæmning med fire stykker råt oksekød.
 - Personligt ejerskab efter tæmning.
@@ -53,7 +53,7 @@ Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea
 
 ## Brug
 
-Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller, når der er fast grund og plads inden for søgeområdet. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Hvis der ikke findes et egnet sted, prøves igen ved næste indlogging.
+Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Fremkomststedet vælges på fast grund med plads. Hvis ingen naturlig plads kan godkendes, ryddes en lille platform på 3×3 blokke nær spilleren.
 
 Startdragen kan deaktiveres i `minetest.conf`:
 
@@ -77,10 +77,10 @@ Et gydeæg placerer normalt en tæmmet drage med placereren som ejer. VoxeLibres
 Den naturlige fremkomsthyppighed kan justeres med VoxeLibres almindelige væsenindstilling i `minetest.conf`:
 
 ```ini
-dragemod:drage = 1800,1
+dragemod:drage = 120,3
 ```
 
-Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
+Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
 
 ## Automatiserede kontroller
 

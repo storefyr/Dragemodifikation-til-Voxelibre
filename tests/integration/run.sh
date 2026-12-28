@@ -104,6 +104,11 @@ load_mod_dragemod = true
 load_mod_dragemod_integrationtest = true
 __WORLD_MT__
 
+cat > "$WORLD/map_meta.txt" <<'__MAP_META__'
+seed = 3073589164373077028
+[end_of_params]
+__MAP_META__
+
 PORT=$(python3 - <<'PY'
 import socket
 sock = socket.socket()
