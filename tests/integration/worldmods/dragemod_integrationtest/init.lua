@@ -52,6 +52,12 @@ local function execute_server_checks()
 		local object, entity = spawn_dragon(spawn_pos)
 		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
 		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
+		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
+		assert(sheep_definition and sheep_definition.can_despawn == false, "Fårs aflastning er ændret")
+		assert(
+			minetest.registered_entities["dragemod:drage"].can_despawn == sheep_definition.can_despawn,
+			"Dragens aflastning svarer ikke til fårs"
+		)
 		local visual = entity._visual
 		assert(visual and visual:get_pos(), "Den synlige model mangler")
 		local visual_entity = visual:get_luaentity()

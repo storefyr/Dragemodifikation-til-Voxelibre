@@ -340,7 +340,7 @@ end
 
 mcl_player = {player_attached = {}}
 mobs_mc = {water_level = 20}
-mcl_vars = {mg_overworld_max = 256}
+mcl_vars = {mg_overworld_min = -64, mg_overworld_max = 256}
 mcl_mobs = {}
 
 function mcl_mobs.register_mob(name, definition)
@@ -560,16 +560,28 @@ local function test(name, callback)
 	end
 end
 
-test("registrerer drage, model, gydeæg og naturlig fremkomst", function()
+test("registrerer drage, model og gydeæg", function()
 	assert_equal(mob_definition.type, "animal")
 	assert_equal(mob_definition.spawn_class, "passive")
 	assert_equal(mob_definition.fall_damage, 0)
 	assert_equal(minetest.registered_entities[VISUAL_NAME] ~= nil, true)
 	assert_equal(egg_definition.name, DRAGON_NAME)
 	assert_equal(spawn_definition.name, DRAGON_NAME)
-	assert_equal(spawn_definition.aoc, 1)
-	assert_equal(spawn_definition.chance, 1800)
 	assert_equal(type(join_player_callback), "function")
+end)
+
+test("naturlig fremkomst følger får i alle oververdensbiomer", function()
+	assert_equal(spawn_definition.biomes, nil)
+	assert_equal(spawn_definition.day_toggle, nil)
+	assert_equal(spawn_definition.dimension, "overworld")
+	assert_equal(spawn_definition.min_light, 9)
+	assert_equal(spawn_definition.max_light, minetest.LIGHT_MAX + 1)
+	assert_equal(spawn_definition.chance, 120)
+	assert_equal(spawn_definition.interval, 30)
+	assert_equal(spawn_definition.aoc, 3)
+	assert_equal(spawn_definition.min_height, mcl_vars.mg_overworld_min)
+	assert_equal(spawn_definition.max_height, mcl_vars.mg_overworld_max)
+	assert_equal(mob_definition.can_despawn, false)
 end)
 
 test("første spiller får én tæmmet og sadlet startdrage", function()

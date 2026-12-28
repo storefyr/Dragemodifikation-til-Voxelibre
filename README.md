@@ -5,7 +5,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 ## Funktioner
 
 - Én garanteret startdrage nær den første spiller i hver verden.
-- Naturlig, sjælden fremkomst i bjergbiomer.
+- Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Tæmning med fire stykker råt oksekød.
 - Personligt ejerskab efter tæmning.
@@ -77,10 +77,10 @@ Et gydeæg placerer normalt en tæmmet drage med placereren som ejer. VoxeLibres
 Den naturlige fremkomsthyppighed kan justeres med VoxeLibres almindelige væsenindstilling i `minetest.conf`:
 
 ```ini
-dragemod:drage = 1800,1
+dragemod:drage = 120,3
 ```
 
-Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
+Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
 
 ## Automatiserede kontroller
 
