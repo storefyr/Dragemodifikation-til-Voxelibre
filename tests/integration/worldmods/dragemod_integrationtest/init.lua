@@ -109,8 +109,34 @@ local function execute_server_checks()
 	end
 end
 
-local function execute_player_checks(player)
+local function find_start_dragon(player)
+	for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 40)) do
+		local entity = object:get_luaentity()
+		if entity and entity._start_dragon and entity._visual and entity._visual:get_pos() then
+			return object, entity
+		end
+	end
+	return nil, nil
+end
+
+local function execute_player_checks(player, attempts)
+	attempts = attempts or 0
+	local start_object, start_entity = find_start_dragon(player)
+	if not start_object and attempts < 20 then
+		minetest.after(0.5, function()
+			execute_player_checks(player, attempts + 1)
+		end)
+		return
+	end
 	local ok, err = xpcall(function()
+		local player_name = player:get_player_name()
+		assert(start_object, "Startdragen med synlig model fremkom ikke nær spilleren")
+		assert(start_entity.tamed == true, "Startdragen er ikke tæmmet")
+		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")
+		assert(start_entity._saddle == true, "Startdragen har ingen sadel")
+		assert(start_entity.persistent == true, "Startdragen er ikke blivende")
+		start_object:remove()
+
 		local player_pos = player:get_pos()
 		local center = {
 			x = math.floor(player_pos.x) + 3,
@@ -118,7 +144,6 @@ local function execute_player_checks(player)
 			z = math.floor(player_pos.z),
 		}
 		local object, entity = spawn_dragon(center)
-		local player_name = player:get_player_name()
 
 		player:set_wielded_item(ItemStack("mcl_mobitems:beef 4"))
 		for _ = 1, 4 do
@@ -141,7 +166,7 @@ local function execute_player_checks(player)
 		object:right_click(player)
 		assert(entity.driver == nil, "Spilleren steg ikke ned")
 		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
-		finish(true, "opstart, model, let, landing, tæmning, sadel, ridning og afstigning")
+		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, ridning og afstigning")
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)

@@ -200,6 +200,13 @@ local drive_can_fly = nil
 local mob_definition = nil
 local spawn_definition = nil
 local egg_definition = nil
+local mod_storage_data = {}
+local start_dragon_enabled = true
+local start_grounds = {}
+local start_spawn_fails = false
+local spawn_calls = {}
+local join_player_callback = nil
+local logs = {}
 
 minetest = {
 	LIGHT_MAX = 14,
@@ -208,8 +215,50 @@ minetest = {
 		air = {walkable = false},
 		ignore = {walkable = false},
 		["mcl_core:stone"] = {walkable = true},
+		["mcl_core:water_source"] = {walkable = false, liquidtype = "source"},
 	},
+	settings = {},
 }
+
+function minetest.settings:get_bool(name, default)
+	if name == "dragemod_startdrage" then
+		return start_dragon_enabled
+	end
+	return default
+end
+
+local mod_storage = {}
+
+function mod_storage:get_int(name)
+	return mod_storage_data[name] or 0
+end
+
+function mod_storage:set_int(name, value)
+	mod_storage_data[name] = value
+end
+
+function minetest.get_mod_storage()
+	return mod_storage
+end
+
+function minetest.register_on_joinplayer(callback)
+	join_player_callback = callback
+end
+
+function minetest.emerge_area(_, _, callback)
+	callback()
+end
+
+function minetest.find_nodes_in_area_under_air(_, _, nodenames)
+	if not nodenames or nodenames[1] ~= "group:solid" then
+		return {}
+	end
+	return copy(start_grounds)
+end
+
+function minetest.log(_, message)
+	logs[#logs + 1] = message
+end
 
 function minetest.get_translator()
 	return function(text, ...)
@@ -307,6 +356,25 @@ function mcl_mobs.register_egg(name, description, background, overlay, addegg, n
 		addegg = addegg,
 		no_creative = no_creative,
 	}
+end
+
+function mcl_mobs.spawn(pos, name, options)
+	local call = {pos = copy(pos), name = name, options = copy(options)}
+	spawn_calls[#spawn_calls + 1] = call
+	if start_spawn_fails then
+		return false
+	end
+	local object = new_object(pos)
+	local entity = {
+		name = name,
+		object = object,
+		initial_properties = mob_definition.initial_properties,
+	}
+	setmetatable(entity, {__index = mob_definition})
+	object.luaentity = entity
+	call.object = object
+	call.entity = entity
+	return object
 end
 
 function mcl_mobs.attach(entity, player)
@@ -470,6 +538,12 @@ local function test(name, callback)
 	messages = {}
 	drops = {}
 	drive_can_fly = nil
+	mod_storage_data = {}
+	start_dragon_enabled = true
+	start_grounds = {}
+	start_spawn_fails = false
+	spawn_calls = {}
+	logs = {}
 	local ok, err = xpcall(callback, debug.traceback)
 	if ok then
 		passed = passed + 1
@@ -489,6 +563,60 @@ test("registrerer drage, model, gydeæg og naturlig fremkomst", function()
 	assert_equal(spawn_definition.name, DRAGON_NAME)
 	assert_equal(spawn_definition.aoc, 1)
 	assert_equal(spawn_definition.chance, 1800)
+	assert_equal(type(join_player_callback), "function")
+end)
+
+test("første spiller får én tæmmet og sadlet startdrage", function()
+	start_grounds = {{x = 0, y = 63, z = 0}, {x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("foerste"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(spawn_calls[1].name, DRAGON_NAME)
+	assert_equal(spawn_calls[1].options.force, true)
+	assert_equal(spawn_calls[1].pos.x, 3.5)
+	assert_near(spawn_calls[1].pos.y, 64.01)
+	assert_equal(spawn_calls[1].pos.z, 0.5)
+	local entity = spawn_calls[1].entity
+	assert_equal(entity.tamed, true)
+	assert_equal(entity.owner, "foerste")
+	assert_equal(entity._saddle, true)
+	assert_equal(entity.persistent, true)
+	assert_equal(entity._start_dragon, true)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(messages[#messages].message, "En tæmmet og sadlet startdrage er fremkommet i nærheden.")
+	join_player_callback(make_player("anden"))
+	assert_equal(#spawn_calls, 1)
+end)
+
+test("startdrage kan deaktiveres", function()
+	start_dragon_enabled = false
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, nil)
+end)
+
+test("mislykket startdrage kan prøves igen ved næste login", function()
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	start_spawn_fails = true
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_spawned, nil)
+	start_spawn_fails = false
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 2)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+end)
+
+test("startdrage kræver plads og kan prøves igen", function()
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	ceiling_y = 64
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, nil)
+	ceiling_y = nil
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
 end)
 
 test("initialiserer gang og ridningsparametre", function()
