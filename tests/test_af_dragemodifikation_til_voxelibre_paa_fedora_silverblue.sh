@@ -71,8 +71,14 @@ case "$1" in
 		exit 0
 		;;
 	ps)
-		if [ "${FLATPAK_RUNNING:-0}" = "1" ]; then
+		if [ "${FLATPAK_RUNNING:-0}" = "1" ] && [ ! -f "$COMMAND_LOG.luanti-stopped" ]; then
 			printf 'org.luanti.luanti\n'
+		fi
+		exit 0
+		;;
+	kill)
+		if [ "${FLATPAK_STAYS_RUNNING:-0}" != "1" ]; then
+			: > "$COMMAND_LOG.luanti-stopped"
 		fi
 		exit 0
 		;;
@@ -84,7 +90,11 @@ case "$1" in
 		;;
 esac
 __MOCK_FLATPAK__
-chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/flatpak"
+cat > "$MOCK_BIN/sleep" <<'__MOCK_SLEEP__'
+#!/bin/sh
+exit 0
+__MOCK_SLEEP__
+chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/flatpak" "$MOCK_BIN/sleep"
 
 run_script() {
 	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" VOXELIBRE_FIXTURE="$VOXELIBRE_FIXTURE" sh "$SCRIPT" "$@"
@@ -128,12 +138,23 @@ test "$STATUS" -eq 2
 grep -q 'Flere verdener fundet' "$WORK/flere-verdener.log"
 
 export FLATPAK_RUNNING=1
+run_script "$WORLD" > "$WORK/automatisk-lukning.log" 2>&1
+unset FLATPAK_RUNNING
+grep -q 'Luanti kører og lukkes automatisk før installationen' "$WORK/automatisk-lukning.log"
+grep -q '^flatpak kill org.luanti.luanti$' "$COMMAND_LOG"
+grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
+
+rm -f "$COMMAND_LOG.luanti-stopped"
+sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"
+export FLATPAK_RUNNING=1
+export FLATPAK_STAYS_RUNNING=1
 set +e
-run_script "$WORLD" > "$WORK/kørende.log" 2>&1
+run_script "$WORLD" > "$WORK/lukningstidsgrænse.log" 2>&1
 STATUS=$?
 set -e
-unset FLATPAK_RUNNING
+unset FLATPAK_RUNNING FLATPAK_STAYS_RUNNING
 test "$STATUS" -eq 1
-grep -q 'Luk Luanti' "$WORK/kørende.log"
+grep -q 'Luanti kunne ikke lukkes automatisk inden for 10 sekunder' "$WORK/lukningstidsgrænse.log"
+grep -q '^creative_mode = false$' "$WORLD/world.mt"
 
 printf 'Test af dragemodifikation til VoxeLibre på Fedora Silverblue bestod alle mock-afprøvninger\n'

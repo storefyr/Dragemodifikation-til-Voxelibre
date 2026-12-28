@@ -25,8 +25,26 @@ for command in flatpak curl tar sha256sum; do
 done
 
 flatpak info "$APP_ID" >/dev/null 2>&1 || fail "Flatpak-programmet $APP_ID er ikke installeret"
-if flatpak ps --columns=application | grep -Fxq "$APP_ID"; then
-	fail "Luk Luanti, før installationen ændrer verdenen"
+
+luanti_running() {
+	flatpak ps --columns=application | grep -Fxq "$APP_ID"
+}
+
+if luanti_running; then
+	printf 'Luanti kører og lukkes automatisk før installationen\n'
+	if ! flatpak kill "$APP_ID"; then
+		if luanti_running; then
+			fail "Luanti kunne ikke lukkes automatisk"
+		fi
+	fi
+	ATTEMPTS=0
+	while luanti_running; do
+		if [ "$ATTEMPTS" -ge 10 ]; then
+			fail "Luanti kunne ikke lukkes automatisk inden for 10 sekunder"
+		fi
+		sleep 1
+		ATTEMPTS=$((ATTEMPTS + 1))
+	done
 fi
 
 WORK=$(mktemp -d /tmp/dragemod-fedora-XXXXXX)
