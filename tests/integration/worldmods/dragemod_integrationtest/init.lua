@@ -134,7 +134,7 @@ local function execute_player_checks(player, attempts)
 		assert(start_entity.tamed == true, "Startdragen er ikke tæmmet")
 		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")
 		assert(start_entity._saddle == true, "Startdragen har ingen sadel")
-		assert(start_entity.persistent == true, "Startdragen er ikke persistent")
+		assert(start_entity.persistent == true, "Startdragen er ikke blivende")
 		start_object:remove()
 
 		local player_pos = player:get_pos()

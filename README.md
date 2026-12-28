@@ -4,6 +4,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 
 ## Funktioner
 
+- Én garanteret startdrage nær den første spiller i hver verden.
 - Naturlig, sjælden fremkomst i bjergbiomer.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Tæmning med fire stykker råt oksekød.
@@ -44,11 +45,21 @@ Scriptet finder én eksisterende verden eller opretter `dragemod`, installerer V
 sh fedora-silverblue.sh Verdensmappe
 ```
 
+Ved opdatering af en eksisterende verden fremkommer startdragen ved næste indlogging, medmindre funktionen er deaktiveret.
+
 De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
 
 Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
 
 ## Brug
+
+Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller, når der er fast grund og plads inden for søgeområdet. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Hvis der ikke findes et egnet sted, prøves igen ved næste indlogging.
+
+Startdragen kan deaktiveres i `minetest.conf`:
+
+```ini
+dragemod_startdrage = false
+```
 
 | Handling | Resultat |
 | --- | --- |
@@ -84,7 +95,7 @@ sh tests/integration/run.sh
 
 Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
 
-Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
+Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
 Integrationstesten kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
