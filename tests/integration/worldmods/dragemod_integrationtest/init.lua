@@ -31,9 +31,9 @@ local function make_platform(center)
 	end
 end
 
-local function spawn_dragon(center)
+local function spawn_dragon(center, staticdata)
 	make_platform(center)
-	local object = minetest.add_entity(center, "dragemod:drage")
+	local object = minetest.add_entity(center, "dragemod:drage", staticdata)
 	assert(object and object:is_valid(), "Dragen kunne ikke spawnes")
 	local entity = object:get_luaentity()
 	assert(entity and entity.name == "dragemod:drage", "Drageentiteten mangler")
@@ -49,7 +49,8 @@ local function execute_server_checks()
 	server_checked = true
 	local ok, err = xpcall(function()
 		local spawn_pos = {x = 0, y = 80, z = 0}
-		local object, entity = spawn_dragon(spawn_pos)
+		local object, entity = spawn_dragon(spawn_pos, minetest.serialize({can_despawn = true}))
+		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")
 		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
 		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
 		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
@@ -136,6 +137,8 @@ local function execute_player_checks(player, attempts)
 	end
 	local ok, err = xpcall(function()
 		local player_name = player:get_player_name()
+		assert(minetest.settings:get_bool("creative_mode", false), "Testverdenen er ikke i kreativtilstand")
+		assert(minetest.is_creative_enabled(player_name), "Testspilleren er ikke i kreativtilstand")
 		assert(start_object, "Startdragen med synlig model fremkom ikke nær spilleren")
 		assert(start_entity.tamed == true, "Startdragen er ikke tæmmet")
 		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")

@@ -67,6 +67,7 @@ else
 		mkdir -p "$WORLD"
 		cat > "$WORLD/world.mt" <<'__WORLD_MT__'
 gameid = voxelibre
+creative_mode = true
 backend = sqlite3
 player_backend = sqlite3
 auth_backend = sqlite3

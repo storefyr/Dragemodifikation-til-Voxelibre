@@ -40,13 +40,13 @@ Til Fedora Silverblue bruges det selvstændige script [scripts/fedora-silverblue
 sh fedora-silverblue.sh
 ```
 
-Scriptet finder én eksisterende verden eller opretter `dragemod`, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. Ved flere verdener angives den ønskede verdensmappe:
+Scriptet finder én eksisterende verden eller opretter `dragemod` i kreativtilstand, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. Ved flere verdener angives den ønskede verdensmappe:
 
 ```sh
 sh fedora-silverblue.sh Verdensmappe
 ```
 
-Ved opdatering af en eksisterende verden fremkommer startdragen ved næste indlogging, medmindre funktionen er deaktiveret.
+Ved opdatering af en eksisterende verden genskabes startdragen ved næste indlogging, hvis den mangler, medmindre funktionen er deaktiveret.
 
 De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
 
@@ -54,7 +54,7 @@ Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea
 
 ## Brug
 
-Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Fremkomststedet vælges på fast grund med plads. Hvis ingen naturlig plads kan godkendes, ryddes en lille platform på 3×3 blokke nær spilleren.
+Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker dragens position, så senere indlogginger ikke skaber dubletter. Hvis startdragen er fjernet, genskabes den nær spilleren ved næste indlogging. Fremkomststedet vælges på fast grund med plads. Hvis ingen naturlig plads kan godkendes, ryddes en lille platform på 3×3 blokke nær spilleren.
 
 Startdragen kan deaktiveres i `minetest.conf`:
 
@@ -81,7 +81,7 @@ Den naturlige fremkomsthyppighed kan justeres med VoxeLibres almindelige væseni
 dragemod:drage = 120,3
 ```
 
-Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
+Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Natten påvirker kun ny naturlig fremkomst, ikke eksisterende drager. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
 
 ## Automatiserede kontroller
 
@@ -98,7 +98,7 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage kontrolleres. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 ## Grafik og licens
 

@@ -12,7 +12,21 @@ local VISUAL_OFFSET = {x = 0, y = -30, z = 0}
 local TAME_FOOD_COUNT = 4
 local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
+local START_POSITION_KEY = "start_dragon_position"
 local mod_storage = minetest.get_mod_storage()
+
+local function store_start_dragon(object)
+	local pos = object:get_pos()
+	if pos then
+		mod_storage:set_string(START_POSITION_KEY, minetest.pos_to_string(pos))
+	end
+	mod_storage:set_int(START_STORAGE_KEY, 1)
+end
+
+local function clear_start_dragon()
+	mod_storage:set_int(START_STORAGE_KEY, 0)
+	mod_storage:set_string(START_POSITION_KEY, "")
+end
 
 local function remove_visual(self)
 	if self._visual and self._visual:get_pos() then
@@ -313,6 +327,13 @@ end
 
 local function do_custom(self, dtime)
 	ensure_visual(self)
+	if self._start_dragon then
+		self._start_position_timer = (self._start_position_timer or 0) + dtime
+		if self._start_position_timer >= 5 then
+			self._start_position_timer = 0
+			store_start_dragon(self.object)
+		end
+	end
 	local player = self.driver
 	local rmb_held = player and player:get_player_control().RMB and true or false
 	if player and rmb_held and not self._rmb_held and player:get_wielded_item():get_name() == "" then
@@ -415,6 +436,11 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	end,
 	after_activate = function(self)
 		movement.initialize(self)
+		self.can_despawn = false
+		if self._start_dragon then
+			self.persistent = true
+			store_start_dragon(self.object)
+		end
 		ensure_visual(self)
 	end,
 	do_custom = do_custom,
@@ -429,6 +455,17 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 
 minetest.registered_entities[DRAGON_NAME].flight_check = function(self)
 	return self.fly == true
+end
+
+minetest.registered_entities[DRAGON_NAME].on_deactivate = function(self, removal)
+	if not self._start_dragon then
+		return
+	end
+	if removal then
+		clear_start_dragon()
+	else
+		store_start_dragon(self.object)
+	end
 end
 
 mcl_mobs:spawn_setup({
@@ -528,10 +565,8 @@ local function make_start_platform(player_pos, ground)
 	return {x = center.x + 0.5, y = center.y + 0.01, z = center.z + 0.5}
 end
 
-local function spawn_start_dragon(player)
-	if not minetest.settings:get_bool(START_SETTING, true)
-		or mod_storage:get_int(START_STORAGE_KEY) == 1
-		or start_dragon_pending then
+local function spawn_start_dragon_near(player)
+	if not minetest.settings:get_bool(START_SETTING, true) or start_dragon_pending then
 		return
 	end
 	local player_pos = player:get_pos()
@@ -566,7 +601,7 @@ local function spawn_start_dragon(player)
 						entity._saddle = true
 						entity.persistent = true
 						entity._start_dragon = true
-						mod_storage:set_int(START_STORAGE_KEY, 1)
+						store_start_dragon(object)
 						send_message(player, S("En tæmmet og sadlet startdrage er fremkommet i nærheden."))
 						minetest.log("action", string.format(
 							"[dragemod] Startdrage fremkommet for %s ved %.2f %.2f %.2f",
@@ -578,6 +613,56 @@ local function spawn_start_dragon(player)
 				end
 			end
 			start_dragon_pending = false
+		end
+	)
+end
+
+local function find_start_dragon(center, radius)
+	for _, object in ipairs(minetest.get_objects_inside_radius(center, radius) or {}) do
+		local entity = object:get_luaentity()
+		if entity and entity._start_dragon then
+			return object
+		end
+	end
+	return nil
+end
+
+local function spawn_start_dragon(player)
+	if not minetest.settings:get_bool(START_SETTING, true) or start_dragon_pending then
+		return
+	end
+	local player_pos = player:get_pos()
+	if not player_pos then
+		return
+	end
+	if mod_storage:get_int(START_STORAGE_KEY) == 0 then
+		spawn_start_dragon_near(player)
+		return
+	end
+	start_dragon_pending = true
+	local stored_pos = minetest.string_to_pos(mod_storage:get_string(START_POSITION_KEY))
+	local center = stored_pos or player_pos
+	local radius = stored_pos and 24 or 32
+	minetest.emerge_area(
+		{x = center.x - radius, y = center.y - radius, z = center.z - radius},
+		{x = center.x + radius, y = center.y + radius, z = center.z + radius},
+		function(_, _, calls_remaining)
+			if calls_remaining and calls_remaining > 0 then
+				return
+			end
+			if not minetest.settings:get_bool(START_SETTING, true) then
+				start_dragon_pending = false
+				return
+			end
+			local object = find_start_dragon(center, radius)
+			if object then
+				store_start_dragon(object)
+				start_dragon_pending = false
+				return
+			end
+			clear_start_dragon()
+			start_dragon_pending = false
+			spawn_start_dragon_near(player)
 		end
 	)
 end

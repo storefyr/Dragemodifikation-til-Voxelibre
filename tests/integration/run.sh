@@ -96,6 +96,7 @@ cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/world
 
 cat > "$WORLD/world.mt" <<'__WORLD_MT__'
 gameid = voxelibre
+creative_mode = true
 backend = sqlite3
 player_backend = sqlite3
 auth_backend = sqlite3
@@ -125,96 +126,112 @@ port = $PORT
 server_announce = false
 enable_remote_media_server = false
 enable_player_register = true
+creative_mode = true
 default_privs = interact, shout
 dragemod:drage = 0,1
 dragemod_startdrage = true
 dragemod_test_client = $CLIENT_MODE
 __MINETEST_CONF__
 
-LOG="$WORK/luanti.log"
-OUTPUT="$WORK/luanti-output.log"
-CLIENT_LOG="$WORK/client.log"
-CLIENT_OUTPUT="$WORK/client-output.log"
-STATUS=0
-
-if [ "$CLIENT_MODE" = "0" ]; then
-	set +e
-	HOME="$WORK/home" timeout 120 "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1
-	STATUS=$?
-	set -e
-else
-	HOME="$WORK/home" "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1 &
-	SERVER_PID=$!
-	READY=0
-	for _ in $(seq 1 90); do
-		if grep -q 'DRAGEMOD_INTEGRATION_SERVER_OK' "$OUTPUT" 2>/dev/null; then
-			READY=1
-			break
-		fi
-		if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-			break
-		fi
-		sleep 1
-	done
-	if [ "$READY" -ne 1 ]; then
-		printf 'Serveren blev ikke klar til klienttesten\n' >&2
-		exit 1
-	fi
-
-	PASSWORD_FILE="$WORK/client-password"
-	python3 - <<PY > "$PASSWORD_FILE"
+PASSWORD_FILE="$WORK/client-password"
+python3 - <<PY > "$PASSWORD_FILE"
 import secrets
 print(secrets.token_hex(24))
 PY
-	chmod 600 "$PASSWORD_FILE"
-	CLIENT_CONFIG="$WORK/client.conf"
-	cat > "$CLIENT_CONFIG" <<'__CLIENT_CONF__'
+chmod 600 "$PASSWORD_FILE"
+CLIENT_CONFIG="$WORK/client.conf"
+cat > "$CLIENT_CONFIG" <<'__CLIENT_CONF__'
 enable_sound = false
 screen_w = 640
 screen_h = 480
 fullscreen = false
 __CLIENT_CONF__
 
-	HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/xdg" LIBGL_ALWAYS_SOFTWARE=1 setsid timeout 150 xvfb-run -a -s '-screen 0 640x480x24' "$LUANTI" --address 127.0.0.1 --port "$PORT" --name dragemodtest --password-file "$PASSWORD_FILE" --gameid voxelibre --go --config "$CLIENT_CONFIG" --logfile "$CLIENT_LOG" > "$CLIENT_OUTPUT" 2>&1 &
-	CLIENT_PID=$!
-	for _ in $(seq 1 150); do
-		if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-			break
-		fi
-		if ! kill -0 "$CLIENT_PID" 2>/dev/null; then
-			printf 'Klienten afsluttede før servertesten var færdig\n' >&2
-			break
-		fi
-		sleep 1
-	done
-	if kill -0 "$SERVER_PID" 2>/dev/null; then
-		printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
-		exit 1
-	fi
-	set +e
-	wait "$SERVER_PID"
-	STATUS=$?
-	set -e
-	SERVER_PID=
-fi
+run_phase() {
+	PHASE=$1
+	LOG="$WORK/luanti-$PHASE.log"
+	OUTPUT="$WORK/luanti-$PHASE-output.log"
+	CLIENT_LOG="$WORK/client-$PHASE.log"
+	CLIENT_OUTPUT="$WORK/client-$PHASE-output.log"
+	STATUS=0
+	printf '%s\n' "--- Integrationssession $PHASE ---"
 
-cat "$OUTPUT"
-if [ ! -s "$OUTPUT" ] && [ -f "$LOG" ]; then
-	cat "$LOG"
-fi
-if [ -f "$CLIENT_OUTPUT" ]; then
-	cat "$CLIENT_OUTPUT"
-fi
-if [ "$STATUS" -ne 0 ]; then
-	printf 'Luanti afsluttede med status %s\n' "$STATUS" >&2
-	exit "$STATUS"
-fi
-if ! grep -q 'DRAGEMOD_INTEGRATION_OK' "$OUTPUT" && ! grep -q 'DRAGEMOD_INTEGRATION_OK' "$LOG"; then
-	printf 'Integrationstesten bekræftede ikke succes\n' >&2
-	exit 1
-fi
+	if [ "$CLIENT_MODE" = "0" ]; then
+		set +e
+		HOME="$WORK/home" timeout 120 "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1
+		STATUS=$?
+		set -e
+	else
+		HOME="$WORK/home" "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$LOG" > "$OUTPUT" 2>&1 &
+		SERVER_PID=$!
+		READY=0
+		for _ in $(seq 1 90); do
+			if grep -q 'DRAGEMOD_INTEGRATION_SERVER_OK' "$OUTPUT" 2>/dev/null; then
+				READY=1
+				break
+			fi
+			if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+				break
+			fi
+			sleep 1
+		done
+		if [ "$READY" -ne 1 ]; then
+			printf 'Serveren blev ikke klar til klienttesten\n' >&2
+			exit 1
+		fi
+
+		HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/xdg" LIBGL_ALWAYS_SOFTWARE=1 setsid timeout 150 xvfb-run -a -s '-screen 0 640x480x24' "$LUANTI" --address 127.0.0.1 --port "$PORT" --name dragemodtest --password-file "$PASSWORD_FILE" --gameid voxelibre --go --config "$CLIENT_CONFIG" --logfile "$CLIENT_LOG" > "$CLIENT_OUTPUT" 2>&1 &
+		CLIENT_PID=$!
+		for _ in $(seq 1 150); do
+			if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+				break
+			fi
+			if ! kill -0 "$CLIENT_PID" 2>/dev/null; then
+				printf 'Klienten afsluttede før servertesten var færdig\n' >&2
+				break
+			fi
+			sleep 1
+		done
+		if kill -0 "$SERVER_PID" 2>/dev/null; then
+			printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+			exit 1
+		fi
+		set +e
+		wait "$SERVER_PID"
+		STATUS=$?
+		set -e
+		SERVER_PID=
+		if kill -0 "$CLIENT_PID" 2>/dev/null; then
+			kill -TERM -- "-$CLIENT_PID" 2>/dev/null || true
+			kill -TERM "$CLIENT_PID" 2>/dev/null || true
+		fi
+		set +e
+		wait "$CLIENT_PID"
+		set -e
+		CLIENT_PID=
+	fi
+
+	cat "$OUTPUT"
+	if [ ! -s "$OUTPUT" ] && [ -f "$LOG" ]; then
+		cat "$LOG"
+	fi
+	if [ -f "$CLIENT_OUTPUT" ]; then
+		cat "$CLIENT_OUTPUT"
+	fi
+	if [ "$STATUS" -ne 0 ]; then
+		printf 'Luanti afsluttede med status %s\n' "$STATUS" >&2
+		return "$STATUS"
+	fi
+	if ! grep -q 'DRAGEMOD_INTEGRATION_OK:' "$OUTPUT" && ! grep -q 'DRAGEMOD_INTEGRATION_OK:' "$LOG"; then
+		printf 'Integrationstesten bekræftede ikke succes i session %s\n' "$PHASE" >&2
+		return 1
+	fi
+}
+
+run_phase 1
+run_phase 2
 if [ "$CLIENT_MODE" = "1" ]; then
-	printf 'VoxeLibre-integrationstest med automatisk klient bestået\n'
+	printf 'VoxeLibre-integrationstest med automatisk klient og genbrugt kreativ verden bestået\n'
 else
-	printf 'VoxeLibre-integrationstest uden grafisk brugerflade bestået\n'
+	printf 'VoxeLibre-integrationstest med to serversessioner i kreativ verden bestået\n'
 fi
