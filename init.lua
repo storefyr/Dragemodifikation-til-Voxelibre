@@ -382,15 +382,39 @@ local function find_start_position(player_pos)
 	table.sort(grounds, function(first, second)
 		return distance_squared(first, player_pos) < distance_squared(second, player_pos)
 	end)
+	local fallback_ground = nil
 	for _, ground in ipairs(grounds) do
 		local spawn_pos = {x = ground.x + 0.5, y = ground.y + 1.01, z = ground.z + 0.5}
 		local dx = spawn_pos.x - player_pos.x
 		local dz = spawn_pos.z - player_pos.z
-		if dx * dx + dz * dz >= 4 and usable_start_ground(ground) and has_start_room(ground) then
-			return spawn_pos
+		if dx * dx + dz * dz >= 4 and usable_start_ground(ground) then
+			fallback_ground = fallback_ground or ground
+			if has_start_room(ground) then
+				return spawn_pos
+			end
 		end
 	end
-	return nil
+	return nil, fallback_ground
+end
+
+local function make_start_platform(player_pos, ground)
+	local center = ground and {x = ground.x, y = ground.y + 1, z = ground.z} or {
+		x = math.floor(player_pos.x + 0.5) + 3,
+		y = math.floor(player_pos.y),
+		z = math.floor(player_pos.z + 0.5),
+	}
+	for x = -1, 1 do
+		for z = -1, 1 do
+			minetest.set_node(
+				{x = center.x + x, y = center.y - 1, z = center.z + z},
+				{name = "mcl_core:stone"}
+			)
+			for y = 0, 2 do
+				minetest.set_node({x = center.x + x, y = center.y + y, z = center.z + z}, {name = "air"})
+			end
+		end
+	end
+	return {x = center.x + 0.5, y = center.y + 0.01, z = center.z + 0.5}
 end
 
 local function spawn_start_dragon(player)
@@ -418,7 +442,10 @@ local function spawn_start_dragon(player)
 			if current_pos
 				and minetest.settings:get_bool(START_SETTING, true)
 				and mod_storage:get_int(START_STORAGE_KEY) == 0 then
-				local spawn_pos = find_start_position(current_pos)
+				local spawn_pos, fallback_ground = find_start_position(current_pos)
+				if not spawn_pos then
+					spawn_pos = make_start_platform(current_pos, fallback_ground)
+				end
 				if spawn_pos then
 					local object = mcl_mobs.spawn(spawn_pos, DRAGON_NAME, {force = true})
 					local entity = object and object:get_luaentity()

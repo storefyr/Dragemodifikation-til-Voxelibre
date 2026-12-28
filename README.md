@@ -53,7 +53,7 @@ Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea
 
 ## Brug
 
-Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller, når der er fast grund og plads inden for søgeområdet. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Hvis der ikke findes et egnet sted, prøves igen ved næste indlogging.
+Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker fremkomsten, så senere indlogginger ikke skaber flere startdrager. Fremkomststedet vælges på fast grund med plads. Hvis ingen naturlig plads kan godkendes, ryddes en lille platform på 3×3 blokke nær spilleren.
 
 Startdragen kan deaktiveres i `minetest.conf`:
 

@@ -205,6 +205,7 @@ local start_dragon_enabled = true
 local start_grounds = {}
 local start_spawn_fails = false
 local spawn_calls = {}
+local node_changes = {}
 local join_player_callback = nil
 local logs = {}
 
@@ -254,6 +255,10 @@ function minetest.find_nodes_in_area_under_air(_, _, nodenames)
 		return {}
 	end
 	return copy(start_grounds)
+end
+
+function minetest.set_node(pos, node)
+	node_changes[#node_changes + 1] = {pos = copy(pos), name = node.name}
 end
 
 function minetest.log(_, message)
@@ -543,6 +548,7 @@ local function test(name, callback)
 	start_grounds = {}
 	start_spawn_fails = false
 	spawn_calls = {}
+	node_changes = {}
 	logs = {}
 	local ok, err = xpcall(callback, debug.traceback)
 	if ok then
@@ -582,6 +588,7 @@ test("første spiller får én tæmmet og sadlet startdrage", function()
 	assert_equal(entity.persistent, true)
 	assert_equal(entity._start_dragon, true)
 	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(#node_changes, 0)
 	assert_equal(messages[#messages].message, "En tæmmet og sadlet startdrage er fremkommet i nærheden.")
 	join_player_callback(make_player("anden"))
 	assert_equal(#spawn_calls, 1)
@@ -607,15 +614,28 @@ test("mislykket startdrage kan prøves igen ved næste login", function()
 	assert_equal(mod_storage_data.start_dragon_spawned, 1)
 end)
 
-test("startdrage kræver plads og kan prøves igen", function()
+test("startdrage rydder en lille platform når naturlig plads er blokeret", function()
 	start_grounds = {{x = 3, y = 63, z = 0}}
 	ceiling_y = 64
 	join_player_callback(make_player("spiller"))
-	assert_equal(#spawn_calls, 0)
-	assert_equal(mod_storage_data.start_dragon_spawned, nil)
-	ceiling_y = nil
-	join_player_callback(make_player("spiller"))
 	assert_equal(#spawn_calls, 1)
+	assert_equal(#node_changes, 36)
+	assert_equal(node_changes[1].name, "mcl_core:stone")
+	assert_equal(node_changes[2].name, "air")
+	assert_equal(spawn_calls[1].pos.x, 3.5)
+	assert_near(spawn_calls[1].pos.y, 64.01)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+end)
+
+test("startdrage bygger en platform når fast grund mangler", function()
+	local player = make_player("spiller")
+	player:set_pos({x = 10, y = 70, z = 10})
+	join_player_callback(player)
+	assert_equal(#spawn_calls, 1)
+	assert_equal(#node_changes, 36)
+	assert_equal(spawn_calls[1].pos.x, 13.5)
+	assert_near(spawn_calls[1].pos.y, 70.01)
+	assert_equal(spawn_calls[1].pos.z, 10.5)
 	assert_equal(mod_storage_data.start_dragon_spawned, 1)
 end)
 
