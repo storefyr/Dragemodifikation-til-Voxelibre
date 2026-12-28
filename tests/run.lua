@@ -1,0 +1,692 @@
+local DRAGON_NAME = "dragemod:drage"
+local VISUAL_NAME = "dragemod:drage_visual"
+local FOOD = "mcl_mobitems:beef"
+local SADDLE = "mcl_mobitems:saddle"
+
+vector = {}
+
+function vector.new(x, y, z)
+	if type(x) == "table" then
+		return {x = x.x, y = x.y, z = x.z}
+	end
+	return {x = x or 0, y = y or 0, z = z or 0}
+end
+
+function vector.zero()
+	return vector.new(0, 0, 0)
+end
+
+function vector.offset(pos, x, y, z)
+	return vector.new(pos.x + x, pos.y + y, pos.z + z)
+end
+
+local function copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local result = {}
+	for key, item in pairs(value) do
+		result[key] = copy(item)
+	end
+	return result
+end
+
+local function new_object(pos)
+	local object = {
+		pos = vector.new(pos),
+		velocity = vector.zero(),
+		acceleration = vector.zero(),
+		children = {},
+		properties = {},
+		yaw = 0,
+		controls = {},
+	}
+
+function object:get_pos()
+		if self.removed then
+			return nil
+		end
+		return vector.new(self.pos)
+	end
+
+	function object:set_pos(pos)
+		self.pos = vector.new(pos)
+	end
+
+	function object:get_velocity()
+		return vector.new(self.velocity)
+	end
+
+	function object:set_velocity(velocity)
+		self.velocity = vector.new(velocity)
+	end
+
+	function object:get_acceleration()
+		return vector.new(self.acceleration)
+	end
+
+	function object:set_acceleration(acceleration)
+		self.acceleration = vector.new(acceleration)
+	end
+
+	function object:add_velocity(velocity)
+		self.velocity.x = self.velocity.x + velocity.x
+		self.velocity.y = self.velocity.y + velocity.y
+		self.velocity.z = self.velocity.z + velocity.z
+	end
+
+	function object:get_yaw()
+		return self.yaw
+	end
+
+	function object:set_yaw(yaw)
+		self.yaw = yaw
+	end
+
+	function object:set_properties(properties)
+		for key, value in pairs(properties) do
+			self.properties[key] = value
+		end
+	end
+
+	function object:get_properties()
+		return self.properties
+	end
+
+	function object:set_animation(range, speed, blend, loop)
+		self.animation_range = copy(range)
+		self.animation_speed = speed
+		self.animation_blend = blend
+		self.animation_loop = loop
+	end
+
+	function object:set_animation_frame_speed(speed)
+		self.animation_speed = speed
+	end
+
+	function object:set_attach(parent, bone, offset, rotation)
+		self.attached_to = parent
+		self.attach_bone = bone
+		self.attach_offset = copy(offset)
+		self.attach_rotation = copy(rotation)
+		parent.children[#parent.children + 1] = self
+	end
+
+	function object:get_attach()
+		return self.attached_to
+	end
+
+	function object:get_children()
+		if #self.children == 0 then
+			return nil
+		end
+		return self.children
+	end
+
+	function object:set_detach()
+		local parent = self.attached_to
+		if not parent then
+			return
+		end
+		for index, child in ipairs(parent.children) do
+			if child == self then
+				table.remove(parent.children, index)
+				break
+			end
+		end
+		self.attached_to = nil
+		local entity = parent:get_luaentity()
+		if entity and entity.detach_child then
+			entity.detach_child(entity, self)
+		end
+		if entity and entity.driver == self then
+			entity.driver = nil
+		end
+	end
+
+	function object:get_luaentity()
+		return self.luaentity
+	end
+
+	function object:remove()
+		if self.attached_to then
+			self:set_detach()
+		end
+		self.removed = true
+	end
+
+	function object:is_player()
+		return self.player == true
+	end
+
+	function object:get_player_name()
+		return self.player_name or ""
+	end
+
+	function object:get_player_control()
+		return self.controls
+	end
+
+	function object:get_look_horizontal()
+		return self.look_horizontal or 0
+	end
+
+	function object:set_look_horizontal(yaw)
+		self.look_horizontal = yaw
+	end
+
+	function object:get_wielded_item()
+		return self.wielded
+	end
+
+	function object:set_wielded_item(item)
+		self.wielded = item
+	end
+
+	function object:set_eye_offset(first, second)
+		self.eye_offset = copy(first)
+		self.eye_offset_second = copy(second)
+	end
+
+	return object
+end
+
+local ground_y = 63
+local ceiling_y = nil
+local creative = false
+local messages = {}
+local drops = {}
+local drive_can_fly = nil
+local mob_definition = nil
+local spawn_definition = nil
+local egg_definition = nil
+
+minetest = {
+	LIGHT_MAX = 14,
+	registered_entities = {},
+	registered_nodes = {
+		air = {walkable = false},
+		ignore = {walkable = false},
+		["mcl_core:stone"] = {walkable = true},
+	},
+}
+
+function minetest.get_translator()
+	return function(text, ...)
+		local arguments = {...}
+		return (text:gsub("@1", tostring(arguments[1] or "")))
+	end
+end
+
+function minetest.get_modpath(name)
+	if name == "dragemod" then
+		return "."
+	end
+	return nil
+end
+
+function minetest.register_entity(name, definition)
+	minetest.registered_entities[name] = definition
+end
+
+function minetest.get_node(pos)
+	if ground_y and pos.y == ground_y then
+		return {name = "mcl_core:stone"}
+	end
+	if ceiling_y and pos.y == ceiling_y then
+		return {name = "mcl_core:stone"}
+	end
+	return {name = "air"}
+end
+
+function minetest.raycast(start, finish)
+	local returned = false
+	return function()
+		if returned then
+			return nil
+		end
+		returned = true
+		if finish.y < start.y and ground_y and ground_y <= start.y and ground_y >= finish.y then
+			return {type = "node", under = {x = start.x, y = ground_y, z = start.z}}
+		end
+		if finish.y > start.y and ceiling_y and ceiling_y >= start.y and ceiling_y <= finish.y then
+			return {type = "node", under = {x = start.x, y = ceiling_y, z = start.z}}
+		end
+		return nil
+	end
+end
+
+function minetest.add_entity(pos, name)
+	local object = new_object(pos)
+	local definition = minetest.registered_entities[name]
+	local entity = {name = name, object = object}
+	setmetatable(entity, {__index = definition})
+	object.luaentity = entity
+	if definition and definition.initial_properties then
+		object:set_properties(definition.initial_properties)
+	end
+	return object
+end
+
+function minetest.add_item(pos, name)
+	drops[#drops + 1] = {pos = copy(pos), name = name}
+end
+
+function minetest.chat_send_player(name, message)
+	messages[#messages + 1] = {name = name, message = message}
+end
+
+function minetest.is_creative_enabled()
+	return creative
+end
+
+function minetest.is_protected()
+	return false
+end
+
+mcl_player = {player_attached = {}}
+mobs_mc = {water_level = 20}
+mcl_vars = {mg_overworld_max = 256}
+mcl_mobs = {}
+
+function mcl_mobs.register_mob(name, definition)
+	mob_definition = definition
+	minetest.registered_entities[name] = definition
+end
+
+function mcl_mobs:spawn_setup(definition)
+	spawn_definition = definition
+end
+
+function mcl_mobs.register_egg(name, description, background, overlay, addegg, no_creative)
+	egg_definition = {
+		name = name,
+		description = description,
+		background = background,
+		overlay = overlay,
+		addegg = addegg,
+		no_creative = no_creative,
+	}
+end
+
+function mcl_mobs.attach(entity, player)
+	entity.driver = player
+	player:set_attach(entity.object, "", entity.driver_attach_at, vector.zero())
+	mcl_player.player_attached[player:get_player_name()] = true
+end
+
+function mcl_mobs.detach(player)
+	local parent = player:get_attach()
+	if parent then
+		local entity = parent:get_luaentity()
+		if entity and entity.driver == player then
+			entity.driver = nil
+		end
+	end
+	player:set_detach()
+	mcl_player.player_attached[player:get_player_name()] = false
+	player:add_velocity(vector.new(0, 2, 0))
+end
+
+function mcl_mobs.drive(entity, moving_animation, stand_animation, can_fly, dtime)
+	drive_can_fly = can_fly
+	local controls = entity.driver:get_player_control()
+	local velocity = entity.object:get_velocity()
+	local speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+	if controls.up then
+		speed = math.min(entity.max_speed_forward, speed + entity.accel * dtime)
+	elseif controls.down then
+		speed = math.max(-entity.max_speed_reverse, speed - entity.accel * dtime)
+	else
+		speed = math.max(0, speed - entity.accel * dtime)
+	end
+	local yaw = entity.driver:get_look_horizontal()
+	entity:set_yaw(yaw - (entity.rotate or 0), 2)
+	velocity.x = -math.sin(yaw) * speed
+	velocity.z = math.cos(yaw) * speed
+	if can_fly then
+		if controls.jump then
+			velocity.y = 4
+		elseif controls.sneak then
+			velocity.y = -4
+		else
+			velocity.y = velocity.y * 0.8
+		end
+		entity.object:set_acceleration(vector.zero())
+	else
+		if controls.jump and entity.object:get_pos().y <= ground_y + 1 then
+			velocity.y = 6
+		end
+		entity.object:set_acceleration(vector.new(0, -9.81, 0))
+	end
+	entity.object:set_velocity(velocity)
+	entity:set_animation(math.abs(speed) > 0.01 and moving_animation or stand_animation)
+end
+
+math.random = function(minimum, maximum)
+	if minimum == nil then
+		return 0.5
+	end
+	if minimum == 1 and maximum == 3 then
+		return 2
+	end
+	if maximum == nil then
+		return minimum
+	end
+	return minimum
+end
+
+local movement = dofile("movement.lua")
+dofile("init.lua")
+
+local function make_item(name, count)
+	local stack = {name = name, count = count or 1}
+
+	function stack:get_name()
+		return self.count > 0 and self.name or ""
+	end
+
+	function stack:take_item()
+		self.count = self.count - 1
+	end
+
+	function stack:is_empty()
+		return self.count <= 0
+	end
+
+	return stack
+end
+
+local function make_player(name, wielded)
+	local player = new_object({x = 0, y = 64, z = 0})
+	player.player = true
+	player.player_name = name
+	player.wielded = wielded or make_item("", 0)
+	player.controls = {
+		up = false,
+		down = false,
+		jump = false,
+		sneak = false,
+		aux1 = false,
+	}
+	return player
+end
+
+local function make_dragon()
+	local object = new_object({x = 0, y = 64, z = 0})
+	local entity = {
+		name = DRAGON_NAME,
+		object = object,
+		initial_properties = mob_definition.initial_properties,
+		animation = mob_definition.animation,
+		health = mob_definition.initial_properties.hp_max,
+		state = "stand",
+		rotate = 0,
+		owner = "",
+		tamed = false,
+	}
+
+	function entity:set_animation(name)
+		self._current_animation = name
+	end
+
+	function entity:set_yaw(yaw)
+		self.object:set_yaw(yaw)
+	end
+
+	function entity:turn_by(angle)
+		self.object:set_yaw(self.object:get_yaw() + angle)
+	end
+
+	function entity:get_animation_speed(name)
+		return self.animation[name .. "_speed"] or 15
+	end
+
+	setmetatable(entity, {__index = mob_definition})
+	object.luaentity = entity
+	mob_definition.on_spawn(entity)
+	return entity
+end
+
+local function assert_equal(actual, expected)
+	if actual ~= expected then
+		error("Forventede " .. tostring(expected) .. ", fik " .. tostring(actual), 2)
+	end
+end
+
+local function assert_near(actual, expected)
+	if math.abs(actual - expected) > 0.0001 then
+		error("Forventede " .. tostring(expected) .. ", fik " .. tostring(actual), 2)
+	end
+end
+
+local passed = 0
+local failed = 0
+
+local function test(name, callback)
+	ground_y = 63
+	ceiling_y = nil
+	creative = false
+	messages = {}
+	drops = {}
+	drive_can_fly = nil
+	local ok, err = xpcall(callback, debug.traceback)
+	if ok then
+		passed = passed + 1
+		print("ok - " .. name)
+	else
+		failed = failed + 1
+		print("not ok - " .. name .. "\n" .. err)
+	end
+end
+
+test("registrerer drage, model, gydeæg og naturlig fremkomst", function()
+	assert_equal(mob_definition.type, "animal")
+	assert_equal(mob_definition.spawn_class, "passive")
+	assert_equal(mob_definition.fall_damage, 0)
+	assert_equal(minetest.registered_entities[VISUAL_NAME] ~= nil, true)
+	assert_equal(egg_definition.name, DRAGON_NAME)
+	assert_equal(spawn_definition.name, DRAGON_NAME)
+	assert_equal(spawn_definition.aoc, 1)
+	assert_equal(spawn_definition.chance, 1800)
+end)
+
+test("initialiserer gang og ridningsparametre", function()
+	local dragon = make_dragon()
+	assert_equal(dragon._flying, false)
+	assert_equal(dragon._landing, false)
+	assert_equal(dragon.max_speed_forward, 5)
+	assert_equal(dragon.driver_attach_at.y, 21.5)
+	assert_equal(dragon.driver_scale.x, 1)
+	assert_near(movement.ground_distance(dragon), 0)
+end)
+
+test("letter, overgår til landing og lander på fast grund", function()
+	local dragon = make_dragon()
+	movement.set_flight(dragon, true)
+	assert_equal(dragon._flying, true)
+	assert_equal(dragon.fly, true)
+	assert_near(dragon.object:get_velocity().y, 3.5)
+	dragon.object.pos.y = 70
+	movement.set_flight(dragon, false)
+	assert_equal(dragon._flying, false)
+	assert_equal(dragon._landing, true)
+	assert_equal(dragon.fly, true)
+	dragon.object.pos.y = 64
+	dragon._flight_time = 1
+	dragon.object:set_velocity(vector.new(0, -2, 0))
+	local skip = movement.update(dragon, 0.1)
+	assert_equal(skip, false)
+	assert_equal(dragon._landing, false)
+	assert_equal(dragon.fly, false)
+	assert_equal(dragon.state, "stand")
+end)
+
+test("ridning skifter flyvning med specialtasten og lander kontrolleret", function()
+	local dragon = make_dragon()
+	local player = make_player("rytter")
+	dragon.driver = player
+	player.controls.aux1 = true
+	local skip, event = movement.update_ridden(dragon, 0.1)
+	assert_equal(skip, false)
+	assert_equal(event, "takeoff")
+	assert_equal(dragon._flying, true)
+	assert_equal(drive_can_fly, true)
+	player.controls.aux1 = false
+	movement.update_ridden(dragon, 0.1)
+	dragon.object.pos.y = 70
+	player.controls.aux1 = true
+	_, event = movement.update_ridden(dragon, 0.1)
+	assert_equal(event, "landing")
+	assert_equal(dragon._landing, true)
+	player.controls.aux1 = false
+	dragon.object.pos.y = 64
+	dragon.object:set_velocity(vector.new(0, -1, 0))
+	_, event = movement.update_ridden(dragon, 0.1)
+	assert_equal(event, "landed")
+	assert_equal(dragon._landing, false)
+	assert_equal(dragon.fly, false)
+end)
+
+test("specialtasten afbryder en igangværende landing", function()
+	local dragon = make_dragon()
+	local player = make_player("rytter")
+	dragon.driver = player
+	dragon.object.pos.y = 70
+	movement.set_flight(dragon, true)
+	movement.set_flight(dragon, false)
+	assert_equal(dragon._landing, true)
+	player.controls.aux1 = true
+	local _, event = movement.update_ridden(dragon, 0.1)
+	assert_equal(event, "takeoff")
+	assert_equal(dragon._flying, true)
+	assert_equal(dragon._landing, false)
+end)
+
+test("vilde drager letter autonomt når timeren udløber", function()
+	local dragon = make_dragon()
+	dragon.tamed = false
+	dragon._flight_timer = 0
+	local skip = movement.update(dragon, 0.1)
+	assert_equal(skip, false)
+	assert_equal(dragon._flying, true)
+	assert_equal(dragon.fly, true)
+end)
+
+test("tæmmede drager letter ikke autonomt uden rytter", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon._flight_timer = 0
+	local skip = movement.update(dragon, 0.1)
+	assert_equal(skip, true)
+	assert_equal(dragon._flying, false)
+end)
+
+test("fire fodringer tæmmer dragen til spilleren", function()
+	local dragon = make_dragon()
+	local food = make_item(FOOD, 4)
+	local player = make_player("spiller", food)
+	for index = 1, 4 do
+		mob_definition.on_rightclick(dragon, player)
+	end
+	assert_equal(food.count, 0)
+	assert_equal(dragon.tamed, true)
+	assert_equal(dragon.owner, "spiller")
+	assert_equal(dragon._tame_progress, nil)
+end)
+
+test("ejer kan montere sadel, stige op og stige ned", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	local player = make_player("spiller", make_item(SADDLE, 1))
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon._saddle, true)
+	assert_equal(player.wielded.count, 0)
+	player.wielded = make_item("", 0)
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon.driver, player)
+	assert_equal(player:get_attach(), dragon.object)
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon.driver, nil)
+	assert_equal(player:get_attach(), nil)
+end)
+
+test("en anden spiller kan ikke ride ejerens drage", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "ejer"
+	dragon._saddle = true
+	local player = make_player("anden")
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon.driver, nil)
+	assert_equal(messages[#messages].message, "Kun dragens ejer kan ride den.")
+end)
+
+test("den synlige model følger væsenets flyveanimation", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	assert_equal(visual ~= nil, true)
+	assert_equal(visual:get_attach(), dragon.object)
+	assert_equal(visual.attach_offset.y, -30)
+	dragon._current_animation = "fly"
+	local entity = visual:get_luaentity()
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_equal(visual.animation_range.x, 0)
+	assert_equal(visual.animation_range.y, 20)
+	assert_equal(visual.animation_speed, 18)
+end)
+
+test("død giver sadlen som bytte og fjerner den synlige model", function()
+	local dragon = make_dragon()
+	dragon._saddle = true
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	mob_definition.on_die(dragon, dragon.object:get_pos())
+	assert_equal(drops[1].name, SADDLE)
+	assert_equal(visual.removed, true)
+	assert_equal(dragon._visual, nil)
+end)
+
+test("rytter kan gå og hoppe uden at aktivere flyvning", function()
+	local dragon = make_dragon()
+	local player = make_player("rytter")
+	dragon.driver = player
+	player.controls.up = true
+	local skip = movement.update_ridden(dragon, 0.5)
+	assert_equal(skip, false)
+	assert_equal(drive_can_fly, false)
+	assert_equal(dragon.fly, false)
+	assert_equal(dragon.object:get_velocity().z > 0, true)
+	player.controls.up = false
+	player.controls.jump = true
+	movement.update_ridden(dragon, 0.1)
+	assert_near(dragon.object:get_velocity().y, 6)
+	assert_equal(dragon.fly, false)
+end)
+
+test("vild drage overlader almindelig gang til væsenmotoren", function()
+	local dragon = make_dragon()
+	dragon.tamed = false
+	dragon._flight_timer = 20
+	local skip = movement.update(dragon, 0.1)
+	assert_equal(skip, true)
+	assert_equal(dragon.fly, false)
+	assert_equal(dragon._flying, false)
+end)
+
+test("aktiv flyvning afbrydes ikke af vegetation", function()
+	local dragon = make_dragon()
+	dragon._flying = true
+	dragon.fly = true
+	dragon.standing_in = "mcl_core:leaves"
+	assert_equal(dragon.flight_check(dragon), true)
+	dragon.fly = false
+	assert_equal(dragon.flight_check(dragon), false)
+end)
+
+print(string.format("%d afprøvninger bestået, %d fejlede", passed, failed))
+if failed > 0 then
+	error("Testkørslen fejlede")
+end
