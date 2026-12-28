@@ -122,6 +122,7 @@ enable_remote_media_server = false
 enable_player_register = true
 default_privs = interact, shout
 dragemod:drage = 0,1
+dragemod_startdrage = true
 dragemod_test_client = $CLIENT_MODE
 __MINETEST_CONF__
 

@@ -8,6 +8,9 @@ local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local VISUAL_OFFSET = {x = 0, y = -30, z = 0}
 local TAME_FOOD_COUNT = 4
+local START_SETTING = "dragemod_startdrage"
+local START_STORAGE_KEY = "start_dragon_spawned"
+local mod_storage = minetest.get_mod_storage()
 
 local function remove_visual(self)
 	if self._visual and self._visual:get_pos() then
@@ -329,5 +332,118 @@ mcl_mobs:spawn_setup({
 	max_height = mcl_vars.mg_overworld_max,
 	day_toggle = true,
 })
+
+local start_dragon_pending = false
+
+local function distance_squared(first, second)
+	local dx = first.x - second.x
+	local dy = first.y - second.y
+	local dz = first.z - second.z
+	return dx * dx + dy * dy + dz * dz
+end
+
+local function usable_start_ground(pos)
+	local node = minetest.get_node(pos)
+	local definition = minetest.registered_nodes[node.name]
+	return definition ~= nil
+		and definition.walkable ~= false
+		and (definition.liquidtype == nil or definition.liquidtype == "none")
+		and (definition.damage_per_second or 0) == 0
+end
+
+local function has_start_room(ground)
+	for x = -1, 1 do
+		for z = -1, 1 do
+			for y = 1, 2 do
+				local pos = {x = ground.x + x, y = ground.y + y, z = ground.z + z}
+				local node = minetest.get_node(pos)
+				local definition = minetest.registered_nodes[node.name]
+				if node.name == "ignore"
+					or not definition
+					or definition.walkable ~= false
+					or (definition.liquidtype and definition.liquidtype ~= "none") then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
+local function find_start_position(player_pos)
+	local center = {
+		x = math.floor(player_pos.x + 0.5),
+		y = math.floor(player_pos.y),
+		z = math.floor(player_pos.z + 0.5),
+	}
+	local minimum = {x = center.x - 8, y = center.y - 24, z = center.z - 8}
+	local maximum = {x = center.x + 8, y = center.y + 8, z = center.z + 8}
+	local grounds = minetest.find_nodes_in_area_under_air(minimum, maximum, {"group:solid"}) or {}
+	table.sort(grounds, function(first, second)
+		return distance_squared(first, player_pos) < distance_squared(second, player_pos)
+	end)
+	for _, ground in ipairs(grounds) do
+		local spawn_pos = {x = ground.x + 0.5, y = ground.y + 1.01, z = ground.z + 0.5}
+		local dx = spawn_pos.x - player_pos.x
+		local dz = spawn_pos.z - player_pos.z
+		if dx * dx + dz * dz >= 4 and usable_start_ground(ground) and has_start_room(ground) then
+			return spawn_pos
+		end
+	end
+	return nil
+end
+
+local function spawn_start_dragon(player)
+	if not minetest.settings:get_bool(START_SETTING, true)
+		or mod_storage:get_int(START_STORAGE_KEY) == 1
+		or start_dragon_pending then
+		return
+	end
+	local player_pos = player:get_pos()
+	if not player_pos then
+		return
+	end
+	local player_name = player:get_player_name()
+	start_dragon_pending = true
+	local center = {
+		x = math.floor(player_pos.x + 0.5),
+		y = math.floor(player_pos.y),
+		z = math.floor(player_pos.z + 0.5),
+	}
+	minetest.emerge_area(
+		{x = center.x - 8, y = center.y - 24, z = center.z - 8},
+		{x = center.x + 8, y = center.y + 8, z = center.z + 8},
+		function()
+			local current_pos = player:get_pos()
+			if current_pos
+				and minetest.settings:get_bool(START_SETTING, true)
+				and mod_storage:get_int(START_STORAGE_KEY) == 0 then
+				local spawn_pos = find_start_position(current_pos)
+				if spawn_pos then
+					local object = mcl_mobs.spawn(spawn_pos, DRAGON_NAME, {force = true})
+					local entity = object and object:get_luaentity()
+					if entity then
+						entity.tamed = true
+						entity.owner = player_name
+						entity._saddle = true
+						entity.persistent = true
+						entity._start_dragon = true
+						mod_storage:set_int(START_STORAGE_KEY, 1)
+						send_message(player, S("En tæmmet og sadlet startdrage er fremkommet i nærheden."))
+						minetest.log("action", string.format(
+							"[dragemod] Startdrage fremkommet for %s ved %.2f %.2f %.2f",
+							player_name, spawn_pos.x, spawn_pos.y, spawn_pos.z
+						))
+					elseif object then
+						object:remove()
+					end
+				end
+			end
+			start_dragon_pending = false
+		end
+	)
+end
+
+minetest.register_on_joinplayer(spawn_start_dragon)
 
 mcl_mobs.register_egg(DRAGON_NAME, S("Drageæg"), "#173f35", "#d7b56d", 0, false)
