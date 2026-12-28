@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=a244ce4c42b0b301d70e4f4f8959c02bad9b9b3a
-MOD_ARCHIVE_SHA256=76fe7f1c4e012157feb93f9d241acef4db8c8e3355a150728fb38f0e01ee2bc9
+MOD_SHA=05646f0648967f28dfa5aa4b7144bce7ddca726a
+MOD_ARCHIVE_SHA256=44cbdb3a8dca33fd0089c364bf44f7896531ceab40d2a106505d28e7c6ca2ef8
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -142,7 +142,7 @@ set_world_setting creative_mode true
 set_world_setting load_mod_dragemod true
 set_world_setting load_mod_dragemod_testkreativ true
 
-printf 'Dragemod og kreativ testtilstand er installeret og aktiveret i %s\n' "$WORLD"
+printf 'Dragemod, kreativ testtilstand og klart vejr er installeret og aktiveret i %s\n' "$WORLD"
 trap - EXIT
 rm -rf "$WORK"
 flatpak run "$APP_ID" --world "$WORLD" --go

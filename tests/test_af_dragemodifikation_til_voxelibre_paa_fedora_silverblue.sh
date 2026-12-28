@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=a244ce4c42b0b301d70e4f4f8959c02bad9b9b3a
+MOD_SHA=05646f0648967f28dfa5aa4b7144bce7ddca726a
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -104,6 +104,9 @@ grep -q '^load_mod_dragemod = true$' "$WORLD/world.mt"
 grep -q '^load_mod_dragemod_testkreativ = true$' "$WORLD/world.mt"
 grep -q '^creative_mode = true$' "$WORLD/world.mt"
 grep -q 'mcl_gamemode.set_gamemode(joined_player, "creative")' "$WORLD/worldmods/dragemod_testkreativ/init.lua"
+grep -q 'minetest.settings:set_bool("mcl_doWeatherCycle", false)' "$WORLD/worldmods/dragemod_testkreativ/init.lua"
+grep -q 'mcl_weather.change_weather("none"' "$WORLD/worldmods/dragemod_testkreativ/init.lua"
+grep -q '^depends = mcl_gamemode, mcl_weather$' "$WORLD/worldmods/dragemod_testkreativ/mod.conf"
 grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
 
 sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"

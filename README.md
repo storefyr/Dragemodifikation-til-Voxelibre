@@ -42,7 +42,7 @@ Til Fedora Silverblue bruges det selvstændige script [scripts/test-af-dragemodi
 sh test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
 ```
 
-Scriptet finder én eksisterende verden eller opretter `dragemod`, sætter verdenen og spillerne i kreativtilstand, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. En separat testudvidelse retter også eksisterende spilleres gemte overlevelsestilstand ved indlogging. Ved flere verdener angives den ønskede verdensmappe:
+Scriptet finder én eksisterende verden eller opretter `dragemod`, sætter verdenen og spillerne i kreativtilstand og holder vejret klart, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. En separat testudvidelse retter også eksisterende spilleres gemte overlevelsestilstand ved indlogging og deaktiverer den naturlige vejrcyklus. Ved flere verdener angives den ønskede verdensmappe:
 
 ```sh
 sh test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh Verdensmappe
@@ -100,7 +100,7 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage og rettelse af en gemt overlevelsestilstand kontrolleres. Flyvehastighed, opstigning, bremsning og modellens belysning ved blokklipning kontrolleres også. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Flyvehastighed med VoxeLibres faktiske dæmpning, opstigning, bremsning og modellens belysning ved blokklipning kontrolleres også. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 ## Grafik og licens
 

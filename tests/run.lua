@@ -823,15 +823,20 @@ test("ridning skifter flyvning med specialtasten og lander kontrolleret", functi
 	assert_equal(dragon.fly, false)
 end)
 
-test("rytterflyvning følger spillets hurtige hastighed og acceleration", function()
+test("rytterflyvning bevarer spillets hurtige hastighed efter væsenmotorens dæmpning", function()
 	local dragon = make_dragon()
 	local player = make_player("rytter")
 	dragon.driver = player
 	dragon._flying = true
+	local function step()
+		local velocity = dragon.object:get_velocity()
+		dragon.object:set_velocity(vector.new(velocity.x * 0.7, velocity.y, velocity.z * 0.7))
+		movement.update_ridden(dragon, 0.1)
+	end
 	player.controls.up = true
 	player.controls.jump = true
 	for _ = 1, 25 do
-		movement.update_ridden(dragon, 0.1)
+		step()
 	end
 	local velocity = dragon.object:get_velocity()
 	assert_near(velocity.z, 25)
@@ -839,7 +844,7 @@ test("rytterflyvning følger spillets hurtige hastighed og acceleration", functi
 	player.controls.up = false
 	player.controls.jump = false
 	for _ = 1, 25 do
-		movement.update_ridden(dragon, 0.1)
+		step()
 	end
 	velocity = dragon.object:get_velocity()
 	assert_near(velocity.z, 0)

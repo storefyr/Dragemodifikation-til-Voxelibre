@@ -86,6 +86,8 @@ function movement.land(self)
 	self._flying = false
 	self._landing = false
 	self._flight_time = 0
+	self._ridden_speed = 0
+	self._ridden_vertical_speed = 0
 	self.fly = false
 	self.state = "stand"
 	self.acc = vector.zero()
@@ -134,7 +136,10 @@ local function drive_flight(self, dtime)
 	local controls = self.driver:get_player_control()
 	local velocity = copy_velocity(self.object)
 	local yaw = self.object:get_yaw() or 0
-	local speed = velocity.x * -math.sin(yaw) + velocity.z * math.cos(yaw)
+	local speed = self._ridden_speed
+	if speed == nil then
+		speed = velocity.x * -math.sin(yaw) + velocity.z * math.cos(yaw)
+	end
 	local target_speed = 0
 	if controls.up then
 		target_speed = FLY_SPEED
@@ -142,14 +147,21 @@ local function drive_flight(self, dtime)
 		target_speed = -FLY_SPEED
 	end
 	speed = approach(speed, target_speed, FLY_ACCELERATION * dtime)
+	self._ridden_speed = speed
 
+	local vertical_speed = self._ridden_vertical_speed
+	if vertical_speed == nil then
+		vertical_speed = velocity.y
+	end
 	local target_vertical_speed = 0
 	if controls.jump and not controls.sneak then
 		target_vertical_speed = FLY_SPEED
 	elseif controls.sneak and not controls.jump then
 		target_vertical_speed = -FLY_SPEED
 	end
-	velocity.y = approach(velocity.y, target_vertical_speed, FLY_ACCELERATION * dtime)
+	vertical_speed = approach(vertical_speed, target_vertical_speed, FLY_ACCELERATION * dtime)
+	self._ridden_vertical_speed = vertical_speed
+	velocity.y = vertical_speed
 
 	self:set_yaw(self.driver:get_look_horizontal() - (self.rotate or 0), 2)
 	velocity.x = -math.sin(yaw) * speed
@@ -186,6 +198,8 @@ function movement.update_ridden(self, dtime)
 	if can_fly then
 		drive_flight(self, dtime)
 	else
+		self._ridden_speed = 0
+		self._ridden_vertical_speed = 0
 		mcl_mobs.drive(self, "walk", "stand", false, dtime)
 	end
 
