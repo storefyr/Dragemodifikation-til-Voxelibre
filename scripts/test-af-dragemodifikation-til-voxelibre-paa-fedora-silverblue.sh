@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=3c15f23553f126008cff8cb0482f87c5caede149
-MOD_ARCHIVE_SHA256=48bc7f3dea0fe0d2c1a824f49bc3f66b73dc8433afa47ad5dfae6d4a03d6582c
+MOD_SHA=0eb414bc2af3aec67e97f7b0f813a9b933d29cf9
+MOD_ARCHIVE_SHA256=3e144e0486e11363e91677fb6b15804398824d2af0ab749a23943bd5dd5578e9
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -25,8 +25,26 @@ for command in flatpak curl tar sha256sum; do
 done
 
 flatpak info "$APP_ID" >/dev/null 2>&1 || fail "Flatpak-programmet $APP_ID er ikke installeret"
-if flatpak ps --columns=application | grep -Fxq "$APP_ID"; then
-	fail "Luk Luanti, før installationen ændrer verdenen"
+
+luanti_running() {
+	flatpak ps --columns=application | grep -Fxq "$APP_ID"
+}
+
+if luanti_running; then
+	printf 'Luanti kører og lukkes automatisk før installationen\n'
+	if ! flatpak kill "$APP_ID"; then
+		if luanti_running; then
+			fail "Luanti kunne ikke lukkes automatisk"
+		fi
+	fi
+	ATTEMPTS=0
+	while luanti_running; do
+		if [ "$ATTEMPTS" -ge 10 ]; then
+			fail "Luanti kunne ikke lukkes automatisk inden for 10 sekunder"
+		fi
+		sleep 1
+		ATTEMPTS=$((ATTEMPTS + 1))
+	done
 fi
 
 WORK=$(mktemp -d /tmp/dragemod-fedora-XXXXXX)
