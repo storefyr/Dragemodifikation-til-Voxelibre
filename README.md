@@ -11,6 +11,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, flyve og bære en spiller
 - Personligt ejerskab efter tæmning.
 - Sadel fra VoxeLibres almindelige genstand `mcl_mobitems:saddle`.
 - Ridning med spillerens bevægelsestaster og mus.
+- Førstepersonskameraet følger et usynligt rytteranker, så det ikke klippes ind i dragemodellen.
 - Flyvning med kontrolleret opstigning, nedstigning og landing.
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
@@ -101,6 +102,6 @@ Integrationstesten kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`
 
 ## Grafik og licens
 
-Dragemodellen, teksturen og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den eneste medfølgende grafikfil er en gennemsigtig 1×1 PNG, som skjuler væsenmotorens styreentitet, mens den synlige model følger som en vedhæftet entitetsmodel.
+Dragemodellen, teksturen og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den eneste medfølgende grafikfil er en gennemsigtig 1×1 PNG, som skjuler væsenmotorens styreentitet og det usynlige rytteranker, mens den synlige model følger som en vedhæftet entitetsmodel. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen.
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.
