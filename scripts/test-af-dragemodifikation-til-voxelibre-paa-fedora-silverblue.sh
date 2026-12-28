@@ -40,6 +40,16 @@ download() {
 	printf '%s  %s\n' "$expected" "$destination" | sha256sum -c -
 }
 
+set_world_setting() {
+	key=$1
+	value=$2
+	if grep -q "^$key[[:space:]]*=" "$WORLD/world.mt"; then
+		sed -i "s/^$key[[:space:]]*=.*/$key = $value/" "$WORLD/world.mt"
+	else
+		printf '\n%s = %s\n' "$key" "$value" >> "$WORLD/world.mt"
+	fi
+}
+
 if [ "$#" -eq 1 ]; then
 	case "$1" in
 		/*) WORLD=$1 ;;
@@ -116,13 +126,23 @@ cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT
 rm -rf "$DESTINATION/locale" "$DESTINATION/textures"
 cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$DESTINATION/"
 
-if grep -q '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt"; then
-	sed -i 's/^load_mod_dragemod[[:space:]]*=.*/load_mod_dragemod = true/' "$WORLD/world.mt"
-else
-	printf '\nload_mod_dragemod = true\n' >> "$WORLD/world.mt"
+TEST_MOD_ROOT="$MOD_ROOT/tests/integration/worldmods/dragemod_testkreativ"
+[ -f "$TEST_MOD_ROOT/init.lua" ] || fail "Testudvidelsen mangler i dragemodifikationens arkiv"
+TEST_DESTINATION="$WORLD/worldmods/dragemod_testkreativ"
+if [ -e "$TEST_DESTINATION" ] && [ ! -f "$TEST_DESTINATION/mod.conf" ]; then
+	fail "Destinationen er ikke en genkendt testudvidelsesmappe: $TEST_DESTINATION"
 fi
+if [ -f "$TEST_DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dragemod_testkreativ[[:space:]]*$' "$TEST_DESTINATION/mod.conf"; then
+	fail "Destinationen tilhører en anden mod: $TEST_DESTINATION"
+fi
+mkdir -p "$TEST_DESTINATION"
+cp "$TEST_MOD_ROOT/init.lua" "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/"
 
-printf 'Dragemod er installeret og aktiveret i %s\n' "$WORLD"
+set_world_setting creative_mode true
+set_world_setting load_mod_dragemod true
+set_world_setting load_mod_dragemod_testkreativ true
+
+printf 'Dragemod og kreativ testtilstand er installeret og aktiveret i %s\n' "$WORLD"
 trap - EXIT
 rm -rf "$WORK"
 flatpak run "$APP_ID" --world "$WORLD" --go

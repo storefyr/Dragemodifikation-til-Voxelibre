@@ -16,6 +16,8 @@ MOD_ROOT_NAME="Dragemodifikation-til-Voxelibre-$MOD_SHA"
 mkdir -p "$WORK/mod-fixture/$MOD_ROOT_NAME"
 cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$ROOT/README.md" "$ROOT/LICENSE" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
 cp -R "$ROOT/locale" "$ROOT/textures" "$WORK/mod-fixture/$MOD_ROOT_NAME/"
+mkdir -p "$WORK/mod-fixture/$MOD_ROOT_NAME/tests/integration/worldmods"
+cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORK/mod-fixture/$MOD_ROOT_NAME/tests/integration/worldmods/"
 MOD_FIXTURE="$WORK/mod.tar.gz"
 tar -czf "$MOD_FIXTURE" -C "$WORK/mod-fixture" "$MOD_ROOT_NAME"
 
@@ -25,8 +27,8 @@ printf 'title = VoxeLibre\n' > "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME/gam
 VOXELIBRE_FIXTURE="$WORK/voxelibre.tar.gz"
 tar -czf "$VOXELIBRE_FIXTURE" -C "$WORK/voxelibre-fixture" "$VOXELIBRE_ROOT_NAME"
 
-SCRIPT="$WORK/fedora-silverblue.sh"
-cp "$ROOT/scripts/fedora-silverblue.sh" "$SCRIPT"
+SCRIPT="$WORK/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
+cp "$ROOT/scripts/test-af-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
 MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
 VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
 sed -i "s/^MOD_ARCHIVE_SHA256=.*/MOD_ARCHIVE_SHA256=$MOD_SUM/" "$SCRIPT"
@@ -95,14 +97,21 @@ WORLD="$USER_PATH/worlds/dragemod"
 test -f "$WORLD/world.mt"
 test -f "$WORLD/worldmods/dragemod/init.lua"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
+test -f "$WORLD/worldmods/dragemod_testkreativ/init.lua"
+test -f "$WORLD/worldmods/dragemod_testkreativ/mod.conf"
 test -f "$USER_PATH/games/voxelibre/game.conf"
 grep -q '^load_mod_dragemod = true$' "$WORLD/world.mt"
+grep -q '^load_mod_dragemod_testkreativ = true$' "$WORLD/world.mt"
 grep -q '^creative_mode = true$' "$WORLD/world.mt"
+grep -q 'mcl_gamemode.set_gamemode(joined_player, "creative")' "$WORLD/worldmods/dragemod_testkreativ/init.lua"
 grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
 
+sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"
 run_script
 test "$(grep -c '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt")" -eq 1
+test "$(grep -c '^load_mod_dragemod_testkreativ[[:space:]]*=' "$WORLD/world.mt")" -eq 1
 test "$(grep -c '^creative_mode[[:space:]]*=' "$WORLD/world.mt")" -eq 1
+grep -q '^creative_mode = true$' "$WORLD/world.mt"
 test "$(grep -c 'codeload.github.com/VoxeLibre' "$COMMAND_LOG")" -eq 1
 test "$(grep -c 'codeload.github.com/storefyr' "$COMMAND_LOG")" -eq 2
 

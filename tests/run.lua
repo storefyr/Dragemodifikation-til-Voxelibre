@@ -238,6 +238,16 @@ function minetest.settings:get_bool(name, default)
 	return default
 end
 
+function minetest.settings:get(name)
+	if name == "movement_speed_fast" then
+		return "25"
+	end
+	if name == "movement_acceleration_fast" then
+		return "10"
+	end
+	return nil
+end
+
 local mod_storage = {}
 
 function mod_storage:get_int(name)
@@ -795,7 +805,8 @@ test("ridning skifter flyvning med specialtasten og lander kontrolleret", functi
 	assert_equal(skip, false)
 	assert_equal(event, "takeoff")
 	assert_equal(dragon._flying, true)
-	assert_equal(drive_can_fly, true)
+	assert_equal(dragon.max_speed_forward, 25)
+	assert_equal(dragon.max_speed_reverse, 25)
 	player.controls.aux1 = false
 	movement.update_ridden(dragon, 0.1)
 	dragon.object.pos.y = 70
@@ -810,6 +821,29 @@ test("ridning skifter flyvning med specialtasten og lander kontrolleret", functi
 	assert_equal(event, "landed")
 	assert_equal(dragon._landing, false)
 	assert_equal(dragon.fly, false)
+end)
+
+test("rytterflyvning følger spillets hurtige hastighed og acceleration", function()
+	local dragon = make_dragon()
+	local player = make_player("rytter")
+	dragon.driver = player
+	dragon._flying = true
+	player.controls.up = true
+	player.controls.jump = true
+	for _ = 1, 25 do
+		movement.update_ridden(dragon, 0.1)
+	end
+	local velocity = dragon.object:get_velocity()
+	assert_near(velocity.z, 25)
+	assert_near(velocity.y, 25)
+	player.controls.up = false
+	player.controls.jump = false
+	for _ = 1, 25 do
+		movement.update_ridden(dragon, 0.1)
+	end
+	velocity = dragon.object:get_velocity()
+	assert_near(velocity.z, 0)
+	assert_near(velocity.y, 0)
 end)
 
 test("specialtasten afbryder en igangværende landing", function()
@@ -966,6 +1000,23 @@ test("den synlige model følger væsenets flyveanimation", function()
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 20)
 	assert_equal(visual.animation_speed, 18)
+end)
+
+test("den synlige model beholder farver inde i blokke og genoptager normal belysning", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	visual:set_pos({x = 0, y = ground_y, z = 0})
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	local properties = visual:get_properties()
+	assert_equal(properties.glow, -1)
+	assert_equal(properties.shaded, false)
+	visual:set_pos({x = 0, y = ground_y + 1, z = 0})
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	properties = visual:get_properties()
+	assert_equal(properties.glow, 0)
+	assert_equal(properties.shaded, true)
 end)
 
 test("død giver sadlen som bytte og fjerner model og rytteranker", function()

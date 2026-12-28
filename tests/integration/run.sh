@@ -93,6 +93,7 @@ mkdir -p "$WORLD/worldmods/dragemod"
 cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
 cp -R "$ROOT/locale" "$ROOT/textures" "$WORLD/worldmods/dragemod/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/worldmods/"
+cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORLD/worldmods/"
 
 cat > "$WORLD/world.mt" <<'__WORLD_MT__'
 gameid = voxelibre
@@ -103,6 +104,7 @@ auth_backend = sqlite3
 mod_storage_backend = sqlite3
 load_mod_dragemod = true
 load_mod_dragemod_integrationtest = true
+load_mod_dragemod_testkreativ = true
 __WORLD_MT__
 
 cat > "$WORLD/map_meta.txt" <<'__MAP_META__'
