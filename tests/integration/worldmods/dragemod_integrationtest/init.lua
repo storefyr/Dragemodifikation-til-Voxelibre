@@ -2,6 +2,16 @@ local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
 local finished = false
 local server_checked = false
 
+local function assert_clear_weather()
+	assert(mcl_weather.get_weather() == "none", "Testverdenen har ikke klart vejr")
+	assert(minetest.settings:get_bool("mcl_doWeatherCycle", true) == false, "Testverdenens vejrcyklus er ikke deaktiveret")
+end
+
+local function set_rain_for_reuse()
+	assert(mcl_weather.change_weather("rain", nil, "dragemod_integrationtest"), "Regn kunne ikke sættes til genbrugstesten")
+	assert(mcl_weather.get_weather() == "rain", "Regnen til genbrugstesten blev ikke gemt")
+end
+
 local function finish(success, message, wait_for_player)
 	if finished then
 		return
@@ -48,6 +58,7 @@ local function execute_server_checks()
 	end
 	server_checked = true
 	local ok, err = xpcall(function()
+		assert_clear_weather()
 		local spawn_pos = {x = 0, y = 80, z = 0}
 		local object, entity = spawn_dragon(spawn_pos, minetest.serialize({can_despawn = true}))
 		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")
@@ -133,6 +144,7 @@ local function execute_server_checks()
 		entity._flying = true
 		entity._landing = false
 		for _ = 1, 40 do
+			entity.check_death_and_slow_mob(entity)
 			entity.do_custom(entity, 0.1)
 		end
 		local fast_speed = tonumber(minetest.settings:get("movement_speed_fast"))
@@ -142,6 +154,7 @@ local function execute_server_checks()
 		controls.up = false
 		controls.jump = false
 		for _ = 1, 40 do
+			entity.check_death_and_slow_mob(entity)
 			entity.do_custom(entity, 0.1)
 		end
 		velocity = object:get_velocity()
@@ -150,7 +163,10 @@ local function execute_server_checks()
 		entity.driver = nil
 		entity._flying = false
 		entity.fly = false
-		finish(true, "opstart, gydeæg, model, let, landing og flyvehastighed", true)
+		if not client_enabled then
+			set_rain_for_reuse()
+		end
+		finish(true, "opstart, gydeæg, model, let, landing, flyvehastighed og klart vejr", true)
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)
@@ -178,6 +194,7 @@ local function execute_player_checks(player, attempts)
 	end
 	local ok, err = xpcall(function()
 		local player_name = player:get_player_name()
+		assert_clear_weather()
 		assert(minetest.settings:get_bool("creative_mode", false), "Testverdenen er ikke i kreativtilstand")
 		assert(minetest.is_creative_enabled(player_name), "Testspilleren er ikke i kreativtilstand")
 		assert(start_object, "Startdragen med synlig model fremkom ikke nær spilleren")
@@ -224,7 +241,8 @@ local function execute_player_checks(player, attempts)
 		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
 		mcl_gamemode.set_gamemode(player, "survival")
 		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
-		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning og kreativ genbrug")
+		set_rain_for_reuse()
+		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning, kreativ genbrug og klart vejr")
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)

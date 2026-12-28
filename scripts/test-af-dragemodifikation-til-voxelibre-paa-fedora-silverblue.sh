@@ -142,7 +142,7 @@ set_world_setting creative_mode true
 set_world_setting load_mod_dragemod true
 set_world_setting load_mod_dragemod_testkreativ true
 
-printf 'Dragemod og kreativ testtilstand er installeret og aktiveret i %s\n' "$WORLD"
+printf 'Dragemod, kreativ testtilstand og klart vejr er installeret og aktiveret i %s\n' "$WORLD"
 trap - EXIT
 rm -rf "$WORK"
 flatpak run "$APP_ID" --world "$WORLD" --go
