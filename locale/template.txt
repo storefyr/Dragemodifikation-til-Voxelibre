@@ -1,0 +1,17 @@
+# textdomain: dragemod
+##[ init.lua ]##
+Drage=
+Drageæg=
+Dragen er mere rolig. Fodringer: @1/4=
+Dragen er nu tæmmet og tilhører @1.=
+Dragen er ved fuldt helbred.=
+Giv dragen råt oksekød for at tæmme den.=
+Kun dragens ejer kan ride den.=
+Sadlen er lagt på dragen.=
+Dragen bærer allerede en rytter.=
+En sadel kræves for ridning.=
+Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning.=
+Flyvning slået til. Brug specialtasten for at lande.=
+Landing påbegyndt. Brug specialtasten for at flyve igen.=
+Dragen landede.=
+Gang slået til.=
