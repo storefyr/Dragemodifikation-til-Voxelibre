@@ -548,6 +548,7 @@ math.random = function(minimum, maximum)
 end
 
 local movement = dofile("movement.lua")
+local gait = dofile("gait.lua")
 dofile("init.lua")
 
 local function make_item(name, count)
@@ -636,6 +637,32 @@ end
 local function assert_near(actual, expected)
 	if math.abs(actual - expected) > 0.0001 then
 		error("Forventede " .. tostring(expected) .. ", fik " .. tostring(actual), 2)
+	end
+end
+
+local function assert_bone_angles(overrides, bone, angles)
+	local override = overrides[bone]
+	assert_equal(override ~= nil, true)
+	for _, axis in ipairs({"x", "y", "z"}) do
+		assert_near(override.rotation.vec[axis], math.rad(angles[axis]))
+	end
+end
+
+local function assert_gait_key(overrides, key_index)
+	for bone, angles in pairs(gait.keys[key_index]) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+	for bone, angles in pairs(gait.static) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+end
+
+local function assert_neutral_pose(overrides)
+	for bone, angles in pairs(gait.neutral) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+	for bone, angles in pairs(gait.static) do
+		assert_bone_angles(overrides, bone, angles)
 	end
 end
 
@@ -1048,7 +1075,7 @@ test("den synlige model følger væsenets flyveanimation", function()
 	local visual = dragon._visual
 	assert_equal(visual ~= nil, true)
 	assert_equal(visual:get_attach(), dragon.object)
-	assert_equal(visual.attach_offset.y, 24)
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
 	dragon._flying = true
 	dragon._current_animation = "fly"
 	local entity = visual:get_luaentity()
@@ -1079,7 +1106,7 @@ test("flyveanimationen loftes ved vandret topfart men ikke ved lavere hastighed"
 	assert_equal(visual.animation_speed, 18)
 end)
 
-test("jordstilling løfter kroppen og går med diagonale bensving og stille vinger", function()
+test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1092,25 +1119,37 @@ test("jordstilling løfter kroppen og går med diagonale bensving og stille ving
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 0)
 	assert_equal(visual.animation_speed, 0)
-	assert_equal(visual.attach_offset.y, 24)
-	local overrides = visual.bone_overrides
-	assert_near(overrides["body"].rotation.vec.x, math.rad(30))
-	assert_near(overrides["tail1"].rotation.vec.x, math.rad(-90))
-	local left_leg = overrides["leg.upper.left"].rotation.vec.x
-	local right_leg = overrides["leg.upper.right"].rotation.vec.x
-	local left_arm = overrides["arm.upper.left"].rotation.vec.x
-	local right_arm = overrides["arm.upper.right"].rotation.vec.x
-	assert_near(left_leg, -right_leg)
-	assert_near(left_arm, -right_arm)
-	assert_near(left_leg, right_arm)
-	assert_near(left_arm, right_leg)
-	assert_equal(math.abs(left_leg) > 0.01, true)
-	assert_equal(overrides["wingbone1left"].rotation.absolute, false)
-	assert_near(overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
-	assert_near(overrides["wingbone1right"].rotation.vec.y, math.rad(-25))
-	local wing_angle = overrides["wingbone2left"].rotation.vec.y
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
+	assert_near(entity._walk_phase, 0.25)
+	assert_near(entity._walk_strength, 1)
+	assert_gait_key(visual.bone_overrides, 9)
+	local wing_angle = visual.bone_overrides["wingbone2left"].rotation.vec.y
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
+end)
+
+test("gang og neutralstilling blendes efter hastighed", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_neutral_pose(visual.bone_overrides)
+	dragon.object:set_velocity(vector.new(0, 0, 1.2))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_near(entity._walk_phase, 0.25)
+	assert_near(entity._walk_strength, 0.5)
+	for bone, neutral in pairs(gait.neutral) do
+		local key = gait.keys[9][bone]
+		local expected = {}
+		for _, axis in ipairs({"x", "y", "z"}) do
+			expected[axis] = neutral[axis] + (key[axis] - neutral[axis]) * 0.5
+		end
+		assert_bone_angles(visual.bone_overrides, bone, expected)
+	end
+	dragon.object:set_velocity(vector.zero())
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_neutral_pose(visual.bone_overrides)
 end)
 
 test("overgang til flyvning rydder jordstilling og genoptager loftede flyveframes", function()
@@ -1133,7 +1172,7 @@ test("overgang til flyvning rydder jordstilling og genoptager loftede flyveframe
 	end
 end)
 
-test("landing genaktiverer jordstilling efter flyvning", function()
+test("landing genaktiverer neutralstilling og gang efter flyvning", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1150,17 +1189,13 @@ test("landing genaktiverer jordstilling efter flyvning", function()
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 0)
 	assert_equal(visual.animation_speed, 0)
-	assert_equal(visual.attach_offset.y, 24)
-	assert_near(visual.bone_overrides["body"].rotation.vec.x, math.rad(30))
-	assert_near(visual.bone_overrides["tail1"].rotation.vec.x, math.rad(-90))
-	assert_near(visual.bone_overrides["leg.upper.left"].rotation.vec.x, 0)
-	assert_near(visual.bone_overrides["leg.upper.right"].rotation.vec.x, 0)
-	assert_near(visual.bone_overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
+	assert_neutral_pose(visual.bone_overrides)
 	dragon.object:set_velocity(vector.new(0, 0, 2.4))
 	for _ = 1, 5 do
 		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	end
-	assert_equal(math.abs(visual.bone_overrides["leg.upper.left"].rotation.vec.x) > 0.01, true)
+	assert_gait_key(visual.bone_overrides, 9)
 end)
 
 test("den synlige model beholder farver inde i blokke og genoptager normal belysning", function()

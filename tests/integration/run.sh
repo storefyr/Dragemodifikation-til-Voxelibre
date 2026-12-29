@@ -90,7 +90,7 @@ mv "$WORK/home/.minetest/games/VoxeLibre-$VOXELIBRE_SHA" "$WORK/home/.minetest/g
 
 WORLD="$WORK/world"
 mkdir -p "$WORLD/worldmods/dragemod"
-cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
+cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/gait.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
 cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORLD/worldmods/dragemod/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/worldmods/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORLD/worldmods/"

@@ -547,6 +547,14 @@ def render_lua(static, keys, report):
             f"\t\t[\"{bone}\"] = {{ x = {angles[0]:.6f}, y = {angles[1]:.6f}, z = {angles[2]:.6f} }},"
         )
     lines.append("\t},")
+    lines.append("\tneutral = {")
+    for chain in CHAINS.values():
+        for bone in chain:
+            angles = NEUTRAL[bone]
+            lines.append(
+                f"\t\t[\"{bone}\"] = {{ x = {angles[0]:.6f}, y = {angles[1]:.6f}, z = {angles[2]:.6f} }},"
+            )
+    lines.append("\t},")
     lines.append("\tkeys = {")
     key_count = report["key_count"]
     for index in range(key_count):

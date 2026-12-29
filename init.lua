@@ -1,6 +1,7 @@
 local S = minetest.get_translator("dragemod")
 local mod_path = minetest.get_modpath("dragemod")
 local movement = dofile(mod_path .. "/movement.lua")
+local gait = dofile(mod_path .. "/gait.lua")
 
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
@@ -10,27 +11,47 @@ local CAMERA_ANCHOR_OFFSET = {x = 0, y = 35, z = 0}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
-local GROUND_VISUAL_OFFSET = {x = 0, y = 24, z = 0}
+local GROUND_VISUAL_OFFSET = {x = 0, y = gait.ground_offset, z = 0}
 local TAME_FOOD_COUNT = 4
 local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
 local MAX_FLY_ANIMATION_SPEED = 20
+local GAIT_BONES = {
+	"arm.upper.left",
+	"arm.middle.left",
+	"hand.left",
+	"arm.upper.right",
+	"arm.middle.right",
+	"hand.right",
+	"leg.upper.left",
+	"leg.middle.left",
+	"foot.left",
+	"leg.upper.right",
+	"leg.middle.right",
+	"foot.right",
+}
 local GROUND_BONES = {
 	"body",
+	"neck1",
+	"head",
 	"tail1",
 	"wingbone1left",
 	"wingbone1right",
 	"wingbone2left",
 	"wingbone2right",
 	"arm.upper.left",
-	"arm.upper.right",
 	"arm.middle.left",
+	"hand.left",
+	"arm.upper.right",
 	"arm.middle.right",
+	"hand.right",
 	"leg.upper.left",
-	"leg.upper.right",
 	"leg.middle.left",
+	"foot.left",
+	"leg.upper.right",
 	"leg.middle.right",
+	"foot.right",
 }
 local mod_storage = minetest.get_mod_storage()
 
@@ -120,6 +141,19 @@ local function rotate_bone(self, bone, x, y, z)
 	})
 end
 
+local function rotate_bone_degrees(self, bone, angles)
+	rotate_bone(self, bone, math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
+end
+
+local function blended_gait_angles(neutral, first, second, fraction, strength)
+	local result = {}
+	for _, axis in ipairs({"x", "y", "z"}) do
+		local angle = first[axis] + (second[axis] - first[axis]) * fraction
+		result[axis] = neutral[axis] + (angle - neutral[axis]) * strength
+	end
+	return result
+end
+
 local function clear_ground_pose(self)
 	if not self._ground_pose then
 		return
@@ -150,32 +184,30 @@ local function update_ground_pose(self, mob, dtime)
 		math.min(dtime * 6, strength_difference)
 	)
 	if speed > 0.05 then
-		self._walk_phase = (self._walk_phase + dtime * (3.5 + speed * 1.25)) % (2 * math.pi)
+		local frequency = math.min(2.5, speed / gait.distance_blocks)
+		self._walk_phase = (self._walk_phase + dtime * frequency) % 1
 	end
 	self._pose_timer = (self._pose_timer or 0) + dtime
 	if self._pose_timer < 0.08 then
 		return
 	end
 	self._pose_timer = 0
-	local swing = math.sin(self._walk_phase) * 0.42 * self._walk_strength
-	local left_arm = swing
-	local right_arm = -swing
-	local left_leg = -swing
-	local right_leg = swing
-	rotate_bone(self, "body", math.rad(30), 0, 0)
-	rotate_bone(self, "tail1", math.rad(-90), 0, 0)
-	rotate_bone(self, "wingbone1left", math.rad(-35), math.rad(25), 0)
-	rotate_bone(self, "wingbone1right", math.rad(-35), math.rad(-25), 0)
-	rotate_bone(self, "wingbone2left", math.rad(-45), math.rad(55), 0)
-	rotate_bone(self, "wingbone2right", math.rad(-45), math.rad(-55), 0)
-	rotate_bone(self, "arm.upper.left", left_arm, 0, 0)
-	rotate_bone(self, "arm.upper.right", right_arm, 0, 0)
-	rotate_bone(self, "leg.upper.left", left_leg, 0, 0)
-	rotate_bone(self, "leg.upper.right", right_leg, 0, 0)
-	rotate_bone(self, "arm.middle.left", math.max(0, -left_arm) * 0.65, 0, 0)
-	rotate_bone(self, "arm.middle.right", math.max(0, -right_arm) * 0.65, 0, 0)
-	rotate_bone(self, "leg.middle.left", math.max(0, -left_leg) * 0.65, 0, 0)
-	rotate_bone(self, "leg.middle.right", math.max(0, -right_leg) * 0.65, 0, 0)
+	for bone, angles in pairs(gait.static) do
+		rotate_bone_degrees(self, bone, angles)
+	end
+	local key_count = #gait.keys
+	local phase = self._walk_phase * key_count
+	local first_index = math.floor(phase) % key_count + 1
+	local second_index = first_index % key_count + 1
+	local fraction = phase - math.floor(phase)
+	local first = gait.keys[first_index]
+	local second = gait.keys[second_index]
+	for _, bone in ipairs(GAIT_BONES) do
+		local angles = blended_gait_angles(
+			gait.neutral[bone], first[bone], second[bone], fraction, self._walk_strength
+		)
+		rotate_bone_degrees(self, bone, angles)
+	end
 end
 
 local function update_frame_animation(self, mob, animation_name)

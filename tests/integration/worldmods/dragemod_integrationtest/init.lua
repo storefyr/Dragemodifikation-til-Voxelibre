@@ -1,4 +1,5 @@
 local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
+local gait = dofile(minetest.get_modpath("dragemod") .. "/gait.lua")
 local finished = false
 local server_checked = false
 
@@ -77,7 +78,7 @@ local function execute_server_checks()
 		assert(visual_entity and visual_entity.name == "dragemod:drage_visual", "Forkert modelentitet")
 		local parent, _, position = visual:get_attach()
 		assert(parent == object, "Modellen er ikke vedhæftet dragen")
-		assert(position.y == 24, "Modellens ganghøjdeoffset er forkert")
+		assert(position.y == gait.ground_offset, "Modellens ganghøjdeoffset er forkert")
 		local visual_pos = visual:get_pos()
 		minetest.set_node(visual_pos, {name = "mcl_core:stone"})
 		visual_entity.on_step(visual_entity, 0)
@@ -101,18 +102,25 @@ local function execute_server_checks()
 		assert(ground_range.x == 0 and ground_range.y == 0, "Jordmodellens frameområde er ikke frosset")
 		assert(ground_speed == 0, "Jordmodellens flyveframes afspilles stadig")
 		local ground_overrides = visual:get_bone_overrides()
-		assert(math.abs(ground_overrides["body"].rotation.vec.x - math.rad(30)) < 0.0001, "Kroppens gangvinkel mangler")
-		assert(math.abs(ground_overrides["tail1"].rotation.vec.x - math.rad(-90)) < 0.0001, "Halens gangvinkel mangler")
 		local _, _, ground_position = visual:get_attach()
-		assert(ground_position.y == 24, "Gangoffset blev ikke genaktiveret")
-		local left_leg = ground_overrides["leg.upper.left"]
-		local right_leg = ground_overrides["leg.upper.right"]
-		assert(left_leg and right_leg, "Gangcyklussens benoverstyringer mangler")
-		assert(math.abs(left_leg.rotation.vec.x + right_leg.rotation.vec.x) < 0.0001, "Benene svinger ikke modsat")
-		assert(math.abs(left_leg.rotation.vec.x) > 0.01, "Gangcyklussen bevæger ikke benene")
-		local wing_override = ground_overrides["wingbone1left"]
-		assert(wing_override and wing_override.rotation.absolute == false, "Vingernes jordstilling mangler")
-		local wing_angle = wing_override.rotation.vec.y
+		assert(ground_position.y == gait.ground_offset, "Gangoffset blev ikke genaktiveret")
+		assert(math.abs(visual_entity._walk_phase - 0.25) < 0.0001, "Gangfasen er forkert")
+		assert(math.abs(visual_entity._walk_strength - 1) < 0.0001, "Gangstyrken er forkert")
+		for bone, angles in pairs(gait.keys[9]) do
+			local override = ground_overrides[bone]
+			assert(override, "Gangnøglens knogleoverstyring mangler: " .. bone)
+			for _, axis in ipairs({"x", "y", "z"}) do
+				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Gangnøglens vinkel er forkert: " .. bone)
+			end
+		end
+		for bone, angles in pairs(gait.static) do
+			local override = ground_overrides[bone]
+			assert(override and override.rotation.absolute == false, "Jordstillingens knogle mangler: " .. bone)
+			for _, axis in ipairs({"x", "y", "z"}) do
+				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Jordstillingens vinkel er forkert: " .. bone)
+			end
+		end
+		local wing_angle = ground_overrides["wingbone1left"].rotation.vec.y
 		visual_entity.on_step(visual_entity, 0.1)
 		ground_overrides = visual:get_bone_overrides()
 		assert(math.abs(ground_overrides["wingbone1left"].rotation.vec.y - wing_angle) < 0.0001, "Vingerne bevæger sig under gang")
@@ -127,7 +135,14 @@ local function execute_server_checks()
 		local _, _, flight_position = visual:get_attach()
 		assert(flight_position.y == -30, "Flyveoffset blev ikke genaktiveret")
 		local cleared_overrides = visual:get_bone_overrides()
-		for _, bone in ipairs({"body", "tail1", "wingbone1left", "wingbone1right", "leg.upper.left", "leg.upper.right"}) do
+		local cleared_bones = {}
+		for bone in pairs(gait.static) do
+			cleared_bones[bone] = true
+		end
+		for bone in pairs(gait.neutral) do
+			cleared_bones[bone] = true
+		end
+		for bone in pairs(cleared_bones) do
 			local override = cleared_overrides[bone]
 			assert(override, "Knogleposten mangler efter flyveovergangen: " .. bone)
 			assert(override.rotation.vec.x == 0 and override.rotation.vec.y == 0 and override.rotation.vec.z == 0, "Knoglerotationen blev ikke nulstillet: " .. bone)
@@ -155,7 +170,7 @@ local function execute_server_checks()
 		assert(entity._swimming == false, "Dragen forblev i svømmetilstand på land")
 		visual_entity.on_step(visual_entity, 0.1)
 		local _, _, landed_position = visual:get_attach()
-		assert(landed_position.y == 24, "Gangoffset blev ikke genoprettet efter svømning")
+		assert(landed_position.y == gait.ground_offset, "Gangoffset blev ikke genoprettet efter svømning")
 
 		object:set_pos(spawn_pos)
 		object:set_velocity(vector.zero())
