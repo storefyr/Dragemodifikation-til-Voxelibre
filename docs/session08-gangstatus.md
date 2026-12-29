@@ -21,3 +21,11 @@
 2. Kontrollér ni komplette PNG-filer samt konstante spiller-, controller- og modelpositioner i serverloggen.
 3. Inspektér alle sidefaser og tilføj derefter front- og trekvartoptagelser før vingefoldningen vurderes.
 4. Ret konstaterede fejl, kør numeriske og visuelle kontroller igen og arkivér hvert væsentligt resultat som et GitHub-checkpoint.
+
+## Verificeret første kørsel
+
+- `tests/visual/run.sh` afsluttede uden fejl og leverede neutralbilledet plus fase 0, 4, 8, 12, 16, 20, 24 og 28.
+- Alle ni PNG-filer er 960×720, har gyldig CRC for samtlige chunks og slutter med den korrekte IEND-markør.
+- Serverloggen viser for alle ni markører spillerposition `(14,81.375,0)`, controllerposition `(0,80,0)` og modelposition `(0,80,0)`.
+- Begge arbejdsgange i CI afsluttede med succes for checkpoint `3f2d234`.
+- De midlertidige billeder er endnu ikke en del af depotet. Udvalgte billeder arkiveres efter den visuelle inspektion, så næste session ikke er afhængig af midlertidige mapper.
