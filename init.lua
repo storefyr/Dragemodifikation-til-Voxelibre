@@ -20,6 +20,20 @@ local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
 local MAX_FLY_ANIMATION_SPEED = 20
 local MINIMUM_MODEL_GLOW = 12
+local DRAGON_ANIMATION = {
+	stand_speed = 4,
+	stand_start = 0,
+	stand_end = 20,
+	walk_speed = 8,
+	walk_start = 0,
+	walk_end = 20,
+	run_speed = 12,
+	run_start = 0,
+	run_end = 20,
+	fly_speed = 18,
+	fly_start = 0,
+	fly_end = 20,
+}
 local GAIT_BONES = {
 	"arm.upper.left",
 	"arm.middle.left",
@@ -220,7 +234,7 @@ end
 
 local function update_frame_animation(self, mob, animation_name)
 	clear_ground_pose(self)
-	local animations = mob.animation or {}
+	local animations = DRAGON_ANIMATION
 	local first = animations[animation_name .. "_start"] or animations.stand_start
 	local last = animations[animation_name .. "_end"] or animations.stand_end
 	if not first or not last then
@@ -685,9 +699,9 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	can_despawn = false,
 	passive = true,
 	physical = true,
-	visual = "sprite",
-	mesh = "mobs_mc_dragon.b3d",
-	visual_size = {x = 1, y = 1},
+	visual = "mesh",
+	mesh = "dragemod_usynlig.obj",
+	visual_size = {x = 1, y = 1, z = 1},
 	textures = {"dragemod_usynlig.png"},
 	use_texture_alpha = true,
 	initial_properties = {
@@ -697,20 +711,6 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 		collisionbox = {-1.5, 0, -1.5, 1.5, 2, 1.5},
 		selectionbox = {-1.5, 0, -1.5, 1.5, 2, 1.5},
 		stepheight = 1.1,
-	},
-	animation = {
-		stand_speed = 4,
-		stand_start = 0,
-		stand_end = 20,
-		walk_speed = 8,
-		walk_start = 0,
-		walk_end = 20,
-		run_speed = 12,
-		run_start = 0,
-		run_end = 20,
-		fly_speed = 18,
-		fly_start = 0,
-		fly_end = 20,
 	},
 	walk_velocity = 2.4,
 	run_velocity = 4,
@@ -773,6 +773,37 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 		remove_visual(self)
 	end,
 })
+
+minetest.registered_entities[DRAGON_NAME].get_animation_speed = function(self, animation_name)
+	animation_name = animation_name or self._current_animation
+	local speed = animation_name and DRAGON_ANIMATION[animation_name .. "_speed"]
+		or DRAGON_ANIMATION.speed_normal
+		or 15
+	if self.frame_speed_multiplier then
+		speed = speed * self.frame_speed_multiplier
+	end
+	if animation_name == "walk" or animation_name == "run" or animation_name == "fly" then
+		local velocity = self.object:get_velocity()
+		local horizontal_speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+		if horizontal_speed > 0.05 then
+			speed = speed * (horizontal_speed / math.max(1, self.run_velocity or 1))
+		end
+	end
+	return speed
+end
+
+minetest.registered_entities[DRAGON_NAME].set_animation = function(self, animation_name)
+	if not animation_name or (self.state ~= "die" and self.anim_locked) then
+		return
+	end
+	if self.state == "die" and animation_name ~= "die" and animation_name ~= "stand" then
+		return
+	end
+	if self.fly and self:flight_check() and animation_name == "walk" then
+		animation_name = "fly"
+	end
+	self._current_animation = animation_name
+end
 
 minetest.registered_entities[DRAGON_NAME].flight_check = function(self)
 	return self.fly == true

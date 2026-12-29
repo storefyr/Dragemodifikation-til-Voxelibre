@@ -18,6 +18,7 @@ test -f "$WORLD/worldmods/dragemod/gait.lua"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_halsbaand.png"
 test -f "$WORLD/worldmods/dragemod/models/dragemod_halsbaand.obj"
+test -f "$WORLD/worldmods/dragemod/models/dragemod_usynlig.obj"
 test -f "$WORLD/worldmods/dragemod/locale/dragemod.dk.tr"
 test ! -e "$WORLD/worldmods/dragemod/.git"
 test "$(grep -c '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt")" -eq 1

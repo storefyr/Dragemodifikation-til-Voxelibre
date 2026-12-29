@@ -37,16 +37,33 @@ De overførte meldinger om korrekt rotation og 27 lokale flyvebilleder er endnu 
 ## Billedbevis
 
 - [Spritecontroller ved 0°, 90°, 180° og 270°](session12-yaw-sprite.jpg)
-- [Minimal meshcontroller ved 0°, 90°, 180° og 270°](session12-yaw-mesh.jpg)
+- [Produktionsmesh ved 0°, 90°, 180° og 270°](session12-yaw-mesh.jpg)
+- [Produktionsflyvning i frame 04–06](session12-flight-production.jpg)
+- [Monteret sprite mod produktionsmesh](session12-ride-comparison.jpg)
 
-Begge kontaktark er nedskaleret til 968×548 JPEG. Rækkefølgen er 0°, 90°, 180° og 270° i læserækkefølge.
+Yawkontaktarkene er 968×548 JPEG med 0°, 90°, 180° og 270° i læserækkefølge. Flyvearket er 972×732 JPEG med frame 04–06 i rækkerne og side, front og trekvart i kolonnerne. Kameraarket er 808×608 JPEG med sprite øverst og produktionsmesh nederst.
 
 ## Første kørsels afgrænsning
 
 - Den første sprite-kørsel nåede ikke klientvinduet inden for 120 sekunder og gav intet rotationsresultat. Loggen viste langsom forbindelse uden mesh- eller Luafejl.
 - Vindues-, markør- og screenshotfrister samt den ydre timeout er forlænget. Den efterfølgende sprite-kørsel og mesh-kørslen gennemførte alle fire optagelser.
 
-## Næste kontrol
+## Produktionsrettelse
 
-- Kandidatmesh og sprite skal gennemgå samme 27 frames i flyveserien, især frame 04–06 fra side, front og trekvart.
-- Produktion ændres først efter denne kontrol. Kameraafstand, gang, løsrevet pixel og vingennemtrængning kræver stadig destinationsmaskinellets efterprøvning.
+- `dragemod:drage` bruger `models/dragemod_usynlig.obj` som mesh i skala 1. Den synlige model beholder `mobs_mc_dragon.b3d` i skala 3, og rytterankeret er uændret.
+- De tidligere animationsdata er flyttet fra væsenmotorens styreentitet til den synlige models lokale animationsstyring. Nye metodeoverskrivninger bevarer `_current_animation`, flykonvertering, `frame_speed_multiplier` og hastighedens afhængighed af vandret hastighed.
+- Den første integration med OBJ-controlleren bestod, men loggede gentagne advarsler om animation af en mesh uden prædefinerede animationer. Efter animationsadskillelsen består begge integrationssessioner uden disse advarsler. Integrations- og visuelle tests afviser nu advarslen udtrykkeligt.
+- Standardværdien i det visuelle værktøj er `mesh_empty`, mens `sprite`, `mesh` og `hidden` beholdes til diagnostik.
+
+## Endelig lokal verifikation
+
+- Produktions-yaw bestod med 7,868 %, 8,963 % og 9,046 % RMSE fra 0° ved 90°, 180° og 270°. Den visuelle gennemgang bekræftede rotation, uændret skala og farver uden sort silhuet eller tydelig controllergeometri.
+- Produktion bestod alle 27 flyveframes. Frame 04–06 viste ingen tydelige løse pixels, rygpenetration eller ekstra geometri. Sprite-baseline bestod også den lokale flyveserie uden tydelige artefacts, så destinationsobservationerne er ikke modbevist.
+- Monteret tredjeperson bagfra og front bestod med førsteperson `(0,20,0)` og begge tredjepersonsoffsets `(0,0,-5)`.
+- 43 enhedstests, numerisk modelvalidering, installation, scriptmocks og to faktiske VoxeLibre-integrationssessioner er bestået.
+
+## Åbne spor
+
+- Kameraets A/B-billeder viser ingen markant større afstand med produktionsmesh. Forskellene på 9,793 % bagfra og 22,750 % front skyldes primært retning og placering, ikke en længere kameradistance. Kameraoffsets er derfor ikke ændret, og kameramekanismen kræver et separat spor.
+- Gangdata, vingegeometri, rytterkontakt og flyvehastighed er uændrede. Trippende gang, destinationspixels, vingennemtrængning og topfartsflimmer er ikke dokumenteret løst.
+- Den endelige vurdering af rotation, kamera, gang og aerialartefakter skal stadig foretages på destinationsmaskinellet med en fastlåst ny version.

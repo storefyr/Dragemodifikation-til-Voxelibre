@@ -596,7 +596,6 @@ local function make_dragon()
 		name = DRAGON_NAME,
 		object = object,
 		initial_properties = mob_definition.initial_properties,
-		animation = mob_definition.animation,
 		health = mob_definition.initial_properties.hp_max,
 		state = "stand",
 		rotate = 0,
@@ -604,28 +603,12 @@ local function make_dragon()
 		tamed = false,
 	}
 
-	function entity:set_animation(name)
-		self._current_animation = name
-	end
-
 	function entity:set_yaw(yaw)
 		self.object:set_yaw(yaw)
 	end
 
 	function entity:turn_by(angle)
 		self.object:set_yaw(self.object:get_yaw() + angle)
-	end
-
-	function entity:get_animation_speed(name)
-		local speed = self.animation[name .. "_speed"] or 15
-		if name == "walk" or name == "run" or name == "fly" then
-			local velocity = self.object:get_velocity()
-			local horizontal_speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
-			if horizontal_speed > 0.05 then
-				speed = speed * (horizontal_speed / math.max(1, self.run_velocity or 1))
-			end
-		end
-		return speed
 	end
 
 	setmetatable(entity, {__index = mob_definition})
@@ -717,7 +700,11 @@ test("registrerer drage, model og gydeæg", function()
 	assert_equal(mob_definition.type, "animal")
 	assert_equal(mob_definition.spawn_class, "passive")
 	assert_equal(mob_definition.fall_damage, 0)
-	assert_equal(mob_definition.visual, "sprite")
+	assert_equal(mob_definition.visual, "mesh")
+	assert_equal(mob_definition.mesh, "dragemod_usynlig.obj")
+	assert_equal(mob_definition.visual_size.z, 1)
+	assert_equal(mob_definition.animation, nil)
+	assert_equal(type(mob_definition.get_animation_speed), "function")
 	assert_equal(minetest.registered_entities[VISUAL_NAME] ~= nil, true)
 	assert_equal(minetest.registered_entities[VISUAL_NAME].initial_properties.visual, "mesh")
 	assert_equal(egg_definition.name, DRAGON_NAME)

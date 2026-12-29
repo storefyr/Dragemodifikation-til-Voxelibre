@@ -23,7 +23,7 @@ local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
 local GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^glow(%d+)$"))
 local UNSHADED_GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^unshaded(%d+)$"))
-local CONTROLLER_MODE = minetest.settings:get("dragemod_visual_controller_mode") or "sprite"
+local CONTROLLER_MODE = minetest.settings:get("dragemod_visual_controller_mode") or "mesh_empty"
 local MOTION_TIME_SCALE = 0.05
 local MOTION_PROXY_SPEED = 2.4
 local MOTION_SPEED = MOTION_PROXY_SPEED * MOTION_TIME_SCALE
@@ -116,7 +116,6 @@ local function build_scene()
 			visual_size = {x = 1, y = 1, z = 1},
 			textures = {"dragemod_usynlig.png"},
 			use_texture_alpha = true,
-			backface_culling = false,
 		})
 	elseif CONTROLLER_MODE == "hidden" then
 		object:set_properties({is_visible = false})

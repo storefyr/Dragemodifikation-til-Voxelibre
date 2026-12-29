@@ -58,7 +58,7 @@ CAMERA_MODE=${DRAGEMOD_VISUAL_CAMERA_MODE:-third}
 CAMERA_Z=${DRAGEMOD_VISUAL_CAMERA_Z:-}
 EXPECTED_CAMERA_Z=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Z:--5}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
-CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-sprite}
+CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-mesh_empty}
 case "$LIGHT_MODE" in
 	full|unshaded|glow|production|glow[0-9]|glow1[0-4]|unshaded[0-9]|unshaded1[0-4]) ;;
 	*)
@@ -376,6 +376,10 @@ set -e
 if grep -q 'Could not load mesh' "$WORK/client.log" 2>/dev/null; then
 	printf 'Klienten kunne ikke indlæse en mesh; de visuelle billeder afvises\n' >&2
 	grep -n -C 2 'Could not load mesh' "$WORK/client.log" >&2 || true
+	exit 1
+fi
+if grep -q 'Tried to change animation of mesh dragemod_usynlig.obj' "$WORK/client.log" 2>/dev/null; then
+	printf 'Styreentiteten forsøgte at animere den animationsløse mesh; billederne afvises\n' >&2
 	exit 1
 fi
 if [ "$CLIENT_STATUS" -ne 0 ]; then

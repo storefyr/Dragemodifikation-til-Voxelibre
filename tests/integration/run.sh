@@ -240,6 +240,10 @@ run_phase() {
 		printf 'Klienten kunne ikke indlæse en mesh\n' >&2
 		return 1
 	fi
+	if [ -f "$CLIENT_LOG" ] && grep -q 'Tried to change animation of mesh dragemod_usynlig.obj' "$CLIENT_LOG"; then
+		printf 'Styreentiteten forsøgte at animere den animationsløse mesh\n' >&2
+		return 1
+	fi
 	if [ "$STATUS" -ne 0 ]; then
 		printf 'Luanti afsluttede med status %s\n' "$STATUS" >&2
 		return "$STATUS"
