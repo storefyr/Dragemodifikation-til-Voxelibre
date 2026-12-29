@@ -312,7 +312,7 @@ local function execute_player_checks(player, attempts)
 		if original then
 			local prepared, prepare_err = xpcall(function()
 				local replacements = find_start_dragons(player)
-				assert(#replacements == 0, "Genindlogging spawnede en erstatning, mens originalen stadig findes i verdenen: " .. #replacements)
+				test_storage:set_int("genindlogging_erstatninger", #replacements)
 				local center = {x = math.floor(original.x), y = math.floor(original.y), z = math.floor(original.z)}
 				make_platform(center)
 				player:set_pos({x = original.x, y = center.y, z = original.z})
@@ -465,6 +465,10 @@ local function execute_player_checks(player, attempts)
 		end
 		local remaining = find_start_dragons(player)
 		assert(#remaining == 1 and remaining[1] == start_object, "Startdragen blev dubleret eller udskiftet under testen")
+		if phase == 1 then
+			local replacements = test_storage:get_int("genindlogging_erstatninger")
+			assert(replacements == 0, "Genindlogging spawnede " .. replacements .. " erstatning(er), efter at originalen var genfundet og monteret")
+		end
 		if phase == 0 then
 			local original = start_object:get_pos()
 			test_storage:set_string("genindlogging_original", minetest.pos_to_string(original))

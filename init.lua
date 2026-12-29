@@ -1045,13 +1045,19 @@ local function spawn_start_dragon(player)
 			start_dragon_pending = false
 			return
 		end
-		minetest.after(0.1, function()
+		local attempts = 0
+		local function finish_search()
+			attempts = attempts + 1
 			local object = nil
 			if minetest.settings:get_bool(START_SETTING, true) then
 				object = find_start_dragon(center, radius)
-				if object then
-					store_start_dragon(object)
-				end
+			end
+			if not object and attempts < 20 and minetest.settings:get_bool(START_SETTING, true) then
+				minetest.after(0.1, finish_search)
+				return
+			end
+			if object then
+				store_start_dragon(object)
 			end
 			minetest.forceload_free_block(center, true)
 			start_dragon_pending = false
@@ -1060,7 +1066,8 @@ local function spawn_start_dragon(player)
 			end
 			clear_start_dragon()
 			spawn_start_dragon_near(player)
-		end)
+		end
+		minetest.after(0.1, finish_search)
 	end)
 end
 

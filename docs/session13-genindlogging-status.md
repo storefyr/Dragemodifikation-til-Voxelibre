@@ -61,3 +61,11 @@ CI afslørede samtidig den nærliggende variant. Pushkørsel `52636975529` fandt
 - Fjern integration: den rettede kode bestod først, fejlede derefter én kørsel med erstatningsspawn og bestod tre efterfølgende diagnosekørsler. De tre diagnosekørsler loggede originalens aktivering med ID `1` før montering.
 - De midlertidige diagnoselinjer er fjernet. Den enkeltstående fejl er ikke forklaret, og rettelsen er derfor ikke meldt som endeligt valideret.
 - Der er endnu ikke pushet et checkpoint med denne igangværende rettelse. Destinationsobservationerne er ikke gentaget.
+
+## Opfølgning på periodisk CI-fejl
+
+Checkpoint `338eb090b318f86e7dc1c0e3612a240ccf24b1f0` bestod pull request-kørsel `52640080565`, men pushkørsel `52640074003` fejlede i fjernsagen med en erstatningsspawn. Det bekræftede, at én grøn kørsel ikke er tilstrækkelig for dette tidskritiske forløb.
+
+- Integrationstesten registrerer nu antallet af erstatninger ved login, men udsætter fejlassertionen, til originalen er forsøgt genfundet og monteret. En fejl skelner derfor mellem manglende original og en dublet efter vellykket montering.
+- Den faste søgning efter 0,1 sekund er erstattet af højst 20 målinger med 0,1 sekunds mellemrum. Forceload beholdes under hele måleperioden og frigives derefter.
+- To efterfølgende fjernkørsler og én nærkørsel bestod med polling. Der er stadig ikke destinationens bekræftelse, og CI skal genkøres på det nye checkpoint.
