@@ -39,3 +39,25 @@ Destinationsfejlen er derfor ikke reproduceret i et friskt testworld. Ingen prod
 - `_dragemod_initialized` følger med i VoxeLibres staticdata. Ældre entiteter skal kontrolleres for manglende nyere ridefelter før en migrationsrettelse overvejes.
 
 Næste reproduction skal variere disse verdensbetingelser enkeltvis og bevare den beståede friskverdenstest som kontrol.
+
+## Reproduceret erstatningsspawn
+
+En efterfølgende test flyttede spilleren 200 blokke fra startdragen før nedlukning. Med uændret produktion spawnede næste login en ny startdrage ved spilleren, mens den oprinnelige testidentitet ikke blev genbrugt. Det bekræftede, at `emerge_area` ikke er tilstrækkelig til at afgøre, om en inaktiv original findes.
+
+CI afslørede samtidig den nærliggende variant. Pushkørsel `52636975529` fandt to startdrager efter genindlogging, og pull request-kørsel `52636983353` monterede uden fast grund og skiftede til flyveoffset. Begge kørsler fejlede derfor med checkpoint `2ea6b91`.
+
+## Igangværende rettelse
+
+- Login aktiverer nu den gemte mapblock midlertidigt med `forceload_block` og frigiver den efter søgningen. En emerge-fejl eller manglende forceload tilladelse spawn ingen erstatning.
+- Startdragen får en vedvarende identitet i modlageret og entitetens staticdata. Kun den matchende identitet må opdatere position eller rydde spawnflag.
+- En aktiveret dublet uden matchende identitet fjernes før model og rytteranker oprettes. Dette giver en migration for dubletter fra ældre versioner.
+- Integrationstesten kan køres med nær genindlogging og med `DRAGEMOD_TEST_RELOGIN_DISTANCE=200`. Begge forløb er tilføjet til CI og det samlede automationsscript.
+- Den genindlæste drage placeres på en kontrolleret platform før montering, og grundafstanden kontrolleres gennem `movement.ground_distance`. Det forhindrer, at testopsætningen utilsigtet aktiverer flyvning.
+
+## Aktuel verifikation og bevisgrænse
+
+- `lua5.1 tests/run.lua`: 47 afprøvninger bestået, inklusive forceload, emerge-fejl og dubletmigration.
+- Nær integration: begge faktiske klient sessioner bestået uden erstatningsspawn i session to.
+- Fjern integration: den rettede kode bestod først, fejlede derefter én kørsel med erstatningsspawn og bestod tre efterfølgende diagnosekørsler. De tre diagnosekørsler loggede originalens aktivering med ID `1` før montering.
+- De midlertidige diagnoselinjer er fjernet. Den enkeltstående fejl er ikke forklaret, og rettelsen er derfor ikke meldt som endeligt valideret.
+- Der er endnu ikke pushet et checkpoint med denne igangværende rettelse. Destinationsobservationerne er ikke gentaget.

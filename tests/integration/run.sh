@@ -80,6 +80,14 @@ if [ "$CLIENT_MODE" = "1" ] && ! command -v xvfb-run >/dev/null 2>&1; then
 	exit 1
 fi
 
+RELOGIN_DISTANCE=${DRAGEMOD_TEST_RELOGIN_DISTANCE:-0}
+case "$RELOGIN_DISTANCE" in
+	''|*[!0-9]*)
+		printf 'DRAGEMOD_TEST_RELOGIN_DISTANCE skal være et ikke-negativt heltal\n' >&2
+		exit 2
+		;;
+esac
+
 CACHE=${DRAGEMOD_CACHE:-$WORK}
 mkdir -p "$CACHE"
 APPIMAGE="$CACHE/$LUANTI_ASSET"
@@ -149,6 +157,7 @@ default_privs = interact, shout
 dragemod:drage = 0,1
 dragemod_startdrage = true
 dragemod_test_client = $CLIENT_MODE
+dragemod_test_relogin_distance = $RELOGIN_DISTANCE
 __MINETEST_CONF__
 
 PASSWORD_FILE="$WORK/client-password"

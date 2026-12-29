@@ -114,6 +114,7 @@ podman run --rm \
 		sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
 		printf "\n=== Integration ===\n"
 		sh tests/integration/run.sh
+		DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
 		printf "\n=== Statiske visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
 		printf "\n=== Kontinuerlige visuelle kontroller ===\n"

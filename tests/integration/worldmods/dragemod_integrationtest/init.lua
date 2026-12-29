@@ -1,5 +1,7 @@
 local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
 local gait = dofile(minetest.get_modpath("dragemod") .. "/gait.lua")
+local movement = dofile(minetest.get_modpath("dragemod") .. "/movement.lua")
+local relogin_distance = tonumber(minetest.settings:get("dragemod_test_relogin_distance")) or 0
 local finished = false
 local server_checked = false
 local test_storage = minetest.get_mod_storage()
@@ -304,6 +306,27 @@ end
 
 local function execute_player_checks(player, attempts)
 	attempts = attempts or 0
+	local phase = test_storage:get_int("genindlogging_fase")
+	if phase == 1 and attempts == 0 and relogin_distance > 0 then
+		local original = minetest.string_to_pos(test_storage:get_string("genindlogging_original"))
+		if original then
+			local prepared, prepare_err = xpcall(function()
+				local replacements = find_start_dragons(player)
+				assert(#replacements == 0, "Genindlogging spawnede en erstatning, mens originalen stadig findes i verdenen: " .. #replacements)
+				local center = {x = math.floor(original.x), y = math.floor(original.y), z = math.floor(original.z)}
+				make_platform(center)
+				player:set_pos({x = original.x, y = center.y, z = original.z})
+			end, debug.traceback)
+			if not prepared then
+				finish(false, prepare_err)
+				return
+			end
+			minetest.after(1, function()
+				execute_player_checks(player, 1)
+			end)
+			return
+		end
+	end
 	local start_objects = find_start_dragons(player)
 	local start_object, start_entity = find_start_dragon(player)
 	if (#start_objects == 0 or not start_object) and attempts < 20 then
@@ -328,7 +351,6 @@ local function execute_player_checks(player, attempts)
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
 		assert(not start_entity.driver, "Startdragen har en fastlåst rytter før montering")
 		assert(player:get_attach() == nil, "Spilleren er vedhæftet før montering")
-		local phase = test_storage:get_int("genindlogging_fase")
 		if phase == 0 then
 			start_entity._genindlogging_test_id = "bevaret-startdrage"
 		elseif phase == 1 then
@@ -403,6 +425,13 @@ local function execute_player_checks(player, attempts)
 		player:set_fov(0)
 		object:remove()
 		if phase == 1 then
+			local start_pos = start_object:get_pos()
+			local ground_center = {x = math.floor(start_pos.x), y = math.floor(start_pos.y), z = math.floor(start_pos.z)}
+			make_platform(ground_center)
+			start_object:set_pos({x = start_pos.x, y = ground_center.y + 0.01, z = start_pos.z})
+			start_object:set_velocity(vector.zero())
+			local ground = movement.ground_distance(start_entity)
+			assert(ground and ground <= 0.45, "Den genindlæste startdrage står ikke på fast grund før montering")
 			player:set_wielded_item(ItemStack(""))
 			player:set_fov(1.2, true, 0.25)
 			start_object:right_click(player)
@@ -418,7 +447,7 @@ local function execute_player_checks(player, attempts)
 			assert(rider_parent == start_anchor, "Spilleren er ikke vedhæftet det genindlæste rytteranker")
 			assert(rider_position.y == 0, "Rytterens offset efter genindlogging er forkert")
 			local start_eye, start_back, start_front = player:get_eye_offset()
-			assert(start_eye.y == 20, "Kameraets gangoffset efter genindlogging er forkert")
+			assert(start_eye.y == 20, "Kameraets gangoffset efter genindlogging er forkert: øje=" .. tostring(start_eye.y) .. ", pose=" .. tostring(start_entity._ride_pose) .. ", drageoffset=" .. tostring(start_entity.driver_eye_offset and start_entity.driver_eye_offset.y) .. ", flyver=" .. tostring(start_entity._flying) .. ", lander=" .. tostring(start_entity._landing) .. ", svømmer=" .. tostring(start_entity._swimming))
 			assert(start_back.z == -5 and start_front.z == -5, "Tredjepersonsoffset efter genindlogging er forkert")
 			local start_fov, start_multiplier, start_transition = player:get_fov()
 			assert(math.abs(start_fov - 1.2) < 0.0001 and start_multiplier == true and math.abs(start_transition - 0.25) < 0.0001, "Montering efter genindlogging ændrede FOV")
@@ -436,6 +465,15 @@ local function execute_player_checks(player, attempts)
 		end
 		local remaining = find_start_dragons(player)
 		assert(#remaining == 1 and remaining[1] == start_object, "Startdragen blev dubleret eller udskiftet under testen")
+		if phase == 0 then
+			local original = start_object:get_pos()
+			test_storage:set_string("genindlogging_original", minetest.pos_to_string(original))
+			if relogin_distance > 0 then
+				local distant = {x = math.floor(original.x) + relogin_distance, y = math.floor(original.y) + 10, z = math.floor(original.z) + relogin_distance}
+				make_platform(distant)
+				player:set_pos({x = distant.x + 0.5, y = distant.y, z = distant.z + 0.5})
+			end
+		end
 		mcl_gamemode.set_gamemode(player, "survival")
 		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
 		set_rain_for_reuse()
@@ -465,7 +503,7 @@ minetest.register_on_joinplayer(function(player)
 	if not client_enabled then
 		return
 	end
-	local delay = test_storage:get_int("genindlogging_fase") == 1 and 6 or 2
+	local delay = test_storage:get_int("genindlogging_fase") == 1 and relogin_distance > 0 and 6 or 2
 	minetest.after(delay, function()
 		execute_player_checks(player)
 	end)

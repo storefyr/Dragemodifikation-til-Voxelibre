@@ -26,5 +26,7 @@ jobs:
           sh tests/install_test.sh
           sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
           sh tests/test_af_dragemod_automatisk.sh
-      - name: Kør VoxeLibre-integrationstest
+      - name: Kør nær VoxeLibre-genindlogningstest
         run: sh tests/integration/run.sh
+      - name: Kør fjern VoxeLibre-genindlogningstest
+        run: DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh

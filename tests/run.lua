@@ -264,12 +264,18 @@ local start_grounds = {}
 local start_spawn_fails = false
 local spawn_calls = {}
 local start_objects = {}
+local forceload_calls = {}
+local forceload_free_calls = {}
+local forceload_result = true
+local emerge_action = nil
 local node_changes = {}
 local join_player_callback = nil
 local logs = {}
 
 minetest = {
 	LIGHT_MAX = 14,
+	EMERGE_CANCELLED = 1,
+	EMERGE_ERRORED = 2,
 	registered_entities = {},
 	registered_nodes = {
 		air = {walkable = false},
@@ -338,8 +344,21 @@ function minetest.register_on_joinplayer(callback)
 	join_player_callback = callback
 end
 
+function minetest.forceload_block(pos, transient)
+	forceload_calls[#forceload_calls + 1] = {pos = copy(pos), transient = transient}
+	return forceload_result
+end
+
+function minetest.forceload_free_block(pos, transient)
+	forceload_free_calls[#forceload_free_calls + 1] = {pos = copy(pos), transient = transient}
+end
+
+function minetest.after(_, callback)
+	callback()
+end
+
 function minetest.emerge_area(_, _, callback)
-	callback(nil, nil, 0)
+	callback(nil, emerge_action, 0)
 end
 
 function minetest.get_objects_inside_radius(center, radius)
@@ -699,6 +718,10 @@ local function test(name, callback)
 	start_spawn_fails = false
 	spawn_calls = {}
 	start_objects = {}
+	forceload_calls = {}
+	forceload_free_calls = {}
+	forceload_result = true
+	emerge_action = nil
 	node_changes = {}
 	logs = {}
 	local ok, err = xpcall(callback, debug.traceback)
@@ -814,6 +837,60 @@ test("ældre verden med startdrage dubleres ikke", function()
 	join_player_callback(make_player("spiller"))
 	assert_equal(#spawn_calls, 1)
 	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
+end)
+
+test("login aktiverer og frigiver den gemte startdrageblok", function()
+	local position = {x = 100.5, y = 64.01, z = 100.5}
+	local object = mcl_mobs.spawn(position, DRAGON_NAME, {force = true})
+	local entity = object:get_luaentity()
+	entity._start_dragon = true
+	entity._start_dragon_id = "7"
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = minetest.pos_to_string(position)
+	mod_storage_data.start_dragon_id = "7"
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(#forceload_calls, 1)
+	assert_equal(forceload_calls[1].pos.x, position.x)
+	assert_equal(forceload_calls[1].pos.y, position.y)
+	assert_equal(forceload_calls[1].pos.z, position.z)
+	assert_equal(forceload_calls[1].transient, true)
+	assert_equal(#forceload_free_calls, 1)
+	assert_equal(forceload_free_calls[1].transient, true)
+end)
+
+test("emerge-fejl erstatter ikke startdragen og kan prøves igen", function()
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = "3.5,64.01,0.5"
+	mod_storage_data.start_dragon_id = "7"
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	emerge_action = minetest.EMERGE_ERRORED
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_id, "7")
+	assert_equal(#forceload_free_calls, 1)
+	emerge_action = nil
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_id ~= "7", true)
+end)
+
+test("en startdracedublet fjernes uden at rydde originalen", function()
+	local original = make_dragon()
+	original._start_dragon = true
+	mob_definition.after_activate(original)
+	local stored_id = mod_storage_data.start_dragon_id
+	assert_equal(stored_id ~= "", true)
+	local duplicate = make_dragon()
+	duplicate._start_dragon = true
+	mob_definition.after_activate(duplicate)
+	assert_equal(duplicate._start_dragon, false)
+	assert_equal(duplicate.object.removed, true)
+	assert_equal(mod_storage_data.start_dragon_id, stored_id)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(original.object.removed ~= true, true)
 end)
 
 test("startdrage kan deaktiveres", function()
