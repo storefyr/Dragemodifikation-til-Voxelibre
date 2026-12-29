@@ -21,13 +21,14 @@
 | Vinge gennem ryggen under flyvning | Stadig til stede |
 | Løsrevet sort eller halvtransparent pixel | Stadig til stede |
 | Flimmer ved maksimal opstigning | Ikke observeret |
-| Genindlogging uden dublet og med korrekt rytteranker | Ikke bestået; delresultater ikke specificeret |
+| Genindlogging uden dublet eller manglende startdrage | Ikke bestået; præcisering «1» |
+| Genindlogging med korrekt montering og rytteranker | Ikke bestået; præcisering «2» |
 
 ## Præcisering af spørgsmål
 
 - «Førsteperson er acceptabel under bevægelse» var ment som fravær af blokeret udsyn, uacceptabel forvrængning og ubehag under gang og flyvning. Spørgsmålet er polysemisk og bortfalder, når FOV ændringen tilbagerulles.
 - «Korrekt landing» betyder kontrolleret overgang fra flyvning til jord uden utilsigtet fornyet let og uden frit fald eller ukontrolleret hastighed. Rytteren skal forblive korrekt placeret, og rytterkontakt samt kameraoffsets skal bevares. Landingsresultatet er ikke rapporteret.
-- Genindloggingsspørgsmålet kombinerede flere krav. Et samlet «nej» kan ikke skelne mellem dublet, manglende startdrage, mislykket montering, forkert rytteranker, forkert rytterkontakt eller kamera- og FOV-fejl. Delresultaterne skal præciseres før årsagen kan isoleres.
+- Genindloggingsspørgsmålet kombinerede flere krav. Den efterfølgende præcisering «1 og 2» bekræfter begge delfejl: dublet eller manglende startdrage samt fejl ved montering eller rytteranker. Kamera og FOV er ikke en del af denne præcisering.
 
 ## Konsekvenser
 

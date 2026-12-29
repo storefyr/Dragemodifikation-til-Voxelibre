@@ -2,6 +2,7 @@ local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
 local gait = dofile(minetest.get_modpath("dragemod") .. "/gait.lua")
 local finished = false
 local server_checked = false
+local test_storage = minetest.get_mod_storage()
 
 local function assert_clear_weather()
 	assert(mcl_weather.get_weather() == "none", "Testverdenen har ikke klart vejr")
@@ -280,10 +281,21 @@ local function execute_server_checks()
 	end
 end
 
-local function find_start_dragon(player)
-	for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 40)) do
+local function find_start_dragons(player)
+	local objects = {}
+	for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 80)) do
 		local entity = object:get_luaentity()
-		if entity and entity._start_dragon and entity._visual and entity._visual:get_pos() then
+		if entity and entity._start_dragon then
+			table.insert(objects, object)
+		end
+	end
+	return objects
+end
+
+local function find_start_dragon(player)
+	for _, object in ipairs(find_start_dragons(player)) do
+		local entity = object:get_luaentity()
+		if entity._visual and entity._visual:get_pos() then
 			return object, entity
 		end
 	end
@@ -292,8 +304,9 @@ end
 
 local function execute_player_checks(player, attempts)
 	attempts = attempts or 0
+	local start_objects = find_start_dragons(player)
 	local start_object, start_entity = find_start_dragon(player)
-	if not start_object and attempts < 20 then
+	if (#start_objects == 0 or not start_object) and attempts < 20 then
 		minetest.after(0.5, function()
 			execute_player_checks(player, attempts + 1)
 		end)
@@ -305,6 +318,7 @@ local function execute_player_checks(player, attempts)
 		assert(minetest.settings:get_bool("creative_mode", false), "Testverdenen er ikke i kreativtilstand")
 		assert(minetest.is_creative_enabled(player_name), "Testspilleren er ikke i kreativtilstand")
 		assert(start_object, "Startdragen med synlig model fremkom ikke nær spilleren")
+		assert(#start_objects == 1, "Startdragen findes ikke præcis én gang nær spilleren: " .. #start_objects)
 		assert(start_entity.tamed == true, "Startdragen er ikke tæmmet")
 		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")
 		assert(start_entity._saddle == true, "Startdragen har ingen sadel")
@@ -312,7 +326,16 @@ local function execute_player_checks(player, attempts)
 		assert(start_entity._collar, "Startdragen har intet halsbånd")
 		local collar_parent, collar_bone = start_entity._collar:get_attach()
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
-		start_object:remove()
+		assert(not start_entity.driver, "Startdragen har en fastlåst rytter før montering")
+		assert(player:get_attach() == nil, "Spilleren er vedhæftet før montering")
+		local phase = test_storage:get_int("genindlogging_fase")
+		if phase == 0 then
+			start_entity._genindlogging_test_id = "bevaret-startdrage"
+		elseif phase == 1 then
+			assert(start_entity._genindlogging_test_id == "bevaret-startdrage", "Den oprindelige startdrage blev ikke genbrugt efter genindlogging")
+		else
+			error("Ukendt genindlogningsfase: " .. phase)
+		end
 
 		local player_pos = player:get_pos()
 		local center = {
@@ -378,10 +401,45 @@ local function execute_player_checks(player, attempts)
 		fov, fov_multiplier, fov_transition = player:get_fov()
 		assert(math.abs(fov - 1.2) < 0.0001 and fov_multiplier == true and math.abs(fov_transition - 0.25) < 0.0001, "Spillerens FOV blev ikke bevaret ved afstigning")
 		player:set_fov(0)
+		object:remove()
+		if phase == 1 then
+			player:set_wielded_item(ItemStack(""))
+			player:set_fov(1.2, true, 0.25)
+			start_object:right_click(player)
+			assert(start_entity.driver == player, "Den genindlæste startdrage kunne ikke monteres")
+			local start_anchor = start_entity._ride_anchor
+			assert(start_anchor, "Den genindlæste startdrages rytteranker mangler")
+			local start_parent, start_bone, start_position, start_rotation = start_anchor:get_attach()
+			assert(start_parent == start_entity._visual, "Det genindlæste rytteranker er ikke vedhæftet den synlige model")
+			assert(start_bone == "body", "Det genindlæste rytteranker er ikke vedhæftet bodyknoglen")
+			assert(math.abs(start_position.y - gait.rider_offset) < 0.0001, "Det genindlæste rytterankers højdeoffset er forkert")
+			assert(start_rotation.x == -90, "Det genindlæste rytterankers modrotation er forkert")
+			local rider_parent, _, rider_position = player:get_attach()
+			assert(rider_parent == start_anchor, "Spilleren er ikke vedhæftet det genindlæste rytteranker")
+			assert(rider_position.y == 0, "Rytterens offset efter genindlogging er forkert")
+			local start_eye, start_back, start_front = player:get_eye_offset()
+			assert(start_eye.y == 20, "Kameraets gangoffset efter genindlogging er forkert")
+			assert(start_back.z == -5 and start_front.z == -5, "Tredjepersonsoffset efter genindlogging er forkert")
+			local start_fov, start_multiplier, start_transition = player:get_fov()
+			assert(math.abs(start_fov - 1.2) < 0.0001 and start_multiplier == true and math.abs(start_transition - 0.25) < 0.0001, "Montering efter genindlogging ændrede FOV")
+			start_object:right_click(player)
+			assert(start_entity.driver == nil, "Spilleren steg ikke ned fra den genindlæste startdrage")
+			assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet efter genindlogging og afstigning")
+			start_eye, start_back, start_front = player:get_eye_offset()
+			assert(start_eye.y == 0 and start_back.z == 0 and start_front.z == 0, "Kameraoffset blev ikke nulstillet efter genindlogging og afstigning")
+			start_fov, start_multiplier, start_transition = player:get_fov()
+			assert(math.abs(start_fov - 1.2) < 0.0001 and start_multiplier == true and math.abs(start_transition - 0.25) < 0.0001, "FOV blev ikke bevaret efter genindlogging og afstigning")
+			player:set_fov(0)
+			test_storage:set_int("genindlogging_fase", 2)
+		else
+			test_storage:set_int("genindlogging_fase", 1)
+		end
+		local remaining = find_start_dragons(player)
+		assert(#remaining == 1 and remaining[1] == start_object, "Startdragen blev dubleret eller udskiftet under testen")
 		mcl_gamemode.set_gamemode(player, "survival")
 		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
 		set_rain_for_reuse()
-		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning, kreativ genbrug og klart vejr")
+		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning, genindlogging, kreativ genbrug og klart vejr")
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)
@@ -407,7 +465,8 @@ minetest.register_on_joinplayer(function(player)
 	if not client_enabled then
 		return
 	end
-	minetest.after(2, function()
+	local delay = test_storage:get_int("genindlogging_fase") == 1 and 6 or 2
+	minetest.after(delay, function()
 		execute_player_checks(player)
 	end)
 end)
