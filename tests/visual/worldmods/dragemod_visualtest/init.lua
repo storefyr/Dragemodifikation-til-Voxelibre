@@ -99,9 +99,6 @@ local function build_scene()
 		return false
 	end
 	reset_controller()
-	local marker = "DRAGEMOD_VISUAL_SERVER_READY"
-	minetest.log("action", marker)
-	print(marker)
 end
 
 local function set_pose(player_name, phase, strength, marker)
@@ -205,6 +202,9 @@ minetest.register_on_mods_loaded(function()
 					return
 				end
 				area_ready = true
+				local marker = "DRAGEMOD_VISUAL_SERVER_READY"
+				minetest.log("action", marker)
+				print(marker)
 				if visual_player then
 					prepare_player(visual_player)
 				end
