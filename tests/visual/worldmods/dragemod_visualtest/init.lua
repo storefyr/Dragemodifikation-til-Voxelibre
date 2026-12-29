@@ -6,7 +6,11 @@ local controller_entity = nil
 local controller_object = nil
 local visual_player = nil
 local DRAGON_POSITION = {x = 0, y = 80, z = 0}
-local PLAYER_POSITION = {x = 14, y = 81.375, z = 0}
+local VIEW_POSITIONS = {
+	side = {x = 14, y = 81.375, z = 0},
+	front = {x = 0, y = 81.375, z = 14},
+	threequarter = {x = 10, y = 81.375, z = 10},
+}
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 
@@ -28,11 +32,12 @@ local function reset_controller()
 	end
 end
 
-local function reset_player(player)
+local function reset_player(player, view)
 	if not player or not player:get_pos() then
 		return
 	end
-	player:set_pos(PLAYER_POSITION)
+	local player_position = VIEW_POSITIONS[view or "side"]
+	player:set_pos(player_position)
 	player:set_physics_override({gravity = 0})
 	player:hud_set_flags({
 		hotbar = false,
@@ -46,9 +51,9 @@ local function reset_player(player)
 		chat = false,
 		wielditem = false,
 	})
-	local dx = LOOK_TARGET.x - PLAYER_POSITION.x
-	local dy = LOOK_TARGET.y - PLAYER_POSITION.y - PLAYER_EYE_HEIGHT
-	local dz = LOOK_TARGET.z - PLAYER_POSITION.z
+	local dx = LOOK_TARGET.x - player_position.x
+	local dy = LOOK_TARGET.y - player_position.y - PLAYER_EYE_HEIGHT
+	local dz = LOOK_TARGET.z - player_position.z
 	player:set_look_horizontal(math.atan2(-dx, dz))
 	player:set_look_vertical(math.atan2(dy, math.sqrt(dx * dx + dz * dz)))
 end
@@ -101,14 +106,14 @@ local function build_scene()
 	reset_controller()
 end
 
-local function set_pose(player_name, phase, strength, marker)
+local function set_pose(player_name, phase, strength, marker, view)
 	if not visual_entity then
 		return false, "Scenen er ikke klar"
 	end
 	assert(controller_object and controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
 	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
 	reset_controller()
-	reset_player(visual_player)
+	reset_player(visual_player, view)
 	visual_entity._visual_freeze_phase = phase
 	visual_entity._visual_freeze_strength = strength
 	visual_entity._pose_timer = 0.08
@@ -148,19 +153,30 @@ minetest.register_chatcommand("neutral", {
 	end,
 })
 
-local function schedule_phase(player_name, phase, delay)
+local function pose_marker(view, suffix)
+	if view == "side" then
+		return "DRAGEMOD_VISUAL_" .. suffix
+	end
+	return "DRAGEMOD_VISUAL_" .. string.upper(view) .. "_" .. suffix
+end
+
+local function schedule_pose(player_name, view, phase, strength, suffix, delay)
 	minetest.after(delay, function()
-		set_pose(player_name, phase / 32, 1, "DRAGEMOD_VISUAL_PHASE_" .. phase)
+		set_pose(player_name, phase, strength, pose_marker(view, suffix), view)
 	end)
 end
 
+local function schedule_view(player_name, view, start_delay)
+	schedule_pose(player_name, view, 0, 0, "NEUTRAL", start_delay)
+	for index, phase in ipairs({0, 4, 8, 12, 16, 20, 24, 28}) do
+		schedule_pose(player_name, view, phase / 32, 1, "PHASE_" .. phase, start_delay + index * 5)
+	end
+end
+
 local function start_visual_sequence(player_name)
-	minetest.after(5, function()
-		set_pose(player_name, 0, 0, "DRAGEMOD_VISUAL_NEUTRAL")
-		for index, phase in ipairs({0, 4, 8, 12, 16, 20, 24, 28}) do
-			schedule_phase(player_name, phase, index * 5)
-		end
-	end)
+	for index, view in ipairs({"side", "front", "threequarter"}) do
+		schedule_view(player_name, view, 5 + (index - 1) * 45)
+	end
 end
 
 local function prepare_player(player, attempts)

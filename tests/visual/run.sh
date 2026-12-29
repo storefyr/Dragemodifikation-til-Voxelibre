@@ -231,12 +231,31 @@ capture() {
 	printf 'Screenshot: %s\n' "$OUTPUT/$NAME.png"
 }
 
-wait_for_marker 'DRAGEMOD_VISUAL_NEUTRAL'
-capture 'neutral'
-for PHASE in 0 4 8 12 16 20 24 28; do
-	wait_for_marker "DRAGEMOD_VISUAL_PHASE_$PHASE"
-	capture "phase-$(printf '%02d' "$PHASE")"
-done
+capture_view() {
+	VIEW=$1
+	NAME_PREFIX=$2
+	case "$VIEW" in
+	side)
+		MARKER_PREFIX='DRAGEMOD_VISUAL_'
+		;;
+	front)
+		MARKER_PREFIX='DRAGEMOD_VISUAL_FRONT_'
+		;;
+	threequarter)
+		MARKER_PREFIX='DRAGEMOD_VISUAL_THREEQUARTER_'
+		;;
+	esac
+	wait_for_marker "${MARKER_PREFIX}NEUTRAL"
+	capture "${NAME_PREFIX}neutral"
+	for PHASE in 0 4 8 12 16 20 24 28; do
+		wait_for_marker "${MARKER_PREFIX}PHASE_$PHASE"
+		capture "${NAME_PREFIX}phase-$(printf '%02d' "$PHASE")"
+	done
+}
+
+capture_view side ''
+capture_view front 'front-'
+capture_view threequarter 'threequarter-'
 printf 'Visuelle screenshots gemt i %s\n' "$OUTPUT"
 __VISUAL_CLIENT__
 chmod +x "$WORK/client.sh"
@@ -261,4 +280,4 @@ if [ "$READY" -ne 1 ]; then
 fi
 
 export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT
-timeout 240 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
+timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
