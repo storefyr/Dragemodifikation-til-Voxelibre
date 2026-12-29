@@ -1,5 +1,7 @@
 # Fokuseret afprøvning af rotation og ridekamera
 
+> **Trukket tilbage:** FOV ændringen er forkastet på destinationsmaskinellet og tilbagerullet. Downloadblokken og scriptcommit `723f782a1e980d3f2586a090a4c6d94e9c04d016` må ikke bruges til en ny afprøvning. Se [destinationsresultatet](session12-destinationsresultat.md) for den gældende status.
+
 ## Fastlåste versioner
 
 - Spillogik: `8a2a432083a6b3a5b288239683eb8fd3c75ccfa4`

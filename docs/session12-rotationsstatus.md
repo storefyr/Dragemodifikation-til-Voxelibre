@@ -64,6 +64,6 @@ Yawkontaktarkene er 968×548 JPEG med 0°, 90°, 180° og 270° i læserækkefø
 
 ## Åbne spor
 
-- Kameraets A/B-billeder viste ingen markant større fysisk afstand med produktionsmesh. Det separate FOV-spor er dokumenteret i [Session12 kamera-status](session12-kamera-status.md): produktionsridning bruger nu multiplikator 1,50 for at forbedre det observerede overblik uden at ændre kameraoffset eller den fysiske kameraposition. Destinationens komfort og framing skal stadig kontrolleres.
+- Kameraets A/B-billeder viste ingen markant større fysisk afstand med produktionsmesh. Det efterfølgende FOV-forsøg er forkastet på destinationsmaskinellet og tilbagerullet. Nuværende produktion ændrer ikke spillerens FOV, og den faktiske kameraafstand er stadig åben. Se [Session12 kamera-status](session12-kamera-status.md) og [destinationsresultatet](session12-destinationsresultat.md).
 - Gangdata, vingegeometri, rytterkontakt og flyvehastighed er uændrede. Trippende gang, destinationspixels, vingennemtrængning og topfartsflimmer er ikke dokumenteret løst.
 - Den endelige vurdering af rotation, kamera, gang og aerialartefakter skal stadig foretages på destinationsmaskinellet med en fastlåst ny version.

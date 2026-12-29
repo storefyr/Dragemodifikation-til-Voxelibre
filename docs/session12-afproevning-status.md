@@ -1,5 +1,7 @@
 # Session12 afprøvningsstatus
 
+> Historisk status for spillogik `8a2a432083a6b3a5b288239683eb8fd3c75ccfa4`. FOV ændringen er efterfølgende forkastet og tilbagerullet. [Destinationsresultatet](session12-destinationsresultat.md) og [kamera-status](session12-kamera-status.md) er gældende for den aktuelle vurdering.
+
 ## Fastlåst udlevering
 
 - Spillogik: `8a2a432083a6b3a5b288239683eb8fd3c75ccfa4`
