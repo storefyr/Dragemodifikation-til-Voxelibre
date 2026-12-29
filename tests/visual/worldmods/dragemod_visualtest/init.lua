@@ -15,6 +15,9 @@ local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
 local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false)
+local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false)
+local RIDE_CAMERA_MODE = minetest.settings:get("dragemod_visual_camera_mode") or "third"
+local RIDE_CAMERA_Z = tonumber(minetest.settings:get("dragemod_visual_camera_z"))
 local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
 local GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^glow(%d+)$"))
@@ -47,6 +50,9 @@ end
 
 local function reset_player(player, view, target)
 	if not player or not player:get_pos() then
+		return
+	end
+	if RIDE_ENABLED and controller_entity and controller_entity.driver == player then
 		return
 	end
 	target = target or LOOK_TARGET
@@ -179,6 +185,49 @@ local function build_scene()
 		return false
 	end
 	reset_controller()
+end
+
+local function prepare_ride(player)
+	local entity = controller_entity
+	assert(entity and controller_object, "Ridescenen mangler styreentiteten")
+	if entity.driver and entity.driver ~= player then
+		error("Ridescenen har allerede en anden rytter")
+	end
+	if entity.driver ~= player then
+		entity.tamed = true
+		entity.owner = player:get_player_name()
+		entity._saddle = true
+		player:set_wielded_item(ItemStack(""))
+		controller_object:right_click(player)
+		assert(entity.driver == player, "Spilleren kunne ikke montere dragen")
+	end
+	player:set_camera({mode = RIDE_CAMERA_MODE})
+	if RIDE_CAMERA_Z then
+		local first = player:get_eye_offset()
+		local offset = {x = 0, y = 0, z = RIDE_CAMERA_Z}
+		player:set_eye_offset(first, offset, offset)
+	end
+	player:set_look_horizontal(math.pi / 2)
+	player:set_look_vertical(-0.12)
+end
+
+local function emit_ride_marker(player_name)
+	assert(visual_player and controller_object and visual_entity, "Ridescenen er ikke klar")
+	local first, back, front = visual_player:get_eye_offset()
+	local camera = visual_player:get_camera()
+	local marker = string.format(
+		"DRAGEMOD_RIDE_READY spiller=%s controller=%s visual=%s first=%s back=%s front=%s camera=%s",
+		minetest.pos_to_string(visual_player:get_pos()),
+		minetest.pos_to_string(controller_object:get_pos()),
+		minetest.pos_to_string(visual_entity.object:get_pos()),
+		minetest.pos_to_string(first),
+		minetest.pos_to_string(back),
+		minetest.pos_to_string(front),
+		camera.mode
+	)
+	minetest.log("action", marker)
+	print(marker)
+	minetest.chat_send_player(player_name, marker)
 end
 
 local function set_pose(player_name, phase, strength, marker, view)
@@ -340,6 +389,12 @@ local function start_motion_sequence()
 end
 
 local function start_visual_sequence(player_name)
+	if RIDE_ENABLED then
+		minetest.after(5, function()
+			emit_ride_marker(player_name)
+		end)
+		return
+	end
 	if FLIGHT_ENABLED then
 		for index, view in ipairs({"side", "front", "threequarter"}) do
 			schedule_flight_view(player_name, view, 5 + (index - 1) * 45)
@@ -373,7 +428,11 @@ local function prepare_player(player, attempts)
 	assert(controller_object and controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
 	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
 	reset_controller()
-	reset_player(player)
+	if RIDE_ENABLED then
+		prepare_ride(player)
+	else
+		reset_player(player)
+	end
 	minetest.set_timeofday(0.5)
 	local marker = "DRAGEMOD_VISUAL_READY"
 	minetest.log("action", marker)

@@ -52,6 +52,10 @@ CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
 FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
+RIDE=${DRAGEMOD_VISUAL_RIDE:-0}
+CAMERA_MODE=${DRAGEMOD_VISUAL_CAMERA_MODE:-third}
+CAMERA_Z=${DRAGEMOD_VISUAL_CAMERA_Z:-}
+EXPECTED_CAMERA_Z=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Z:--5}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
 CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-sprite}
 case "$LIGHT_MODE" in
@@ -65,6 +69,13 @@ case "$CONTROLLER_MODE" in
 	mesh|sprite|hidden) ;;
 	*)
 		printf 'DRAGEMOD_VISUAL_CONTROLLER_MODE skal være mesh, sprite eller hidden\n' >&2
+		exit 2
+		;;
+esac
+case "$CAMERA_MODE" in
+	third|third_front) ;;
+	*)
+		printf 'DRAGEMOD_VISUAL_CAMERA_MODE skal være third eller third_front\n' >&2
 		exit 2
 		;;
 esac
@@ -144,6 +155,13 @@ if [ "$MOTION" = "1" ]; then
 fi
 if [ "$FLIGHT" = "1" ]; then
 	printf 'dragemod_visual_flight = true\n' >> "$CONFIG"
+fi
+if [ "$RIDE" = "1" ]; then
+	printf 'dragemod_visual_ride = true\n' >> "$CONFIG"
+	printf 'dragemod_visual_camera_mode = %s\n' "$CAMERA_MODE" >> "$CONFIG"
+	if [ -n "$CAMERA_Z" ]; then
+		printf 'dragemod_visual_camera_z = %s\n' "$CAMERA_Z" >> "$CONFIG"
+	fi
 fi
 printf 'dragemod_visual_light_mode = %s\n' "$LIGHT_MODE" >> "$CONFIG"
 printf 'dragemod_visual_controller_mode = %s\n' "$CONTROLLER_MODE" >> "$CONFIG"
@@ -301,7 +319,10 @@ capture_flight_view() {
 	done
 }
 
-if [ "$FLIGHT" = "1" ]; then
+if [ "$RIDE" = "1" ]; then
+	wait_for_marker 'DRAGEMOD_RIDE_READY'
+	capture "ride-$CAMERA_MODE"
+elif [ "$FLIGHT" = "1" ]; then
 	capture_flight_view side
 	capture_flight_view front
 	capture_flight_view threequarter
@@ -338,9 +359,11 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT RIDE CAMERA_MODE
 timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
-if [ "$FLIGHT" = "1" ]; then
+if [ "$RIDE" = "1" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" "$OUTPUT" "$WORK/server-output.log"
+elif [ "$FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
 elif [ "$MOTION" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --motion "$OUTPUT" "$WORK/server-output.log"

@@ -9,6 +9,7 @@ local COLLAR_NAME = "dragemod:drage_halsbaand"
 local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
 local RIDE_ANCHOR_OFFSET = {x = 0, y = gait.rider_offset, z = 0}
 local RIDE_ANCHOR_ROTATION = {x = -90, y = 0, z = 0}
+local RIDE_THIRD_PERSON_EYE_OFFSET = {x = 0, y = 0, z = -5}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
@@ -374,6 +375,14 @@ local function ensure_collar(self)
 	end
 end
 
+local function set_ride_eye_offset(player, first_person)
+	player:set_eye_offset(
+		first_person,
+		RIDE_THIRD_PERSON_EYE_OFFSET,
+		RIDE_THIRD_PERSON_EYE_OFFSET
+	)
+end
+
 local function configure_ride_anchor(self, object)
 	local entity = object:get_luaentity()
 	if entity._configured_ride_pose == self._ride_pose then
@@ -387,7 +396,7 @@ local function configure_ride_anchor(self, object)
 	entity.driver_scale = {x = 1, y = 1}
 	if entity.driver then
 		entity.driver:set_attach(object, "", entity.driver_attach_at, entity.player_rotation)
-		entity.driver:set_eye_offset(entity.driver_eye_offset, vector.zero())
+		set_ride_eye_offset(entity.driver, entity.driver_eye_offset)
 	end
 	return entity
 end
@@ -596,6 +605,7 @@ local function on_rightclick(self, clicker)
 		return
 	end
 	mcl_mobs.attach(anchor_entity, clicker)
+	set_ride_eye_offset(clicker, anchor_entity.driver_eye_offset)
 	self.driver = clicker
 	clicker:set_look_horizontal(self.object:get_yaw())
 	send_message(clicker, S("Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning."))

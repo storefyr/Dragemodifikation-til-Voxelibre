@@ -37,6 +37,10 @@ FLIGHT_MARKER_PATTERN = re.compile(
     r"spiller=(\S+) controller=(\S+) visual=(\S+) "
     r"range=(\d+),(\d+) speed=([0-9.]+)"
 )
+RIDE_MARKER_PATTERN = re.compile(
+    r"DRAGEMOD_RIDE_READY spiller=(\S+) controller=(\S+) visual=(\S+) "
+    r"first=(\S+) back=(\S+) front=(\S+) camera=(\S+)"
+)
 
 
 def require(condition, message):
@@ -198,16 +202,45 @@ def validate_flight_positions(log_path):
     print("Flyvning: 27 markører med præcise frameområder og faste positioner")
 
 
+def validate_ride_position(log_path, camera_mode, camera_z):
+    text = log_path.read_text(errors="replace")
+    matches = RIDE_MARKER_PATTERN.findall(text)
+    require(matches, "Ridekamera: markøren mangler")
+    require(all(match == matches[0] for match in matches), "Ridekamera: modstridende markører")
+    player, controller, visual, first, back, front, actual_mode = matches[0]
+    require(player != "mangler", "Ridekamera: spillerpositionen mangler")
+    require(
+        controller == "(0,80,0)" and visual == "(0,80,0)",
+        f"Ridekamera: uventede modelpositioner {controller} og {visual}",
+    )
+    require(actual_mode == camera_mode, f"Ridekamera: forventede {camera_mode}, fik {actual_mode}")
+    require(position_values(first) == (0.0, 20.0, 0.0), f"Ridekamera: forkert førstepersonsoffset {first}")
+    for label, value in (("bag", back), ("front", front)):
+        require(
+            position_values(value) == (0.0, 0.0, camera_z),
+            f"Ridekamera: forkert {label}offset {value}; forventede Z={camera_z}",
+        )
+    print(f"Ridekamera: {actual_mode}, førsteperson={first}, bag={back}, front={front}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
     parser.add_argument("--flight", action="store_true")
+    parser.add_argument("--ride", action="store_true")
+    parser.add_argument("--camera-mode", choices=("third", "third_front"), default="third")
+    parser.add_argument("--camera-z", type=float, default=-5.0)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
-    require(not (args.motion and args.flight), "Kun én visuel serie kan vælges")
+    require(
+        sum(bool(selected) for selected in (args.motion, args.flight, args.ride)) <= 1,
+        "Kun én visuel serie kan vælges",
+    )
     expected_files = set()
-    if args.flight:
+    if args.ride:
+        expected_files = {f"ride-{args.camera_mode}"}
+    elif args.flight:
         for file_prefix in FLIGHT_FILE_PREFIXES.values():
             expected_files.update(file_prefix + f"{frame:02d}" for frame in FLIGHT_FRAMES)
     elif args.motion:
@@ -224,7 +257,9 @@ def main():
     for name in sorted(expected_files):
         validate_png(args.output / f"{name}.png")
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
-    if args.flight:
+    if args.ride:
+        validate_ride_position(args.server_log, args.camera_mode, args.camera_z)
+    elif args.flight:
         validate_flight_positions(args.server_log)
     elif args.motion:
         validate_motion_positions(args.server_log)
