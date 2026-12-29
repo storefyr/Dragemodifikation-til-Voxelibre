@@ -1,5 +1,56 @@
 local built = false
+local sequence_started = false
 local visual_entity = nil
+local controller_entity = nil
+local controller_object = nil
+local visual_player = nil
+local DRAGON_POSITION = {x = 0, y = 80, z = 0}
+local PLAYER_POSITION = {x = 14, y = 81.375, z = 0}
+local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
+local PLAYER_EYE_HEIGHT = 1.625
+
+local function reset_controller()
+	if not controller_object or not controller_object:get_pos() then
+		return
+	end
+	controller_object:set_pos(DRAGON_POSITION)
+	controller_object:set_velocity(vector.zero())
+	controller_object:set_acceleration(vector.zero())
+	controller_object:set_yaw(0)
+	if controller_entity then
+		controller_entity.state = "stand"
+		controller_entity._flying = false
+		controller_entity._landing = false
+		controller_entity._swimming = false
+		controller_entity.fly = false
+		controller_entity.acc = vector.zero()
+	end
+end
+
+local function reset_player(player)
+	if not player or not player:get_pos() then
+		return
+	end
+	player:set_pos(PLAYER_POSITION)
+	player:set_physics_override({gravity = 0})
+	player:hud_set_flags({
+		hotbar = false,
+		crosshair = false,
+		health = false,
+		air = false,
+		breath = false,
+		minimap = false,
+		minimap_radar = false,
+		basic_debug = false,
+		chat = false,
+		wielditem = false,
+	})
+	local dx = LOOK_TARGET.x - PLAYER_POSITION.x
+	local dy = LOOK_TARGET.y - PLAYER_POSITION.y - PLAYER_EYE_HEIGHT
+	local dz = LOOK_TARGET.z - PLAYER_POSITION.z
+	player:set_look_horizontal(math.atan2(-dx, dz))
+	player:set_look_vertical(math.atan2(dy, math.sqrt(dx * dx + dz * dz)))
+end
 
 local function build_scene()
 	if built then
@@ -19,14 +70,17 @@ local function build_scene()
 		end
 	end
 	minetest.set_timeofday(0.5)
-	local object = minetest.add_entity({x = 0, y = 80, z = 0}, "dragemod:drage")
+	local object = minetest.add_entity(DRAGON_POSITION, "dragemod:drage")
 	assert(object and object:is_valid(), "Dragen kunne ikke spawnes")
+	controller_object = object
 	local entity = object:get_luaentity()
+	controller_entity = entity
 	entity.tamed = true
 	entity._flight_timer = 1000
 	entity.state = "stand"
 	entity.do_custom(entity, 0)
 	object:set_velocity(vector.zero())
+	object:set_acceleration(vector.zero())
 	assert(entity._visual and entity._visual:get_pos(), "Den synlige model mangler")
 	visual_entity = entity._visual:get_luaentity()
 	local original_on_step = visual_entity.on_step
@@ -39,6 +93,11 @@ local function build_scene()
 		end
 		return original_on_step(self, dtime)
 	end
+	entity.do_custom = function(self)
+		reset_controller()
+		return false
+	end
+	reset_controller()
 	local marker = "DRAGEMOD_VISUAL_SERVER_READY"
 	minetest.log("action", marker)
 	print(marker)
@@ -48,12 +107,24 @@ local function set_pose(player_name, phase, strength, marker)
 	if not visual_entity then
 		return false, "Scenen er ikke klar"
 	end
+	reset_controller()
+	reset_player(visual_player)
 	visual_entity._visual_freeze_phase = phase
 	visual_entity._visual_freeze_strength = strength
 	visual_entity._pose_timer = 0.08
 	visual_entity.on_step(visual_entity, 0)
-	minetest.log("action", marker)
-	print(marker)
+	local player_position = visual_player and visual_player:get_pos()
+	local controller_position = controller_object and controller_object:get_pos()
+	local visual_position = visual_entity.object:get_pos()
+	local position_marker = string.format(
+		"%s spiller=%s controller=%s visual=%s",
+		marker,
+		player_position and minetest.pos_to_string(player_position) or "mangler",
+		controller_position and minetest.pos_to_string(controller_position) or "mangler",
+		visual_position and minetest.pos_to_string(visual_position) or "mangler"
+	)
+	minetest.log("action", position_marker)
+	print(position_marker)
 	minetest.chat_send_player(player_name, marker)
 	return true
 end
@@ -101,19 +172,17 @@ local function prepare_player(player, attempts)
 		return
 	end
 	assert(visual_entity, "Den visuelle scene blev ikke klar")
-	local position = {x = 25, y = 84, z = 0}
-	player:set_pos(position)
-	player:set_physics_override({gravity = 0})
-	local dx = -position.x
-	local dy = 83 - position.y
-	local dz = -position.z
-	player:set_look_horizontal(math.atan2(-dx, dz))
-	player:set_look_vertical(math.atan2(dy, math.sqrt(dx * dx + dz * dz)))
+	visual_player = player
+	reset_controller()
+	reset_player(player)
 	minetest.set_timeofday(0.5)
 	local marker = "DRAGEMOD_VISUAL_READY"
 	minetest.log("action", marker)
 	print(marker)
-	start_visual_sequence(player:get_player_name())
+	if not sequence_started then
+		sequence_started = true
+		start_visual_sequence(player:get_player_name())
+	end
 end
 
 minetest.register_on_mods_loaded(function()

@@ -50,6 +50,10 @@ done
 
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
+if [ -d "$OUTPUT" ] && [ -n "$(find "$OUTPUT" -mindepth 1 -print -quit)" ]; then
+	printf 'Outputmappen er ikke tom: %s\n' "$OUTPUT" >&2
+	exit 1
+fi
 mkdir -p "$CACHE" "$OUTPUT" "$WORK/appimage" "$WORK/home/.minetest/games" "$WORK/home/.minetest/screenshots" "$WORK/xdg"
 chmod 700 "$WORK/xdg"
 ln -s .minetest "$WORK/home/.luanti"
