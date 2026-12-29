@@ -53,7 +53,7 @@ Yawkontaktarkene er 968×548 JPEG med 0°, 90°, 180° og 270° i læserækkefø
 - `dragemod:drage` bruger `models/dragemod_usynlig.obj` som mesh i skala 1. Den synlige model beholder `mobs_mc_dragon.b3d` i skala 3, og rytterankeret er uændret.
 - De tidligere animationsdata er flyttet fra væsenmotorens styreentitet til den synlige models lokale animationsstyring. Nye metodeoverskrivninger bevarer `_current_animation`, flykonvertering, `frame_speed_multiplier` og hastighedens afhængighed af vandret hastighed.
 - Den første integration med OBJ-controlleren bestod, men loggede gentagne advarsler om animation af en mesh uden prædefinerede animationer. Efter animationsadskillelsen består begge integrationssessioner uden disse advarsler. Integrations- og visuelle tests afviser nu advarslen udtrykkeligt.
-- Standardværdien i det visuelle værktøj er `mesh_empty`, mens `sprite`, `mesh` og `hidden` beholdes til diagnostik. Det samlede automationsscript kører nu også yaw- og flyveserierne og er fastlåst til spillogik `8a2a432083a6b3a5b288239683eb8fd3c75ccfa4`.
+- Standardværdien i det visuelle værktøj er `mesh_empty`, mens `sprite`, `mesh` og `hidden` beholdes til diagnostik. Det samlede automationsscript kører nu også yaw- og flyveserierne og er fastlåst til spillogik `d3b612133d565c6dd1507502ad7ab0297aa2c03c`.
 
 ## Endelig lokal verifikation
 
