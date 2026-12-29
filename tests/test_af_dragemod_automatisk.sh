@@ -59,6 +59,11 @@ case "$1" in
 		exit 0
 		;;
 	run)
+		printf 'Mock container startet\n'
+		if [ "${MOCK_PODMAN_SLEEP:-0}" -gt 0 ]; then
+			sleep "$MOCK_PODMAN_SLEEP"
+		fi
+		printf 'Mock container afsluttet\n'
 		if [ "${MOCK_PODMAN_RUN_STATUS:-0}" -ne 0 ]; then
 			printf 'Simuleret containerfejl\n' >&2
 		fi
@@ -72,7 +77,7 @@ __MOCK_PODMAN__
 chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/podman"
 
 run_script() {
-	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" MOCK_PODMAN_RUN_STATUS="${MOCK_PODMAN_RUN_STATUS:-0}" MOCK_CURL_STATUS="${MOCK_CURL_STATUS:-0}" sh "$SCRIPT" "$@"
+	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" MOCK_PODMAN_RUN_STATUS="${MOCK_PODMAN_RUN_STATUS:-0}" MOCK_CURL_STATUS="${MOCK_CURL_STATUS:-0}" MOCK_PODMAN_SLEEP="${MOCK_PODMAN_SLEEP:-0}" sh "$SCRIPT" "$@"
 }
 
 run_script --help > "$WORK/help.log"
@@ -83,6 +88,7 @@ grep -Fq 'Forudsætninger: Podman, curl, tar, sha256sum' "$WORK/help.log"
 run_script > "$WORK/success.log" 2>&1
 grep -Fq 'AUTOMATISKE KONTROLLER: BESTÅET' "$WORK/success.log"
 grep -Fq 'VISUEL GODKENDELSE: AFVENTER DEN NONSTOKASTISKE INSTANS' "$WORK/success.log"
+grep -Fq 'Starter Podman; output vises løbende.' "$WORK/success.log"
 grep -Fq 'podman run --rm' "$COMMAND_LOG"
 grep -Fq ':/src:ro,Z' "$COMMAND_LOG"
 grep -Fq ':/result:Z' "$COMMAND_LOG"
@@ -93,6 +99,26 @@ grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
 RESULT_DIR=$(sed -n 's/^Resultatmappe: //p' "$WORK/success.log" | tail -1)
 test -n "$RESULT_DIR"
 test -d "$RESULT_DIR"
+
+export MOCK_PODMAN_SLEEP=2
+run_script > "$WORK/live.log" 2>&1 &
+LIVE_PID=$!
+FOUND=0
+for _ in $(seq 1 40); do
+	if grep -q 'Mock container startet' "$WORK/live.log" 2>/dev/null; then
+		FOUND=1
+		break
+	fi
+	if ! kill -0 "$LIVE_PID" 2>/dev/null; then
+		break
+	fi
+	sleep 0.1
+done
+test "$FOUND" -eq 1
+kill -0 "$LIVE_PID" 2>/dev/null
+wait "$LIVE_PID"
+unset MOCK_PODMAN_SLEEP
+grep -q 'Mock container afsluttet' "$WORK/live.log"
 
 export MOCK_PODMAN_RUN_STATUS=42
 set +e
@@ -116,4 +142,4 @@ grep -Fq 'AUTOMATISKE KONTROLLER: FEJLET (status 23)' "$WORK/download-failure.lo
 grep -Fq 'Simuleret downloadfejl' "$WORK/download-failure.log"
 grep -Fq 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL' "$WORK/download-failure.log"
 
-printf 'Test af automatisk destinationskontrol bestod help, succes og fejlforløb\n'
+printf 'Test af automatisk destinationskontrol bestod help, levende output, succes og fejlforløb\n'

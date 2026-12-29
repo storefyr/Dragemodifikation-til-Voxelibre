@@ -7,6 +7,8 @@ IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
 REPORTED=0
+PODMAN_PID=
+TAIL_PID=
 
 fail() {
 	printf 'Fejl: %s\n' "$*" >&2
@@ -18,7 +20,8 @@ show_purpose() {
 Formål: Udfør automatiserede destinationskontroller af dragemodifikationen på Fedora Silverblue og fremlæg materiale til manuel visuel godkendelse.
 Scriptet henter den fastlåste version med SHA-256-kontrol og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container.
 Den nonstokastiske instans foretager den manuelle visuelle godkendelse. Scriptet godkender ikke dragens udseende eller bevægelser.
-Forudsætninger: Podman, curl, tar, sha256sum, netværk og ledig diskplads.
+Output vises løbende i terminalen og gemmes samtidig i resultatmappen.
+Forudsætninger: Podman, curl, tar, sha256sum, GNU tail, netværk og ledig diskplads.
 Brug: sh $0
 __PURPOSE__
 }
@@ -38,7 +41,7 @@ fi
 
 show_purpose
 
-for COMMAND in podman curl tar sha256sum; do
+for COMMAND in podman curl tar sha256sum tail; do
 	command -v "$COMMAND" >/dev/null 2>&1 || fail "Kommandoen $COMMAND mangler"
 done
 podman info >/dev/null 2>&1 || fail "Podman kunne ikke startes. Kontrollér Podman-tjenesten og brugerens rettigheder"
@@ -49,6 +52,14 @@ cleanup() {
 	STATUS=$?
 	trap - EXIT
 	set +e
+	if [ -n "$PODMAN_PID" ] && kill -0 "$PODMAN_PID" 2>/dev/null; then
+		kill -TERM "$PODMAN_PID" 2>/dev/null
+		wait "$PODMAN_PID" 2>/dev/null
+	fi
+	if [ -n "$TAIL_PID" ] && kill -0 "$TAIL_PID" 2>/dev/null; then
+		kill -TERM "$TAIL_PID" 2>/dev/null
+		wait "$TAIL_PID" 2>/dev/null
+	fi
 	rm -rf "$WORK"
 	if [ "$STATUS" -ne 0 ] && [ "$REPORTED" -eq 0 ]; then
 		printf 'AUTOMATISKE KONTROLLER: FEJLET (status %s)\n' "$STATUS" >&2
@@ -67,6 +78,7 @@ trap cleanup EXIT
 LOG="$RESULT_DIR/output.log"
 printf 'Resultatmappe: %s\n' "$RESULT_DIR"
 
+printf 'Henter og verificerer dragemodifikationen ...\n'
 ARCHIVE="$WORK/dragemod.tar.gz"
 curl -fsSL "https://codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" -o "$ARCHIVE"
 printf '%s  %s\n' "$MOD_ARCHIVE_SHA256" "$ARCHIVE" | sha256sum -c -
@@ -75,6 +87,8 @@ tar -xzf "$ARCHIVE" -C "$WORK/mod"
 MOD_ROOT="$WORK/mod/Dragemodifikation-til-Voxelibre-$MOD_SHA"
 [ -f "$MOD_ROOT/init.lua" ] || fail "Dragemodifikationens arkiv er ugyldigt"
 mkdir -p "$WORK/cache"
+printf 'Arkivet er verificeret. Starter Podman; output vises løbende.\n'
+printf 'Første kørsel henter Ubuntu og testværktøjer, hvilket kan tage flere minutter.\n'
 
 set +e
 podman run --rm \
@@ -103,8 +117,15 @@ podman run --rm \
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
 		printf "\n=== Kontinuerlige visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_VISUAL_OUTPUT=/result/motion sh tests/visual/run.sh
-	' > "$LOG" 2>&1
+	' > "$LOG" 2>&1 &
+PODMAN_PID=$!
+tail -f -s 0.1 --pid="$PODMAN_PID" "$LOG" &
+TAIL_PID=$!
+wait "$PODMAN_PID"
 STATUS=$?
+wait "$TAIL_PID"
+PODMAN_PID=
+TAIL_PID=
 set -e
 
 if [ "$STATUS" -eq 0 ]; then
