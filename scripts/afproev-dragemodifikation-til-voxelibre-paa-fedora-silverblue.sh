@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=53590629931d04681b4427fc3163ff11e9da1e3a
-MOD_ARCHIVE_SHA256=ad61d860589f6ebde392ebe889041b2b4e09fe3d57142aebac13dabf006f4845
+MOD_SHA=d9692a4c5457dd7e232851e7d64a4922e95cd1bf
+MOD_ARCHIVE_SHA256=0aa25a3a6edc1a5da17943dea6290cc39e7417b0994d5338a98989cd78c121ee
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -19,7 +19,7 @@ show_purpose() {
 	cat <<__PURPOSE__
 Formål: Forbered og start en praktisk afprøvning af dragemodifikationen i VoxeLibre på Fedora Silverblue.
 Scriptet lukker en kørende Luanti, henter fastlåste versioner med SHA-256-kontrol, forbereder en verden og starter derefter Luanti.
-Det er ikke en automatisk godkendelse: Gang, vinger og overgange skal vurderes visuelt i den startede verden.
+Det er ikke en automatisk godkendelse: Gang, vinger, rytterkontakt og overgange skal vurderes visuelt i den startede verden.
 Brug: sh $0 [verdensmappe]
 __PURPOSE__
 }
