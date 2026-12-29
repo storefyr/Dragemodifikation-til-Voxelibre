@@ -16,7 +16,7 @@
 ### Aerial
 
 - Den inderste lille del af vingerne stikker fortsat op gennem ryggen, når vingerne er i bund i vingebasket.
-- Den sorte halvtransparente pixel nær venstre vinges forkant ved skulderen er fortsat synlig. Observationen henviser til et vedhæftet billede, som ikke er tilgængeligt for syntetisatoren i den aktuelle besked og derfor ikke er analyseret.
+- Den sorte halvtransparente pixel nær venstre vinges forkant ved skulderen er fortsat synlig. Det efterfølgende billede er analyseret og arkiveret som `docs/session11-sort-vingepixel.jpg`. Den 800×650 store beskæring viser en grå diamantformet plet med lys himmel mellem pletten og den mørke vingekant samt spillets sigtekors over pletten. Billedet dokumenterer det synlige fænomen, men ikke dets tekniske årsag.
 
 ### Terrestriel
 
