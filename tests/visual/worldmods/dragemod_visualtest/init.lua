@@ -98,6 +98,7 @@ local function build_scene()
 	visual_entity = entity._visual:get_luaentity()
 	local original_on_step = visual_entity.on_step
 	visual_entity.on_step = function(self, dtime)
+		local result
 		if motion_active then
 			local real_object = controller_entity.object
 			controller_entity.object = {
@@ -105,19 +106,21 @@ local function build_scene()
 					return vector.new(0, 0, MOTION_PROXY_SPEED)
 				end,
 			}
-			local ok, result = pcall(original_on_step, self, dtime * MOTION_TIME_SCALE)
+			local ok, step_result = pcall(original_on_step, self, dtime * MOTION_TIME_SCALE)
 			controller_entity.object = real_object
 			if not ok then
-				error(result)
+				error(step_result)
 			end
-			return result
-		end
-		if self._visual_freeze_phase ~= nil then
+			result = step_result
+		elseif self._visual_freeze_phase ~= nil then
 			self._walk_phase = self._visual_freeze_phase
 			self._walk_strength = self._visual_freeze_strength
-			return original_on_step(self, 0)
+			result = original_on_step(self, 0)
+		else
+			result = original_on_step(self, dtime)
 		end
-		return original_on_step(self, dtime)
+		self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = false})
+		return result
 	end
 	entity.do_custom = function(self, dtime)
 		if motion_active then
