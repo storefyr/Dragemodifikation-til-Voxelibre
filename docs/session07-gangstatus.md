@@ -65,6 +65,19 @@ attach_offset_ved_jordkontakt = -3 × råt_meshminimum
 
 Session05s offset -2,72 svarer til neutralstillingens rå minimum ved skala 1. Ved repoets faktiske skala 3 er det korrekte neutraloffset **-8,147606 interne enheder**, svarende til -0,814761 blokke. Session06s sammenligning af rå enheder ganget med `visual_size` direkte med blokke manglede faktoren `BS = 10` og forklarer de mikroskopiske måledrager. Den tidligere foreslåede gangoffset -4,1 skal på samme måde omregnes og må ikke overføres uændret.
 
-## Næste afgrænsede arbejde
+## Genereret gangcyklus
 
-Generér 32 gangnøgler med kandidat C, diagonale benpar og flade såler. Beregn et fælles attach-offset ud fra de målte rå højder og `visual_size = 3`, og kontrollér derefter både fodkontakt og hele meshens frihøjde numerisk og visuelt.
+`tests/model/generate_gait.py` bruger vingekandidat C og numerisk IK for hver bens tre knogler. Sålernes fire unikke bundhjørner styres mod et vandret plan. Diagonalen er venstre forben + højre bagben mod højre forben + venstre bagben. Hver løsning starter fra forrige stilling, og hele cyklussen gennemløbes tre gange for at undgå forskellige IK-grene ved lukningen.
+
+Den numerisk godkendte version i `gait.lua` har:
+
+- 64 uafhængigt løste stillinger plus lukket sløjfe og 32 udtagne nøgler.
+- Skridtlængde 1,0 rå enhed = 0,3 blok ved `visual_size = 3`.
+- Svingløft 0,5 rå enhed og fælles planlagt sålhøjde 2,888978 rå enheder.
+- Største sålcenterfejl efter interpolation: 0,018167 rå enheder.
+- Største sålhældning efter interpolation: 0,005824 rå enheder.
+- Største vinkelspring mellem nabonøgler: 9,133°.
+- Meshminimum 2,708453 fra `leg.middle.left`, som også er den kendte laveste del i neutralmodellen.
+- Attach-offset -8,125360 interne enheder og målt sålafstand 0,054158 blok.
+
+`sh tests/model/run.sh` kontrollerer både den numeriske grundmodel og at `gait.lua` kan genskabes deterministisk med `--check`. Den visuelle kontrol og selve implementeringen i `init.lua` er endnu ikke udført; de korte skridt skal især bedømmes for fodslæb og naturlig rytme.

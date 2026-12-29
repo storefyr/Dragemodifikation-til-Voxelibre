@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 
+export PYTHONDONTWRITEBYTECODE=1
+
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-model-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
@@ -13,3 +15,6 @@ URL="https://raw.githubusercontent.com/VoxeLibre/VoxeLibre/$VOXELIBRE_SHA/mods/E
 curl -fsSL "$URL" -o "$MODEL"
 printf '%s  %s\n' "$MODEL_SHA256" "$MODEL" | sha256sum -c -
 python3 "$ROOT/tests/model/b3d_model.py" "$MODEL"
+python3 "$ROOT/tests/model/generate_gait.py" "$MODEL" \
+	--stride 1.0 --lift 0.5 --ground-extra 0.1 --passes 3 \
+	--check "$ROOT/gait.lua"
