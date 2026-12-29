@@ -5,6 +5,19 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-integration-XXXXXX)
 SERVER_PID=
 CLIENT_PID=
+LOG=
+OUTPUT=
+CLIENT_LOG=
+CLIENT_OUTPUT=
+
+show_phase_logs() {
+	for FILE in "$OUTPUT" "$LOG" "$CLIENT_OUTPUT" "$CLIENT_LOG"; do
+		if [ -n "$FILE" ] && [ -f "$FILE" ]; then
+			printf '\n--- %s ---\n' "$FILE"
+			cat "$FILE"
+		fi
+	done
+}
 
 cleanup() {
 	STATUS=$?
@@ -19,7 +32,10 @@ cleanup() {
 		kill -TERM "$SERVER_PID" 2>/dev/null
 		wait "$SERVER_PID" 2>/dev/null
 	fi
-	if [ "${DRAGEMOD_KEEP_TEMP:-0}" = "1" ]; then
+	if [ "$STATUS" -ne 0 ]; then
+		show_phase_logs
+		printf 'Midlertidige testfiler bevaret efter fejl: %s\n' "$WORK"
+	elif [ "${DRAGEMOD_KEEP_TEMP:-0}" = "1" ]; then
 		printf 'Midlertidige testfiler: %s\n' "$WORK"
 	else
 		rm -rf "$WORK"
