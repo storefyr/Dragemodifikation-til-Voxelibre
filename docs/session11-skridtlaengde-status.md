@@ -41,5 +41,5 @@ Planlagt sålhøjde er 2,888978. Meshminimum er 2,643959 på `leg.middle.left`, 
 - Tredjepersonskameraerne har fået et separat bagudoffset på fem blokke. Måling og billedbevis ligger i `docs/session11-kamera-status.md`; den endelige afstand skal stadig bekræftes manuelt uden at ændre det bekræftede rytteroffset.
 - Flimmer ved maksimal opstigning er fortsat ikke årsagsisoleret. Flyvehastigheden må ikke sænkes uden en ny mekanismemåling.
 - Egentlig geometrisk klipning på destinationsmaskinellet er ikke udelukket efter belysningsrettelsen.
-- Det manuelle afprøvningsskript peger stadig på ældre commit `d9692a4c5457dd7e232851e7d64a4922e95cd1bf` og skal først opdateres efter den endelige spillogikcommit.
+- Det manuelle afprøvningsskript er opdateret til `a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c` med verificeret arkiv-SHA-256. Den fokuserede destinationskontrol beskrives i `docs/session11-fokuseret-afproevning.md`.
 - Pull request #14 forbliver et udkast indtil manuel afprøvning er gennemført.

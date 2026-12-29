@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=d9692a4c5457dd7e232851e7d64a4922e95cd1bf
+MOD_SHA=a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -107,6 +107,8 @@ grep -Fq 'Det er ikke en automatisk godkendelse:' "$WORK/hjaelp.log"
 grep -Fq "Brug: sh $SCRIPT [verdensmappe]" "$WORK/hjaelp.log"
 run_script > "$WORK/foerste-koersel.log"
 grep -q '^Formål:' "$WORK/foerste-koersel.log"
+grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
+grep -Fq 'Kontrollér kameraafstand bagfra og front' "$WORK/foerste-koersel.log"
 USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
 WORLD="$USER_PATH/worlds/dragemod"
 test -f "$WORLD/world.mt"

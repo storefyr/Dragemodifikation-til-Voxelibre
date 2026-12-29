@@ -1,5 +1,15 @@
 # Session11 afprøvningsstatus
 
+> Historik: Afsnittene nedenfor dokumenterer den tidligere fastlåsning `d9692a4c5457dd7e232851e7d64a4922e95cd1bf`. Den aktuelle fastlåsning er `a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c` med arkiv-SHA-256 `303cb7870b4e6688a5db50fe02b0bba06ee4303cd882a71d9c19e93c2ced75f3`. Den komplette aktuelle vejledning ligger i `docs/session11-fokuseret-afproevning.md`.
+
+## Aktuel verifikation
+
+- Codeload-arkivet for `a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c` er SHA-256-verificeret. `init.lua`, `movement.lua`, `gait.lua`, `mod.conf`, `README.md` og det kreative testmod er byte-identiske med commit.
+- `sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh`: alle mock-afprøvninger bestået med den nye commitidentifikator, versionsudskrift og kameratekst.
+- `sh tests/install_test.sh`: idempotent installation og automatisk start bestået.
+- `timeout 60 sh tests/test_af_dragemod_automatisk.sh`: hjælp, levende output, succes og fejlforløb bestået.
+- `sh -n` for installations-, afprøvnings- og testscripts samt `git diff --check` bestod.
+
 ## Fastlåst afprøvningsversion
 
 - `scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh` er opdateret til `MOD_SHA=d9692a4c5457dd7e232851e7d64a4922e95cd1bf`.

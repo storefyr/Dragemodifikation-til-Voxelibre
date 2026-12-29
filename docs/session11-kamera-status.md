@@ -40,4 +40,4 @@
 
 ## Resterende kontroller
 
-- Den endelige kameraafstand og rytterkontakt skal stadig bekræftes manuelt på destinationsmaskinellet. Topfartsflimmer er en separat åben fejl og er ikke ændret af denne rettelse.
+- Den endelige kameraafstand og rytterkontakt skal stadig bekræftes manuelt på destinationsmaskinellet efter `docs/session11-fokuseret-afproevning.md`. Topfartsflimmer er en separat åben fejl og er ikke ændret af denne rettelse.
