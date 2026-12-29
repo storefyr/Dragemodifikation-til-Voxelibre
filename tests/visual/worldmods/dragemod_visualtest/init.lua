@@ -1,4 +1,5 @@
 local built = false
+local area_ready = false
 local sequence_started = false
 local visual_entity = nil
 local controller_entity = nil
@@ -107,6 +108,8 @@ local function set_pose(player_name, phase, strength, marker)
 	if not visual_entity then
 		return false, "Scenen er ikke klar"
 	end
+	assert(controller_object and controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
+	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
 	reset_controller()
 	reset_player(visual_player)
 	visual_entity._visual_freeze_phase = phase
@@ -165,14 +168,21 @@ end
 
 local function prepare_player(player, attempts)
 	attempts = attempts or 0
-	if not visual_entity and attempts < 20 then
+	visual_player = player
+	reset_player(player)
+	if not area_ready and attempts < 40 then
 		minetest.after(0.5, function()
 			prepare_player(player, attempts + 1)
 		end)
 		return
 	end
+	assert(area_ready, "Det visuelle område blev ikke indlæst")
+	if not built then
+		build_scene()
+	end
 	assert(visual_entity, "Den visuelle scene blev ikke klar")
-	visual_player = player
+	assert(controller_object and controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
+	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
 	reset_controller()
 	reset_player(player)
 	minetest.set_timeofday(0.5)
@@ -194,7 +204,10 @@ minetest.register_on_mods_loaded(function()
 				if calls_remaining and calls_remaining > 0 then
 					return
 				end
-				build_scene()
+				area_ready = true
+				if visual_player then
+					prepare_player(visual_player)
+				end
 			end
 		)
 	end)
