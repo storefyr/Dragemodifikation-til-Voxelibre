@@ -422,8 +422,12 @@ def measure_body(model, pose):
     maximum_y = max(position[1] for position in positions)
     return {
         "joint": joint,
+        "min_x": min(position[0] for position in positions),
+        "max_x": max(position[0] for position in positions),
         "min_y": min(position[1] for position in positions),
         "max_y": maximum_y,
+        "min_z": min(position[2] for position in positions),
+        "max_z": max(position[2] for position in positions),
         "rider_reference_offset": maximum_y - joint[1],
     }
 
@@ -463,6 +467,10 @@ WING_CANDIDATES = {
     "D": {
         "wingbone1left": (-84.35256, 8.36327, -74.77486),
         "wingbone2left": (-174.63569, -159.76028, -4.23706),
+    },
+    "E": {
+        "wingbone1left": (-69.22317, 9.41200, -24.01258),
+        "wingbone2left": (180.15165, 144.18388, -20.95465),
     },
 }
 
@@ -519,6 +527,8 @@ def validate(model):
             "count": len(positions),
             "min_y": min(position[1] for position in positions),
             "max_y": max(position[1] for position in positions),
+            "min_z": min(position[2] for position in positions),
+            "max_z": max(position[2] for position in positions),
             "max_abs_x": max(abs(position[0]) for position in positions),
             "joints": {
                 bone: model.joint_position(candidate_pose, bone) for bone in bone_names
@@ -556,6 +566,7 @@ def assert_validation(result):
         "B": (3.799165, 5.146875),
         "C": (4.539495, 7.863205),
         "D": (3.799701, 3.913384),
+        "E": (10.024004, 7.991918),
     }
     for name, (minimum_y, maximum_x) in expected_wings.items():
         measurements = result["wing_candidates"][name]
@@ -571,13 +582,19 @@ def assert_validation(result):
     near(candidate_d["joints"]["wingbone2left"][1], 15.899957, "Vinge D andet led Y")
     near(candidate_d["max_bone_y"]["wingbone1left"], 16.848107, "Vinge D første leds maksimum")
     near(candidate_d["max_bone_y"]["wingbone2left"], 16.442567, "Vinge D spids maksimum")
-    second_joint_y = candidate_d["joints"]["wingbone2left"][1]
-    if not body["min_y"] <= second_joint_y <= body["max_y"]:
-        raise AssertionError("Vinge D: det andet led ligger uden for kroppens vertikale udstrækning")
-    if candidate_d["max_bone_y"]["wingbone2left"] > body["max_y"] + 0.05:
-        raise AssertionError("Vinge D: vingespidsen ligger over ryggen")
-    if candidate_d["max_y"] > body["max_y"] + 0.5:
-        raise AssertionError("Vinge D: vingen ligger for højt over ryggen")
+    candidate_e = result["wing_candidates"]["E"]
+    near(candidate_e["joints"]["wingbone2left"][1], 15.335947, "Vinge E andet led Y")
+    near(candidate_e["max_y"], 17.041233, "Vinge E højeste punkt")
+    near(candidate_e["min_z"], -9.011668, "Vinge E minimum Z")
+    near(candidate_e["max_z"], 5.033953, "Vinge E maksimum Z")
+    if candidate_e["min_y"] < body["min_y"] - 0.5:
+        raise AssertionError("Vinge E: vingen når for langt ned mod benene")
+    if candidate_e["max_y"] > body["max_y"] + 0.75:
+        raise AssertionError("Vinge E: vingen ligger for højt over ryggen")
+    if candidate_e["max_abs_x"] > 8.0:
+        raise AssertionError("Vinge E: vingen er for bred")
+    if candidate_e["min_z"] < body["min_z"] - 3.0 or candidate_e["max_z"] > body["max_z"] + 1.0:
+        raise AssertionError("Vinge E: vingen ligger uden for kroppens længde")
 
 
 def main():

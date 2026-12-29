@@ -2,6 +2,7 @@ return {
 	stride_blocks = 0.300000,
 	stance_fraction = 0.600000,
 	ground_offset = -8.125360,
+	wing_candidate = "E",
 	rider_offset = 2.800000,
 	rider_reference_offset = 3.433373,
 	static = {
@@ -9,10 +10,10 @@ return {
 		["neck1"] = { x = -35.000000, y = 0.000000, z = 0.000000 },
 		["head"] = { x = 35.000000, y = 0.000000, z = 0.000000 },
 		["tail1"] = { x = 0.000000, y = 0.000000, z = 0.000000 },
-		["wingbone1left"] = { x = -84.352560, y = 8.363270, z = -74.774860 },
-		["wingbone1right"] = { x = -84.352560, y = -8.363270, z = 74.774860 },
-		["wingbone2left"] = { x = -174.635690, y = -159.760280, z = -4.237060 },
-		["wingbone2right"] = { x = -174.635690, y = 159.760280, z = 4.237060 },
+		["wingbone1left"] = { x = -69.223170, y = 9.412000, z = -24.012580 },
+		["wingbone1right"] = { x = -69.223170, y = -9.412000, z = 24.012580 },
+		["wingbone2left"] = { x = 180.151650, y = 144.183880, z = -20.954650 },
+		["wingbone2right"] = { x = 180.151650, y = -144.183880, z = 20.954650 },
 	},
 	neutral = {
 		["arm.upper.left"] = { x = 61.574230, y = -0.054610, z = -0.102350 },

@@ -8,7 +8,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Gang har en 30° løftet krop, foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
-- Vingekandidat D holder de foldede vinger langs kroppen uden det tidligere luftmellemrum over ryggen.
+- Vingekandidat E holder de foldede vinger ved skulder og krop uden at lade dem hænge ned mellem bagbenene.
 - Modellens offset skifter mellem gang og flyvning, så benene holdes over jorden uden at ændre flyvestillingen.
 - Vingebasken følger hastigheden op til 20 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.
 - Svømning bruger modellens oprindelige frames 0–20 og har egen hastighed og vertikal styring.
@@ -117,7 +117,7 @@ sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
 
-Modelkontrollen verificerer vingekandidat D mod kroppens vertikale udstrækning, den teoretiske rytterreference på 3,433373 og det empiriske kontaktmål på 2,8. Generatoren afviser samtidig en utilsigtet tilbagevenden til vingekandidat C og kontrollerer, at `gait.lua` kan genskabes deterministisk.
+Modelkontrollen verificerer hele vingekandidat E's højde, bredde og længde mod kroppen, den teoretiske rytterreference på 3,433373 og det empiriske kontaktmål på 2,8. Generatoren afviser samtidig en utilsigtet tilbagevenden til en anden vingekandidat og kontrollerer, at `gait.lua` kan genskabes deterministisk. Vingekandidat kan vælges til diagnostik med `DRAGEMOD_WING_CANDIDATE`.
 
 Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
 

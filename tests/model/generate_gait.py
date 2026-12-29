@@ -115,9 +115,9 @@ def matrix_with_basis(vectors):
     return tuple(matrix)
 
 
-def static_overrides():
+def static_overrides(wing_candidate="E"):
     overrides = dict(NEUTRAL)
-    overrides.update(mirrored_overrides(WING_CANDIDATES["D"]))
+    overrides.update(mirrored_overrides(WING_CANDIDATES[wing_candidate]))
     return overrides
 
 
@@ -232,8 +232,8 @@ def build_leg(model, name, neutral_pose):
     )
 
 
-def build_legs(model):
-    pose = model.pose(static_overrides())
+def build_legs(model, wing_candidate="E"):
+    pose = model.pose(static_overrides(wing_candidate))
     return {name: build_leg(model, name, pose) for name in CHAINS}
 
 
@@ -434,12 +434,15 @@ def cycle_score(records):
     return max(differences), sum(differences) / len(differences)
 
 
-def generate(model, stride, lift, ground_extra, rider_offset, samples=65, key_count=32, passes=3):
+def generate(
+    model, stride, lift, ground_extra, rider_offset, wing_candidate="E",
+    samples=65, key_count=32, passes=3,
+):
     if (samples - 1) % key_count != 0:
         raise ValueError("Antallet af intervaller skal være deleligt med nøgleantallet")
-    static = static_overrides()
+    static = static_overrides(wing_candidate)
     body = measure_body(model, model.pose(static))
-    legs = build_legs(model)
+    legs = build_legs(model, wing_candidate)
     ground_y = max(leg.neutral_sole_y for leg in legs.values()) + ground_extra
     solved = {}
     for name, leg in legs.items():
@@ -519,9 +522,9 @@ def generate(model, stride, lift, ground_extra, rider_offset, samples=65, key_co
     sole_clearance_blocks = (ground_y - minimum_mesh_y) * 0.3
     if sole_clearance_blocks > 0.075:
         failures.append(f"Sålafstand {sole_clearance_blocks:.6f} blokke overstiger 0,075")
-    expected_wing = mirrored_overrides(WING_CANDIDATES["D"])
+    expected_wing = mirrored_overrides(WING_CANDIDATES[wing_candidate])
     if any(static[bone] != angles for bone, angles in expected_wing.items()):
-        failures.append("Gangdata bruger ikke vingekandidat D")
+        failures.append(f"Gangdata bruger ikke vingekandidat {wing_candidate}")
     if rider_offset <= 0 or rider_offset > body["rider_reference_offset"]:
         failures.append("Rytteroffset skal være positivt og må ikke overstige den teoretiske reference")
     report = {
@@ -531,6 +534,7 @@ def generate(model, stride, lift, ground_extra, rider_offset, samples=65, key_co
         "lift": lift,
         "ground_y": ground_y,
         "ground_offset": ground_offset,
+        "wing_candidate": wing_candidate,
         "rider_offset": rider_offset,
         "rider_reference_offset": body["rider_reference_offset"],
         "sole_clearance_blocks": sole_clearance_blocks,
@@ -550,6 +554,7 @@ def render_lua(static, keys, report):
         f"\tstride_blocks = {report['stride'] * 0.3:.6f},",
         f"\tstance_fraction = {STANCE_FRACTION:.6f},",
         f"\tground_offset = {report['ground_offset']:.6f},",
+        f"\twing_candidate = \"{report['wing_candidate']}\",",
         f"\trider_offset = {report['rider_offset']:.6f},",
         f"\trider_reference_offset = {report['rider_reference_offset']:.6f},",
         "\tstatic = {",
@@ -586,7 +591,7 @@ def render_lua(static, keys, report):
 
 
 def print_report(report):
-    print(f"Gangdata: {report['samples']} stillinger, {report['key_count']} nøgler")
+    print(f"Gangdata: {report['samples']} stillinger, {report['key_count']} nøgler; vinge {report['wing_candidate']}")
     print(f"Skridtlængde: {report['stride']:.6f} rå enheder; svingløft: {report['lift']:.6f}")
     print(f"Planlagt sålhøjde: {report['ground_y']:.6f}; meshminimum: {report['minimum_mesh_y']:.6f} ({report['minimum_bone']})")
     print(f"Attach-offset: {report['ground_offset']:.6f}; sålafstand: {report['sole_clearance_blocks']:.6f} blokke")
@@ -601,9 +606,9 @@ def print_report(report):
         print("Numerisk gangvalidering bestået")
 
 
-def probe(model, stride, lift, ground_extra):
-    static = static_overrides()
-    legs = build_legs(model)
+def probe(model, stride, lift, ground_extra, wing_candidate):
+    static = static_overrides(wing_candidate)
+    legs = build_legs(model, wing_candidate)
     ground_y = max(leg.neutral_sole_y for leg in legs.values()) + ground_extra
     print(f"Fælles rå sålhøjde: {ground_y:.6f}; skridt: {stride:.3f}; løft: {lift:.3f}")
     for name, leg in legs.items():
@@ -623,6 +628,7 @@ def main():
     parser.add_argument("--lift", type=float, default=0.5)
     parser.add_argument("--ground-extra", type=float, default=0.1)
     parser.add_argument("--rider-offset", type=float, default=2.8)
+    parser.add_argument("--wing-candidate", choices=sorted(WING_CANDIDATES), default="E")
     parser.add_argument("--samples", type=int, default=65)
     parser.add_argument("--keys", type=int, default=32)
     parser.add_argument("--passes", type=int, default=3)
@@ -631,7 +637,7 @@ def main():
     args = parser.parse_args()
     model = B3DModel(args.model)
     if args.probe:
-        probe(model, args.stride, args.lift, args.ground_extra)
+        probe(model, args.stride, args.lift, args.ground_extra, args.wing_candidate)
         return
     if not args.output and not args.check:
         parser.error("Angiv --output eller --check")
@@ -641,6 +647,7 @@ def main():
         args.lift,
         args.ground_extra,
         args.rider_offset,
+        args.wing_candidate,
         args.samples,
         args.keys,
         args.passes,
