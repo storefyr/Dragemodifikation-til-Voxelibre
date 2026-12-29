@@ -4,7 +4,7 @@
 
 - Scriptcommit: `26acb61ffa8ea2abdbc29bf56af9b4b0250d85f3`.
 - Fastlåst spillogik: `a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c`.
-- Observationen indeholder ikke scriptets versionslinje eller den valgte verdensmappe. Den faktisk indlæste version skal derfor verificeres, før årsager konkluderes.
+- Den efterfølgende destinationslog bekræfter `Dragemod-version: a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c` og verdenen `/var/home/cric/.var/app/org.luanti.luanti/.minetest/worlds/dragemod`. Den tilsigtede version og mappe er derfor bekræftet. Installerede filer skal stadig kontrolleres, hvis yderligere observationer modsiger den indlæste kode.
 
 ## Nye observationer
 
@@ -16,7 +16,7 @@
 ### Aerial
 
 - Den inderste lille del af vingerne stikker fortsat op gennem ryggen, når vingerne er i bund i vingebasket.
-- Den sorte halvtransparente pixel nær venstre vinges forkant ved skulderen er fortsat synlig. Det efterfølgende billede er analyseret og arkiveret som `docs/session11-sort-vingepixel.jpg`. Den 800×650 store beskæring viser en grå diamantformet plet med lys himmel mellem pletten og den mørke vingekant samt spillets sigtekors over pletten. Billedet dokumenterer det synlige fænomen, men ikke dets tekniske årsag.
+- Den sorte halvtransparente pixel nær venstre vinges forkant ved skulderen er fortsat synlig. Det efterfølgende billede er analyseret og arkiveret som `docs/session11-sort-vingepixel.jpg`. Den 800×650 store beskæring viser en grå diamantformet plet med lys himmel mellem pletten og den mørke vingekant samt spillets sigtekors over pletten. Billedet dokumenterer det synlige fænomen, men ikke dets tekniske årsag. En efterfølgende observation oplyser, at pixelen følger vingens bevægelser. Det retter undersøgelsen mod vingeafhængig geometri eller animation, men beviser ikke i sig selv en dubleret model eller z-fighting.
 
 ### Terrestriel
 
