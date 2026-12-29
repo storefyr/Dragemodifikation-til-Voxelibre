@@ -17,5 +17,5 @@ printf '%s  %s\n' "$MODEL_SHA256" "$MODEL" | sha256sum -c -
 python3 "$ROOT/tests/model/b3d_model.py" "$MODEL"
 WING_CANDIDATE=${DRAGEMOD_WING_CANDIDATE:-E}
 python3 "$ROOT/tests/model/generate_gait.py" "$MODEL" \
-	--stride 1.0 --lift 0.5 --ground-extra 0.1 --rider-offset 2.8 --passes 3 \
-	--wing-candidate "$WING_CANDIDATE" --check "$ROOT/gait.lua"
+	--stride 2.0 --lift 0.5 --ground-extra 0.1 --rider-offset 2.8 --passes 2 \
+	--wing-candidate "$WING_CANDIDATE" --samples 257 --keys 128 --check "$ROOT/gait.lua"

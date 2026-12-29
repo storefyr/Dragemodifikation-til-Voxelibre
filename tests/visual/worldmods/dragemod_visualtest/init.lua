@@ -210,14 +210,14 @@ local function set_pose(player_name, phase, strength, marker, view)
 end
 
 minetest.register_chatcommand("phase", {
-	params = "<0-31>",
+	params = "<0-127>",
 	description = "Frys dragegangen i en bestemt nøglefase",
 	func = function(player_name, param)
 		local index = tonumber(param)
-		if not index or index < 0 or index > 31 or index % 1 ~= 0 then
-			return false, "Brug et heltal fra 0 til 31"
+		if not index or index < 0 or index > 127 or index % 1 ~= 0 then
+			return false, "Brug et heltal fra 0 til 127"
 		end
-		return set_pose(player_name, index / 32, 1, "DRAGEMOD_VISUAL_PHASE_" .. index)
+		return set_pose(player_name, index / 128, 1, "DRAGEMOD_VISUAL_PHASE_" .. index)
 	end,
 })
 
@@ -243,8 +243,8 @@ end
 
 local function schedule_view(player_name, view, start_delay)
 	schedule_pose(player_name, view, 0, 0, "NEUTRAL", start_delay)
-	for index, phase in ipairs({0, 4, 8, 12, 16, 20, 24, 28}) do
-		schedule_pose(player_name, view, phase / 32, 1, "PHASE_" .. phase, start_delay + index * 5)
+	for index, phase in ipairs({0, 16, 32, 48, 64, 80, 96, 112}) do
+		schedule_pose(player_name, view, phase / 128, 1, "PHASE_" .. phase, start_delay + index * 5)
 	end
 end
 

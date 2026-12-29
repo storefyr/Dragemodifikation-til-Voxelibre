@@ -1172,9 +1172,9 @@ test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	assert_equal(visual.animation_range.y, 0)
 	assert_equal(visual.animation_speed, 0)
 	assert_equal(visual.attach_offset.y, gait.ground_offset)
-	assert_near(entity._walk_phase, 5 / 6)
+	assert_near(entity._walk_phase, 5 / 12)
 	assert_near(entity._walk_strength, 1)
-	assert_gait_pose(visual.bone_overrides, 5 / 6, 1)
+	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
 	local wing_angle = visual.bone_overrides["wingbone2left"].rotation.vec.y
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
@@ -1182,10 +1182,10 @@ end)
 
 test("gangfasen følger den effektive skridtlængde uden loft", function()
 	local cases = {
-		{speed = 0.6, expected = 0.48},
-		{speed = 1.2, expected = 0.48},
-		{speed = 2.4, expected = 0.48},
-		{speed = 6, expected = 0.2},
+		{speed = 0.6, expected = 0.24},
+		{speed = 1.2, expected = 0.24},
+		{speed = 2.4, expected = 0.24},
+		{speed = 6, expected = 0.6},
 	}
 	for _, case in ipairs(cases) do
 		local dragon = make_dragon()
@@ -1265,8 +1265,8 @@ test("landing genaktiverer neutralstilling og gang efter flyvning", function()
 	for _ = 1, 5 do
 		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	end
-	assert_near(entity._walk_phase, 5 / 6)
-	assert_gait_pose(visual.bone_overrides, 5 / 6, 1)
+	assert_near(entity._walk_phase, 5 / 12)
+	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
 end)
 
 test("den synlige model beholder farver inde i blokke og genoptager minimum belysning", function()

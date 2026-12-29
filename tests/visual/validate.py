@@ -5,7 +5,7 @@ import re
 import struct
 import zlib
 
-PHASES = (0, 4, 8, 12, 16, 20, 24, 28)
+PHASES = (0, 16, 32, 48, 64, 80, 96, 112)
 FLIGHT_FRAMES = (0, 4, 5, 6, 10, 12, 15, 16, 20)
 FLIGHT_FILE_PREFIXES = {
     "side": "flight-side-",
@@ -14,7 +14,7 @@ FLIGHT_FILE_PREFIXES = {
 }
 MOTION_START_Z = -1.5
 MOTION_SPEED = 0.12
-MOTION_PHASE_RATE = 0.24
+MOTION_PHASE_RATE = 0.12
 VIEWS = {
     "side": ("", "DRAGEMOD_VISUAL_", "(14,81.375,0)"),
     "front": ("front-", "DRAGEMOD_VISUAL_FRONT_", "(0,81.375,14)"),

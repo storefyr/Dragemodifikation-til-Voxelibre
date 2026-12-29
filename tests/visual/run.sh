@@ -273,7 +273,7 @@ capture_view() {
 	esac
 	wait_for_marker "${MARKER_PREFIX}NEUTRAL"
 	capture "${NAME_PREFIX}neutral"
-	for PHASE in 0 4 8 12 16 20 24 28; do
+	for PHASE in 0 16 32 48 64 80 96 112; do
 		wait_for_marker "${MARKER_PREFIX}PHASE_$PHASE"
 		capture "${NAME_PREFIX}phase-$(printf '%02d' "$PHASE")"
 	done

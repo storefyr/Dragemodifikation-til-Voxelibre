@@ -436,7 +436,7 @@ def cycle_score(records):
 
 def generate(
     model, stride, lift, ground_extra, rider_offset, wing_candidate="E",
-    samples=65, key_count=32, passes=3,
+    samples=257, key_count=128, passes=2,
 ):
     if (samples - 1) % key_count != 0:
         raise ValueError("Antallet af intervaller skal være deleligt med nøgleantallet")
@@ -624,14 +624,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("model")
     parser.add_argument("--probe", action="store_true")
-    parser.add_argument("--stride", type=float, default=1.0)
+    parser.add_argument("--stride", type=float, default=2.0)
     parser.add_argument("--lift", type=float, default=0.5)
     parser.add_argument("--ground-extra", type=float, default=0.1)
     parser.add_argument("--rider-offset", type=float, default=2.8)
     parser.add_argument("--wing-candidate", choices=sorted(WING_CANDIDATES), default="E")
-    parser.add_argument("--samples", type=int, default=65)
-    parser.add_argument("--keys", type=int, default=32)
-    parser.add_argument("--passes", type=int, default=3)
+    parser.add_argument("--samples", type=int, default=257)
+    parser.add_argument("--keys", type=int, default=128)
+    parser.add_argument("--passes", type=int, default=2)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--check", type=Path)
     args = parser.parse_args()
