@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+WORK=$(mktemp -d /tmp/dragemod-model-XXXXXX)
+trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+
+VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
+MODEL_SHA256=5bbe6097d1e825bb9b37af3d3703a048540254ea52bf14c7af46fd91316b3a51
+MODEL="$WORK/mobs_mc_dragon.b3d"
+URL="https://raw.githubusercontent.com/VoxeLibre/VoxeLibre/$VOXELIBRE_SHA/mods/ENTITIES/mobs_mc/models/mobs_mc_dragon.b3d"
+
+curl -fsSL "$URL" -o "$MODEL"
+printf '%s  %s\n' "$MODEL_SHA256" "$MODEL" | sha256sum -c -
+python3 "$ROOT/tests/model/b3d_model.py" "$MODEL"
