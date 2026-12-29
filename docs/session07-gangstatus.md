@@ -24,8 +24,8 @@ Følgende resultater er reproduceret:
 | Hele meshens minimum Y | 2,715869 | 2,715869 |
 | `head` global Y | 18,790077 | 18,790077 |
 | `tail1` global Y | 14,320489 | 14,320489 |
-| Laveste forsohl (`hand.right`) | 2,7602 | 2,760169 |
-| Højeste forsohl (`hand.left`) | 2,7890 | 2,788978 |
+| Laveste forsålhøjde (`hand.right`) | 2,7602 | 2,760169 |
+| Højeste forsålhøjde (`hand.left`) | 2,7890 | 2,788978 |
 
 Vingekandidaterne måles på de 128 vertices, som domineres af en af de fire vingeknogler. Det reproducerer Session05s filter; hele meshens minimum forbliver benenes lavere punkt.
 
@@ -47,6 +47,24 @@ Session05s tabel angiver 7,8531 for kandidat Cs største absolutte X. Den autori
 - Skinmatrix er animeret globalmatrix multipliceret med bind-inversmatrix efter Irrlights matrixkonvention.
 - Op til fire positive vægte beholdes pr. vertex i filens oprindelige knoglerekkefølge og normaliseres derefter.
 
+## Afklaret skala og attach-offset
+
+Den fastlåste Luanti-kilde afgør enhedsomregningen uden pixelgæt:
+
+- `src/constants.h` definerer `BS = 10.0f`: 10 interne Irrlight-enheder svarer til én spilblok.
+- `ObjectRef::l_set_attach` og `UnitSAO::generateUpdateAttachmentCommand` sender attach-offset uændret. Offsettet er derfor i interne enheder, ikke i blokke.
+- `GenericCAO::updateAttachments` placerer barnets matrixnode under forælderens scenenode med det uændrede offset. Den synlige dragemodels egen `visual_size` ligger på den underliggende meshnode og skalerer derfor ikke attach-offsettet.
+- Repoets styrentitet har `visual_size = 1`, mens den synlige model har `visual_size = 3`.
+
+For en vertex uden knogleattach er sammenhængen dermed:
+
+```text
+verden_Y_i_blokke = forælder_Y + attach_offset / 10 + 3 × rå_Y / 10
+attach_offset_ved_jordkontakt = -3 × råt_meshminimum
+```
+
+Session05s offset -2,72 svarer til neutralstillingens rå minimum ved skala 1. Ved repoets faktiske skala 3 er det korrekte neutraloffset **-8,147606 interne enheder**, svarende til -0,814761 blokke. Session06s sammenligning af rå enheder ganget med `visual_size` direkte med blokke manglede faktoren `BS = 10` og forklarer de mikroskopiske måledrager. Den tidligere foreslåede gangoffset -4,1 skal på samme måde omregnes og må ikke overføres uændret.
+
 ## Næste afgrænsede arbejde
 
-Den effektive sammenhæng mellem rå modelkoordinater, `visual_size`, attach-offset og verdensenheder er stadig ikke empirisk afsluttet. Gangdata må ikke implementeres med Session05s rå offset -2,72 eller -4,1, før denne måling er færdig. Dernæst genereres 32 gangnøgler med kandidat C, diagonale benpar, flade såler og numerisk kontrol af hele meshen.
+Generér 32 gangnøgler med kandidat C, diagonale benpar og flade såler. Beregn et fælles attach-offset ud fra de målte rå højder og `visual_size = 3`, og kontrollér derefter både fodkontakt og hele meshens frihøjde numerisk og visuelt.

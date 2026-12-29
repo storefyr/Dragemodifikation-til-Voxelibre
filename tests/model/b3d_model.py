@@ -473,6 +473,7 @@ def validate(model):
         "joints": len(model.joints),
         "vertices": len(model.vertices),
         "mesh_min_y": minimum,
+        "ground_attach_offset": -3.0 * minimum,
         "head": head,
         "tail1": tail,
         "weight_sums": [
@@ -516,13 +517,14 @@ def assert_validation(result):
     if result["joints"] != 40 or result["vertices"] != 1856:
         raise AssertionError("Modellens knogle- eller vertexantal er ændret")
     near(result["mesh_min_y"], 2.715869, "Meshminimum")
+    near(result["ground_attach_offset"], -8.147606, "Jordoffset ved visual_size 3")
     near(result["head"][1], 18.790077, "Head Y")
     near(result["tail1"][1], 14.320489, "Tail1 Y")
     for weight_sum in result["weight_sums"]:
         near(weight_sum, 1.0, "Vægtsum")
     front_soles = [result[bone]["min_y"] for bone in ("hand.left", "hand.right")]
-    near(min(front_soles), 2.760169, "Laveste forsohl")
-    near(max(front_soles), 2.788978, "Højeste forsohl")
+    near(min(front_soles), 2.760169, "Laveste forsålhøjde")
+    near(max(front_soles), 2.788978, "Højeste forsålhøjde")
     expected_wings = {
         "A": (4.855360, 3.056656),
         "B": (3.799165, 5.146875),
@@ -550,6 +552,7 @@ def main():
         return
     print(f"Knogler: {result['joints']}; vertices: {result['vertices']}")
     print(f"Mesh minimum Y: {result['mesh_min_y']:.6f} (forventet 2,715869)")
+    print(f"Jordoffset ved visual_size 3: {result['ground_attach_offset']:.6f}")
     print(f"Head: {result['head']} (forventet Y 18,790077)")
     print(f"Tail1: {result['tail1']} (forventet Y 14,320489)")
     print(f"Vægtsum interval: {min(result['weight_sums']):.6f}–{max(result['weight_sums']):.6f}")
