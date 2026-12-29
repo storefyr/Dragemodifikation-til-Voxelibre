@@ -94,7 +94,6 @@ local function build_scene()
 		if self._visual_freeze_phase ~= nil then
 			self._walk_phase = self._visual_freeze_phase
 			self._walk_strength = self._visual_freeze_strength
-			self._pose_timer = 0.08
 			return original_on_step(self, 0)
 		end
 		return original_on_step(self, dtime)

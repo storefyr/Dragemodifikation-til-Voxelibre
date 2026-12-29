@@ -183,12 +183,17 @@ local function update_ground_pose(self, mob, dtime)
 		-dtime * 6,
 		math.min(dtime * 6, strength_difference)
 	)
-	if speed > 0.05 then
-		local frequency = math.min(2.5, speed / gait.distance_blocks)
+	local frequency = 0
+	if speed > 0.05 and self._walk_strength > 0 then
+		frequency = speed * gait.stance_fraction / (gait.stride_blocks * self._walk_strength)
 		self._walk_phase = (self._walk_phase + dtime * frequency) % 1
 	end
 	self._pose_timer = (self._pose_timer or 0) + dtime
-	if self._pose_timer < 0.08 then
+	local update_interval = 0.08
+	if frequency > 0 then
+		update_interval = math.max(0.04, math.min(0.08, 0.25 / frequency))
+	end
+	if self._pose_timer < update_interval then
 		return
 	end
 	self._pose_timer = 0

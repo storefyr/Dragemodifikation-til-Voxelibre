@@ -32,6 +32,7 @@ PHASE_OFFSETS = {
     "hand.right": 0.5,
     "foot.left": 0.5,
 }
+STANCE_FRACTION = 0.6
 STATIC_BONES = (
     "body",
     "neck1",
@@ -237,9 +238,9 @@ def build_legs(model):
 
 def phase_motion(phase, stride, lift):
     phase = phase % 1.0
-    if phase < 0.6:
-        return stride * (0.5 - phase / 0.6), 0.0, True
-    swing = (phase - 0.6) / 0.4
+    if phase < STANCE_FRACTION:
+        return stride * (0.5 - phase / STANCE_FRACTION), 0.0, True
+    swing = (phase - STANCE_FRACTION) / (1.0 - STANCE_FRACTION)
     return (
         -stride * 0.5 + stride * swing,
         lift * math.sin(math.pi * swing),
@@ -537,7 +538,8 @@ def generate(model, stride, lift, ground_extra, samples=65, key_count=32, passes
 def render_lua(static, keys, report):
     lines = [
         "return {",
-        f"\tdistance_blocks = {report['stride'] * 0.3:.6f},",
+        f"\tstride_blocks = {report['stride'] * 0.3:.6f},",
+        f"\tstance_fraction = {STANCE_FRACTION:.6f},",
         f"\tground_offset = {report['ground_offset']:.6f},",
         "\tstatic = {",
     ]

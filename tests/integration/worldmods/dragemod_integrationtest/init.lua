@@ -92,9 +92,13 @@ local function execute_server_checks()
 		assert(visual_properties.shaded == true, "Modellens almindelige skygge blev ikke genoprettet")
 
 		object:set_pos(spawn_pos)
-		object:set_velocity(vector.new(0, 0, 2.4))
+		object:set_velocity(vector.zero())
 		entity._flying = false
 		entity._landing = false
+		visual_entity.on_step(visual_entity, 0)
+		visual_entity._walk_phase = 0
+		visual_entity._walk_strength = 1
+		object:set_velocity(vector.new(0, 0, 2.5))
 		for _ = 1, 5 do
 			visual_entity.on_step(visual_entity, 0.1)
 		end
@@ -104,9 +108,9 @@ local function execute_server_checks()
 		local ground_overrides = visual:get_bone_overrides()
 		local _, _, ground_position = visual:get_attach()
 		assert(math.abs(ground_position.y - gait.ground_offset) < 0.0001, "Gangoffset blev ikke genaktiveret")
-		assert(math.abs(visual_entity._walk_phase - 0.25) < 0.0001, "Gangfasen er forkert")
+		assert(math.abs(visual_entity._walk_phase - 0.5) < 0.0001, "Gangfasen er forkert")
 		assert(math.abs(visual_entity._walk_strength - 1) < 0.0001, "Gangstyrken er forkert")
-		for bone, angles in pairs(gait.keys[9]) do
+		for bone, angles in pairs(gait.keys[17]) do
 			local override = ground_overrides[bone]
 			assert(override, "Gangnøglens knogleoverstyring mangler: " .. bone)
 			for _, axis in ipairs({"x", "y", "z"}) do
@@ -124,6 +128,9 @@ local function execute_server_checks()
 		visual_entity.on_step(visual_entity, 0.1)
 		ground_overrides = visual:get_bone_overrides()
 		assert(math.abs(ground_overrides["wingbone1left"].rotation.vec.y - wing_angle) < 0.0001, "Vingerne bevæger sig under gang")
+		object:set_velocity(vector.new(0, 0, 6))
+		visual_entity.on_step(visual_entity, 0.1)
+		assert(math.abs(visual_entity._walk_phase - 0.2) < 0.0001, "Gangfasen loftes ved ridningshastighed")
 
 		entity._flying = true
 		entity._current_animation = "fly"

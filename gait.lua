@@ -1,5 +1,6 @@
 return {
-	distance_blocks = 0.300000,
+	stride_blocks = 0.300000,
+	stance_fraction = 0.600000,
 	ground_offset = -8.125360,
 	static = {
 		["body"] = { x = 0.000000, y = 0.000000, z = 0.000000 },
