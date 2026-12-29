@@ -281,3 +281,4 @@ fi
 
 export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT
 timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
+python3 "$ROOT/tests/visual/validate.py" "$OUTPUT" "$WORK/server-output.log"

@@ -12,10 +12,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Installér afprøvningsværktøjer
         run: sudo apt-get update && sudo apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth
-      - name: Kontrollér script- og Lua-syntaks
+      - name: Kontrollér syntaks
         run: |
           sh -n scripts/install.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/integration/run.sh tests/model/run.sh tests/visual/run.sh
           luac5.1 -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua tests/visual/worldmods/dragemod_visualtest/init.lua
+          python3 -c 'import pathlib; compile(pathlib.Path("tests/visual/validate.py").read_text(encoding="utf-8"), "tests/visual/validate.py", "exec")'
       - name: Kør enhedsafprøvninger
         run: lua5.1 tests/run.lua
       - name: Validér numerisk model og gangdata
