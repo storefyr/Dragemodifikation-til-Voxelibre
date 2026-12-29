@@ -26,10 +26,18 @@
 - 43 enhedsafprøvninger bestået, inklusive montering, genmontering, poses skift, afstigning og fravær af gentagne spilleropdateringer.
 - VoxeLibre-integration med automatisk klient bestået med faktiske returværdier for alle tre øjenoffsets.
 - Den monterede visuelle test bestod for både `third` og `third_front` med faktiske værdier `(0,0,-5)` for begge tredjepersonsretninger.
+- Den faste visuelle serie bestod 27 komplette PNG-filer og alle positionsmarkører.
+- Den kontinuerlige serie bestod ni komplette PNG-filer og ni markører med tid 0,986–25,021 sekunder, Z = −1,382–1,502 og fast kamera.
+- Flyveserien bestod 27 komplette PNG-filer og 27 markører med præcise frameområder og faste positioner.
 - Lua- og skalsyntaks, Python-kompilering og `git diff --check` bestod.
 - AppImage-baserede klienttest skal køres sekventielt. En parallelkørsel fejlede i Luantis eget `builtin`-script før modindlæsning; den efterfølgende isolerede integration bestod. Den præcise årsag til parallelkørslens fejl er ikke isoleret.
 
+## CI for checkpoint 801f82c
+
+- [Pushkørsel 52587790204](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52587790204): `success`.
+- [Pull request-kørsel 52587804467](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52587804467): `success`.
+- Begge kørsler brugte commit `801f82cab6d19d968e10714b6f2ef2a986732e53`.
+
 ## Resterende kontroller
 
-- De faste, kontinuerlige og flyvende visuelle regressionsserier skal køres efter udvidelsen af det visuelle værktøj.
 - Den endelige kameraafstand og rytterkontakt skal stadig bekræftes manuelt på destinationsmaskinellet. Topfartsflimmer er en separat åben fejl og er ikke ændret af denne rettelse.
