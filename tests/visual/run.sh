@@ -51,6 +51,14 @@ done
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
+LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
+case "$LIGHT_MODE" in
+	full|unshaded|glow|production) ;;
+	*)
+		printf 'DRAGEMOD_VISUAL_LIGHT_MODE skal være full, unshaded, glow eller production\n' >&2
+		exit 2
+		;;
+esac
 if [ -d "$OUTPUT" ] && [ -n "$(find "$OUTPUT" -mindepth 1 -print -quit)" ]; then
 	printf 'Outputmappen er ikke tom: %s\n' "$OUTPUT" >&2
 	exit 1
@@ -125,6 +133,7 @@ __MINETEST_CONF__
 if [ "$MOTION" = "1" ]; then
 	printf 'dragemod_visual_motion = true\n' >> "$CONFIG"
 fi
+printf 'dragemod_visual_light_mode = %s\n' "$LIGHT_MODE" >> "$CONFIG"
 
 PASSWORD_FILE="$WORK/client-password"
 python3 - <<PY > "$PASSWORD_FILE"

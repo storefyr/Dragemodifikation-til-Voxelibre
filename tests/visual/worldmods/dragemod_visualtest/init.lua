@@ -14,6 +14,7 @@ local VIEW_POSITIONS = {
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
+local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
 local MOTION_TIME_SCALE = 0.05
 local MOTION_PROXY_SPEED = 2.4
 local MOTION_SPEED = MOTION_PROXY_SPEED * MOTION_TIME_SCALE
@@ -119,7 +120,13 @@ local function build_scene()
 		else
 			result = original_on_step(self, dtime)
 		end
-		self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = false})
+		if LIGHT_MODE == "full" then
+			self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = false})
+		elseif LIGHT_MODE == "unshaded" then
+			self.object:set_properties({glow = 0, shaded = false})
+		elseif LIGHT_MODE == "glow" then
+			self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = true})
+		end
 		return result
 	end
 	entity.do_custom = function(self, dtime)
