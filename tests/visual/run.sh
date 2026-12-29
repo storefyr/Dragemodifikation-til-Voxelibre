@@ -1,0 +1,251 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+WORK=$(mktemp -d /tmp/dragemod-visual-XXXXXX)
+SERVER_PID=
+
+cleanup() {
+	STATUS=$?
+	trap - EXIT
+	set +e
+	if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+		kill -TERM "$SERVER_PID" 2>/dev/null
+		wait "$SERVER_PID" 2>/dev/null
+	fi
+	if [ "${DRAGEMOD_KEEP_TEMP:-0}" = "1" ]; then
+		printf 'Midlertidige visuelle testfiler: %s\n' "$WORK"
+	else
+		rm -rf "$WORK"
+	fi
+	exit "$STATUS"
+}
+trap cleanup EXIT HUP INT TERM
+
+LUANTI_RELEASE='5.18.1-3%402026-12-22_1797965708'
+VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
+VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
+
+case "$(uname -m)" in
+	x86_64)
+		LUANTI_ASSET=Luanti-5.18.1-3-anylinux-x86_64.AppImage
+		LUANTI_SHA256=fe03cd804578c6b4de348b88e6241df5e130909929c527f40fc1e652a8d85553
+		;;
+	aarch64|arm64)
+		LUANTI_ASSET=Luanti-5.18.1-3-anylinux-aarch64.AppImage
+		LUANTI_SHA256=a9400f457091c05cb064b855d6959a9efe816233d95a9688a1878511591dec4c
+		;;
+	*)
+		printf 'Uunderstøttet arkitektur: %s\n' "$(uname -m)" >&2
+		exit 1
+		;;
+esac
+
+for COMMAND in curl python3 sha256sum xdotool xvfb-run; do
+	if ! command -v "$COMMAND" >/dev/null 2>&1; then
+		printf 'Det visuelle værktøj mangler %s\n' "$COMMAND" >&2
+		exit 1
+	fi
+done
+
+CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
+OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
+mkdir -p "$CACHE" "$OUTPUT" "$WORK/appimage" "$WORK/home/.minetest/games" "$WORK/home/.minetest/screenshots" "$WORK/xdg"
+chmod 700 "$WORK/xdg"
+ln -s .minetest "$WORK/home/.luanti"
+APPIMAGE="$CACHE/$LUANTI_ASSET"
+ARCHIVE="$CACHE/voxelibre-$VOXELIBRE_SHA.tar.gz"
+if [ ! -f "$APPIMAGE" ]; then
+	curl -fsSL "https://github.com/pkgforge-dev/Luanti-AppImage/releases/download/$LUANTI_RELEASE/$LUANTI_ASSET" -o "$APPIMAGE"
+fi
+printf '%s  %s\n' "$LUANTI_SHA256" "$APPIMAGE" | sha256sum -c -
+if [ ! -f "$ARCHIVE" ]; then
+	curl -fsSL "https://codeload.github.com/VoxeLibre/VoxeLibre/tar.gz/$VOXELIBRE_SHA" -o "$ARCHIVE"
+fi
+printf '%s  %s\n' "$VOXELIBRE_ARCHIVE_SHA256" "$ARCHIVE" | sha256sum -c -
+chmod +x "$APPIMAGE"
+cd "$WORK/appimage"
+"$APPIMAGE" --appimage-extract >/dev/null
+LUANTI="$WORK/appimage/squashfs-root/AppRun"
+cd "$ROOT"
+tar -xzf "$ARCHIVE" -C "$WORK/home/.minetest/games"
+mv "$WORK/home/.minetest/games/VoxeLibre-$VOXELIBRE_SHA" "$WORK/home/.minetest/games/voxelibre"
+
+WORLD="$WORK/world"
+mkdir -p "$WORLD/worldmods/dragemod"
+cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/gait.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
+cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORLD/worldmods/dragemod/"
+cp -R "$ROOT/tests/visual/worldmods/dragemod_visualtest" "$WORLD/worldmods/"
+cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORLD/worldmods/"
+
+cat > "$WORLD/world.mt" <<'__WORLD_MT__'
+gameid = voxelibre
+creative_mode = true
+backend = sqlite3
+player_backend = sqlite3
+auth_backend = sqlite3
+mod_storage_backend = sqlite3
+load_mod_dragemod = true
+load_mod_dragemod_visualtest = true
+load_mod_dragemod_testkreativ = true
+__WORLD_MT__
+
+cat > "$WORLD/map_meta.txt" <<'__MAP_META__'
+seed = 3073589164373077028
+[end_of_params]
+__MAP_META__
+
+PORT=$(python3 - <<'PY'
+import socket
+sock = socket.socket()
+sock.bind(('127.0.0.1', 0))
+print(sock.getsockname()[1])
+sock.close()
+PY
+)
+
+CONFIG="$WORK/minetest.conf"
+cat > "$CONFIG" <<__MINETEST_CONF__
+bind_address = 127.0.0.1
+port = $PORT
+server_announce = false
+enable_remote_media_server = false
+enable_player_register = true
+creative_mode = true
+default_privs = interact, shout
+active_object_send_range_blocks = 64
+dragemod:drage = 0,1
+dragemod_startdrage = false
+__MINETEST_CONF__
+
+PASSWORD_FILE="$WORK/client-password"
+python3 - <<PY > "$PASSWORD_FILE"
+import secrets
+print(secrets.token_hex(24))
+PY
+chmod 600 "$PASSWORD_FILE"
+CLIENT_CONFIG="$WORK/client.conf"
+cat > "$CLIENT_CONFIG" <<'__CLIENT_CONF__'
+enable_sound = false
+screen_w = 960
+screen_h = 720
+fullscreen = false
+pause_on_lost_focus = false
+__CLIENT_CONF__
+
+cat > "$WORK/client.sh" <<'__VISUAL_CLIENT__'
+#!/bin/sh
+set -eu
+
+HOME="$VISUAL_HOME"
+XDG_RUNTIME_DIR="$WORK/xdg"
+LIBGL_ALWAYS_SOFTWARE=1
+export HOME XDG_RUNTIME_DIR LIBGL_ALWAYS_SOFTWARE
+SERVER_OUTPUT="$WORK/server-output.log"
+CLIENT_OUTPUT="$WORK/client-output.log"
+"$LUANTI" --address 127.0.0.1 --port "$PORT" --name visual --password-file "$PASSWORD_FILE" --gameid voxelibre --go --config "$CLIENT_CONFIG" --logfile "$WORK/client.log" > "$CLIENT_OUTPUT" 2>&1 &
+CLIENT_PID=$!
+cleanup_client() {
+	STATUS=$?
+	trap - EXIT
+	set +e
+	if kill -0 "$CLIENT_PID" 2>/dev/null; then
+		kill -TERM "$CLIENT_PID" 2>/dev/null
+		wait "$CLIENT_PID" 2>/dev/null
+	fi
+	exit "$STATUS"
+}
+trap cleanup_client EXIT HUP INT TERM
+
+WINDOW=
+for _ in $(seq 1 120); do
+	if grep -q 'DRAGEMOD_VISUAL_READY' "$SERVER_OUTPUT" 2>/dev/null; then
+		WINDOW=$(xdotool search --onlyvisible --class luanti 2>/dev/null | head -1 || true)
+		if [ -n "$WINDOW" ]; then
+			break
+		fi
+	fi
+	if ! kill -0 "$CLIENT_PID" 2>/dev/null; then
+		break
+	fi
+	sleep 1
+done
+if [ -z "$WINDOW" ]; then
+	printf 'Klientvinduet blev ikke klar\n' >&2
+	cat "$CLIENT_OUTPUT" >&2
+	cat "$SERVER_OUTPUT" >&2
+	exit 1
+fi
+xdotool windowfocus --sync "$WINDOW"
+xdotool windowraise "$WINDOW"
+printf 'Klientvindue: %s\n' "$WINDOW"
+xdotool getwindowgeometry "$WINDOW"
+
+wait_for_marker() {
+	MARKER=$1
+	for _ in $(seq 1 80); do
+		if grep -q "$MARKER" "$SERVER_OUTPUT" 2>/dev/null; then
+			sleep 1
+			return
+		fi
+		sleep 0.25
+	done
+	printf 'Markøren %s nåede ikke serverloggen\n' "$MARKER" >&2
+	cat "$CLIENT_OUTPUT" >&2
+	cat "$SERVER_OUTPUT" >&2
+	exit 1
+}
+
+capture() {
+	NAME=$1
+	MARKER_FILE="$WORK/capture-$NAME"
+	touch "$MARKER_FILE"
+	xdotool key F12
+	SCREENSHOT=
+	for _ in $(seq 1 40); do
+		SCREENSHOT=$(find "$VISUAL_HOME/.minetest/screenshots" -type f -name '*.png' -newer "$MARKER_FILE" 2>/dev/null | head -1 || true)
+		if [ -n "$SCREENSHOT" ]; then
+			break
+		fi
+		sleep 0.25
+	done
+	if [ -z "$SCREENSHOT" ]; then
+		printf 'Screenshot %s blev ikke oprettet\n' "$NAME" >&2
+		cat "$CLIENT_OUTPUT" >&2
+		exit 1
+	fi
+	cp "$SCREENSHOT" "$OUTPUT/$NAME.png"
+	printf 'Screenshot: %s\n' "$OUTPUT/$NAME.png"
+}
+
+wait_for_marker 'DRAGEMOD_VISUAL_NEUTRAL'
+capture 'neutral'
+for PHASE in 0 4 8 12 16 20 24 28; do
+	wait_for_marker "DRAGEMOD_VISUAL_PHASE_$PHASE"
+	capture "phase-$(printf '%02d' "$PHASE")"
+done
+printf 'Visuelle screenshots gemt i %s\n' "$OUTPUT"
+__VISUAL_CLIENT__
+chmod +x "$WORK/client.sh"
+
+HOME="$WORK/home" "$LUANTI" --server --world "$WORLD" --config "$CONFIG" --gameid voxelibre --logfile "$WORK/server.log" > "$WORK/server-output.log" 2>&1 &
+SERVER_PID=$!
+READY=0
+for _ in $(seq 1 90); do
+	if grep -q 'DRAGEMOD_VISUAL_SERVER_READY' "$WORK/server-output.log" 2>/dev/null; then
+		READY=1
+		break
+	fi
+	if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+		break
+	fi
+	sleep 1
+done
+if [ "$READY" -ne 1 ]; then
+	printf 'Den visuelle server blev ikke klar\n' >&2
+	cat "$WORK/server-output.log" >&2
+	exit 1
+fi
+
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT
+timeout 240 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
