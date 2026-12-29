@@ -10,6 +10,7 @@ local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
 local RIDE_ANCHOR_OFFSET = {x = 0, y = gait.rider_offset, z = 0}
 local RIDE_ANCHOR_ROTATION = {x = -90, y = 0, z = 0}
 local RIDE_THIRD_PERSON_EYE_OFFSET = {x = 0, y = 0, z = -5}
+local RIDE_FOV_MULTIPLIER = 1.5
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
@@ -397,6 +398,34 @@ local function set_ride_eye_offset(player, first_person)
 	)
 end
 
+local function override_ride_fov(player, entity)
+	if entity._ride_fov_active then
+		return
+	end
+	local value, is_multiplier, transition_time = player:get_fov()
+	entity._previous_fov = {
+		value = value,
+		is_multiplier = is_multiplier,
+		transition_time = transition_time,
+	}
+	player:set_fov(RIDE_FOV_MULTIPLIER, true, 0)
+	entity._ride_fov_active = true
+end
+
+local function restore_ride_fov(player, entity)
+	if not entity._ride_fov_active then
+		return
+	end
+	local previous = entity._previous_fov
+	if previous.value == 0 then
+		player:set_fov(0)
+	else
+		player:set_fov(previous.value, previous.is_multiplier, previous.transition_time)
+	end
+	entity._previous_fov = nil
+	entity._ride_fov_active = nil
+end
+
 local function configure_ride_anchor(self, object)
 	local entity = object:get_luaentity()
 	if entity._configured_ride_pose == self._ride_pose then
@@ -515,6 +544,9 @@ minetest.register_entity(RIDE_ANCHOR_NAME, {
 		self._dragon = dragon
 	end,
 	on_detach_child = function(self, child)
+		if child:is_player() then
+			restore_ride_fov(child, self)
+		end
 		self.driver = nil
 		local dragon = self._dragon
 		if dragon and dragon.driver == child then
@@ -525,6 +557,9 @@ minetest.register_entity(RIDE_ANCHOR_NAME, {
 		end
 	end,
 	on_detach = function(self)
+		if self.driver and self.driver:is_player() then
+			restore_ride_fov(self.driver, self)
+		end
 		local dragon = self._dragon
 		if dragon and dragon._ride_anchor == self.object then
 			dragon._ride_anchor = nil
@@ -620,6 +655,7 @@ local function on_rightclick(self, clicker)
 	end
 	mcl_mobs.attach(anchor_entity, clicker)
 	set_ride_eye_offset(clicker, anchor_entity.driver_eye_offset)
+	override_ride_fov(clicker, anchor_entity)
 	self.driver = clicker
 	clicker:set_look_horizontal(self.object:get_yaw())
 	send_message(clicker, S("Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning."))

@@ -60,10 +60,10 @@ Yawkontaktarkene er 968×548 JPEG med 0°, 90°, 180° og 270° i læserækkefø
 - Produktions-yaw bestod med 7,868 %, 8,963 % og 9,046 % RMSE fra 0° ved 90°, 180° og 270°. Den visuelle gennemgang bekræftede rotation, uændret skala og farver uden sort silhuet eller tydelig controllergeometri.
 - Produktion bestod alle 27 flyveframes. Frame 04–06 viste ingen tydelige løse pixels, rygpenetration eller ekstra geometri. Sprite-baseline bestod også den lokale flyveserie uden tydelige artefacts, så destinationsobservationerne er ikke modbevist.
 - Monteret tredjeperson bagfra og front bestod med førsteperson `(0,20,0)` og begge tredjepersonsoffsets `(0,0,-5)`.
-- 43 enhedstests, numerisk modelvalidering, installation, scriptmocks og to faktiske VoxeLibre-integrationssessioner er bestået.
+- 44 enhedstests, numerisk modelvalidering, installation, scriptmocks og to faktiske VoxeLibre-integrationssessioner er bestået.
 
 ## Åbne spor
 
-- Kameraets A/B-billeder viser ingen markant større afstand med produktionsmesh. Forskellene på 9,793 % bagfra og 22,750 % front skyldes primært retning og placering, ikke en længere kameradistance. Kameraoffsets er derfor ikke ændret, og kameramekanismen kræver et separat spor.
+- Kameraets A/B-billeder viste ingen markant større fysisk afstand med produktionsmesh. Det separate FOV-spor er dokumenteret i [Session12 kamera-status](session12-kamera-status.md): produktionsridning bruger nu multiplikator 1,50 for at forbedre det observerede overblik uden at ændre kameraoffset eller den fysiske kameraposition. Destinationens komfort og framing skal stadig kontrolleres.
 - Gangdata, vingegeometri, rytterkontakt og flyvehastighed er uændrede. Trippende gang, destinationspixels, vingennemtrængning og topfartsflimmer er ikke dokumenteret løst.
 - Den endelige vurdering af rotation, kamera, gang og aerialartefakter skal stadig foretages på destinationsmaskinellet med en fastlåst ny version.

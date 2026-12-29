@@ -27,12 +27,20 @@ Alle kandidater bruger samme monterede scene, produktionsmesh, kameraoffset `(0,
 - [Front med 1,00, 1,25, 1,50 og 2,00](session12-fov-front-series.jpg)
 - [Valgt kandidat 1,50 bagfra og front](session12-fov150-both.jpg)
 - [Førsteperson med standard-FOV og 1,50](session12-fov-first-comparison.jpg)
+- [Produktion med 1,50 bagfra, front og i førsteperson](session12-production-fov-contact.jpg)
 
 Kontaktarkene er reduceret til højst 968×608 JPEG. Rækkefølgen i seriesarkene er 1,00, 1,25, 1,50 og 2,00 i læserækkefølge.
 
-## Kandidat og bevisgrænser
+## Produktionsrettelse og verifikation
 
-- FOV 1,50 er den valgte kandidat til produktionsafprøvning. Den giver mere synlig drage og rytter uden 2,00’s meget små figurer.
-- Førsteperson får også bredere synsfelt, fordi klientens manuelle kameraskift ikke kan betinges sikkert på serveren. Stillbilledet viser intet blokeret udsyn, men komfort under bevægelse er ikke dokumenteret.
+- Ridning sætter FOV-multiplikator 1,50 med øjeblikkelig overgang i alle kameraretninger. Rytterankeret gemmer spillerens tidligere værdi, multiplikatortype og overgangstid før ændringen.
+- Rytterankerets detach-forløb genopretter den gemte værdi ved almindelig afstigning og ved VoxeLibres tvungne frigørelse. En tidligere værdi på 0 nulstilles med `set_fov(0)`.
+- 44 enhedstests består, inklusive genmontering, genoprettelse af en brugerdefineret FOV på 1,20 med overgang 0,25 og genoprettelse af standardværdien 0.
+- Begge faktiske VoxeLibre-integrationssessioner består med reelle `set_fov`- og `get_fov`-kald. Integrationen kontrollerer 1,50 under ridning og den tidligere værdi 1,20 efter afstigning.
+- Produktion består visuelle ridekontroller bagfra, front og i førsteperson med faktisk FOV 1,50, multiplikatortype `true` og overgang 0. Produktionsbillederne afviger 4,814 %, 4,009 % og 4,173 % RMSE fra de separate kandidatkørsler og bruges ikke som pixelidentisk bevis.
+
+## Resterende bevisgrænser
+
+- Førsteperson får også bredere synsfelt, fordi klientens manuelle kameraskift ikke kan betinges sikkert på serveren. Stillbillederne viser intet blokeret udsyn, men komfort under bevægelse er ikke dokumenteret.
 - FOV flytter ikke den fysiske kameraposition. Rettelsen ændrer det observerede overblik og skal ikke dokumenteres som en længere kameradistance.
-- Produktionslogik og genoprettelse af spillerens tidligere FOV er ikke ændret i dette checkpoint. Det kræver separate enheds-, integrations- og destinationskontroller.
+- Den endelige vurdering af overblik, rytterkontakt og komfort under gang og flyvning skal foretages på destinationsmaskinellet.

@@ -45,6 +45,10 @@ local function new_object(pos)
 		controls = {},
 		attach_calls = 0,
 		eye_offset_calls = 0,
+		fov_calls = 0,
+		fov = 0,
+		fov_is_multiplier = false,
+		fov_transition = 0,
 	}
 
 function object:get_pos()
@@ -228,6 +232,17 @@ function object:get_pos()
 		self.eye_offset = copy(first)
 		self.eye_offset_third = copy(third_back)
 		self.eye_offset_third_front = copy(third_front or third_back)
+	end
+
+	function object:set_fov(value, is_multiplier, transition_time)
+		self.fov_calls = self.fov_calls + 1
+		self.fov = value
+		self.fov_is_multiplier = is_multiplier or false
+		self.fov_transition = transition_time or 0
+	end
+
+	function object:get_fov()
+		return self.fov, self.fov_is_multiplier, self.fov_transition
 	end
 
 	return object
@@ -1020,6 +1035,36 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	assert_equal(dragon.driver, player)
 	assert_near(player.eye_offset_third.z, -5)
 	assert_near(player.eye_offset_third_front.z, -5)
+end)
+
+test("ridning genopretter spillerens tidligere FOV", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	player:set_fov(1.2, true, 0.4)
+	mob_definition.on_rightclick(dragon, player)
+	local anchor_entity = dragon._ride_anchor:get_luaentity()
+	assert_near(player.fov, 1.5)
+	assert_equal(player.fov_is_multiplier, true)
+	assert_near(player.fov_transition, 0)
+	assert_near(anchor_entity._previous_fov.value, 1.2)
+	assert_equal(anchor_entity._previous_fov.is_multiplier, true)
+	assert_near(anchor_entity._previous_fov.transition_time, 0.4)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 1.2)
+	assert_equal(player.fov_is_multiplier, true)
+	assert_near(player.fov_transition, 0.4)
+	assert_equal(anchor_entity._ride_fov_active, nil)
+	assert_equal(anchor_entity._previous_fov, nil)
+	player:set_fov(0)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 1.5)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 0)
+	assert_equal(player.fov_is_multiplier, false)
+	assert_near(player.fov_transition, 0)
 end)
 
 test("rytteranker genvedhæftes til body uden gentagne spilleropdateringer", function()
