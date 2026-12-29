@@ -56,6 +56,7 @@ YAW=${DRAGEMOD_VISUAL_YAW:-0}
 RIDE=${DRAGEMOD_VISUAL_RIDE:-0}
 CAMERA_MODE=${DRAGEMOD_VISUAL_CAMERA_MODE:-third}
 CAMERA_Z=${DRAGEMOD_VISUAL_CAMERA_Z:-}
+FOV_MULTIPLIER=${DRAGEMOD_VISUAL_FOV_MULTIPLIER:-}
 EXPECTED_CAMERA_Z=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Z:--5}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
 CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-mesh_empty}
@@ -74,9 +75,9 @@ case "$CONTROLLER_MODE" in
 		;;
 esac
 case "$CAMERA_MODE" in
-	third|third_front) ;;
+	first|third|third_front) ;;
 	*)
-		printf 'DRAGEMOD_VISUAL_CAMERA_MODE skal være third eller third_front\n' >&2
+		printf 'DRAGEMOD_VISUAL_CAMERA_MODE skal være first, third eller third_front\n' >&2
 		exit 2
 		;;
 esac
@@ -165,6 +166,9 @@ if [ "$RIDE" = "1" ]; then
 	printf 'dragemod_visual_camera_mode = %s\n' "$CAMERA_MODE" >> "$CONFIG"
 	if [ -n "$CAMERA_Z" ]; then
 		printf 'dragemod_visual_camera_z = %s\n' "$CAMERA_Z" >> "$CONFIG"
+	fi
+	if [ -n "$FOV_MULTIPLIER" ]; then
+		printf 'dragemod_visual_fov_multiplier = %s\n' "$FOV_MULTIPLIER" >> "$CONFIG"
 	fi
 fi
 printf 'dragemod_visual_light_mode = %s\n' "$LIGHT_MODE" >> "$CONFIG"
@@ -388,7 +392,7 @@ fi
 if [ "$YAW" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --yaw "$OUTPUT" "$WORK/server-output.log"
 elif [ "$RIDE" = "1" ]; then
-	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" "$OUTPUT" "$WORK/server-output.log"
+	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" --fov-multiplier "${FOV_MULTIPLIER:-0}" "$OUTPUT" "$WORK/server-output.log"
 elif [ "$FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
 elif [ "$MOTION" = "1" ]; then

@@ -45,7 +45,8 @@ YAW_MARKER_PATTERN = re.compile(
 )
 RIDE_MARKER_PATTERN = re.compile(
     r"DRAGEMOD_RIDE_READY spiller=(\S+) controller=(\S+) visual=(\S+) "
-    r"first=(\S+) back=(\S+) front=(\S+) camera=(\S+)"
+    r"first=(\S+) back=(\S+) front=(\S+) camera=(\S+) "
+    r"fov=([0-9.]+) fov_multiplier=(true|false) fov_transition=([0-9.]+)"
 )
 
 
@@ -337,12 +338,12 @@ def validate_flight_positions(log_path):
     print("Flyvning: 27 markører med præcise frameområder og faste positioner")
 
 
-def validate_ride_position(log_path, camera_mode, camera_z):
+def validate_ride_position(log_path, camera_mode, camera_z, fov_multiplier):
     text = log_path.read_text(errors="replace")
     matches = RIDE_MARKER_PATTERN.findall(text)
     require(matches, "Ridekamera: markøren mangler")
     require(all(match == matches[0] for match in matches), "Ridekamera: modstridende markører")
-    player, controller, visual, first, back, front, actual_mode = matches[0]
+    player, controller, visual, first, back, front, actual_mode, actual_fov, actual_multiplier, actual_transition = matches[0]
     require(player != "mangler", "Ridekamera: spillerpositionen mangler")
     require(
         controller == "(0,80,0)" and visual == "(0,80,0)",
@@ -355,7 +356,19 @@ def validate_ride_position(log_path, camera_mode, camera_z):
             position_values(value) == (0.0, 0.0, camera_z),
             f"Ridekamera: forkert {label}offset {value}; forventede Z={camera_z}",
         )
-    print(f"Ridekamera: {actual_mode}, førsteperson={first}, bag={back}, front={front}")
+    require(
+        abs(float(actual_fov) - fov_multiplier) < 0.0001,
+        f"Ridekamera: forkert FOV {actual_fov}; forventede {fov_multiplier}",
+    )
+    require(
+        (actual_multiplier == "true") == (fov_multiplier != 0),
+        f"Ridekamera: forkert FOV-type {actual_multiplier}",
+    )
+    require(float(actual_transition) == 0.0, "Ridekamera: FOV-overgangen er ikke øjeblikkelig")
+    print(
+        f"Ridekamera: {actual_mode}, førsteperson={first}, bag={back}, front={front}, "
+        f"FOV={actual_fov}, multiplikator={actual_multiplier}"
+    )
 
 
 def main():
@@ -364,8 +377,9 @@ def main():
     parser.add_argument("--flight", action="store_true")
     parser.add_argument("--yaw", action="store_true")
     parser.add_argument("--ride", action="store_true")
-    parser.add_argument("--camera-mode", choices=("third", "third_front"), default="third")
+    parser.add_argument("--camera-mode", choices=("first", "third", "third_front"), default="third")
     parser.add_argument("--camera-z", type=float, default=-5.0)
+    parser.add_argument("--fov-multiplier", type=float, default=0.0)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
@@ -398,7 +412,7 @@ def main():
     if args.yaw:
         validate_yaw(args.output, args.server_log)
     elif args.ride:
-        validate_ride_position(args.server_log, args.camera_mode, args.camera_z)
+        validate_ride_position(args.server_log, args.camera_mode, args.camera_z, args.fov_multiplier)
     elif args.flight:
         validate_flight_positions(args.server_log)
     elif args.motion:

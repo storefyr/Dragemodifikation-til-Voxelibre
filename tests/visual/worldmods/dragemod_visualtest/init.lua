@@ -19,6 +19,7 @@ local YAW_ENABLED = minetest.settings:get_bool("dragemod_visual_yaw", false)
 local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false)
 local RIDE_CAMERA_MODE = minetest.settings:get("dragemod_visual_camera_mode") or "third"
 local RIDE_CAMERA_Z = tonumber(minetest.settings:get("dragemod_visual_camera_z"))
+local RIDE_FOV_MULTIPLIER = tonumber(minetest.settings:get("dragemod_visual_fov_multiplier"))
 local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
 local GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^glow(%d+)$"))
@@ -217,6 +218,9 @@ local function prepare_ride(player)
 		local offset = {x = 0, y = 0, z = RIDE_CAMERA_Z}
 		player:set_eye_offset(first, offset, offset)
 	end
+	if RIDE_FOV_MULTIPLIER then
+		player:set_fov(RIDE_FOV_MULTIPLIER, true, 0)
+	end
 	player:set_look_horizontal(math.pi / 2)
 	player:set_look_vertical(-0.12)
 end
@@ -225,15 +229,19 @@ local function emit_ride_marker(player_name)
 	assert(visual_player and controller_object and visual_entity, "Ridescenen er ikke klar")
 	local first, back, front = visual_player:get_eye_offset()
 	local camera = visual_player:get_camera()
+	local fov, fov_multiplier, fov_transition = visual_player:get_fov()
 	local marker = string.format(
-		"DRAGEMOD_RIDE_READY spiller=%s controller=%s visual=%s first=%s back=%s front=%s camera=%s",
+		"DRAGEMOD_RIDE_READY spiller=%s controller=%s visual=%s first=%s back=%s front=%s camera=%s fov=%.3f fov_multiplier=%s fov_transition=%.3f",
 		minetest.pos_to_string(visual_player:get_pos()),
 		minetest.pos_to_string(controller_object:get_pos()),
 		minetest.pos_to_string(visual_entity.object:get_pos()),
 		minetest.pos_to_string(first),
 		minetest.pos_to_string(back),
 		minetest.pos_to_string(front),
-		camera.mode
+		camera.mode,
+		fov,
+		tostring(fov_multiplier),
+		fov_transition
 	)
 	minetest.log("action", marker)
 	print(marker)
