@@ -39,3 +39,18 @@
 - Alle 27 positionsmarkører er entydige og har de forventede konstante positioner pr. kameravinkel.
 - `docs/session10-front-kontakt.jpg` og `docs/session10-trekvart-kontakt.jpg` arkiverer de to nye serier som 744×627 JPEG-kontaktark på henholdsvis 52.727 og 57.124 bytes. Rækkefølgen er den samme som for sidearket.
 - Front- og trekvartarkene viser mere af kroppens bredde og benenes indbyrdes faser. De mørke miniaturesilhuetter er dog stadig ikke tilstrækkelige til endelig godkendelse af sålkontakt, diagonale benpar eller vingefoldning; et beskåret detaljeark er næste trin.
+
+## Detaljeret visuel vurdering
+
+- `docs/session10-front-detalje.jpg` og `docs/session10-trekvart-detalje.jpg` er 984×807 JPEG-ark på henholdsvis 84.351 og 101.362 bytes. Hvert felt er beskåret fra originalen med `480x360+240+150` og nedskaleret til 320×240.
+- Frontarket viser to symmetriske, samlede vingekonturer nær kroppen. Trekvartarket viser en smal vinge set på langs af kroppen. Det understøtter den valgte foldede stil frem for udstrakte flyvevinger, men billederne måler ikke de eksakte knoglevinkler.
+- Trekvartarkets otte faser viser skiftende løftede og sænkede ben med synlige, overvejende flade såler. Frontarket viser de tilsvarende højre/venstre ændringer. Ingen tydelig jordpenetration er synlig i stikprøverne.
+- Statiske billeder kan ikke udelukke fodslæb mellem de otte faser eller bevise de diagonale par alene. Diagonalparrene er derfor også kontrolleret numerisk: `hand.left` og `foot.right` har faseforskydning 0, mens `hand.right` og `foot.left` har 0,5.
+
+## Endelig verifikation
+
+- `tests/visual/validate.py` kontrollerer automatisk filantal, PNG-signatur, chunk-CRC, IEND, dimensions samt alle positionsmarkører. `tests/visual/run.sh` kalder validatoren efter optagelsen.
+- Den afsluttende `tests/visual/run.sh` afsluttede med status 0; alle 27 billeder og positioner blev valideret automatisk.
+- `sh tests/model/run.sh` bestod både B3D-valideringen og den deterministiske kontrol af `gait.lua`. Største sålcenterfejl er 0,018167 rå enheder, største sålhældning 0,005824 og største vinkelspring 9,133°.
+- Alle 41 enhedsafprøvninger består, og begge CI-kørsler for checkpoint `47f4963` er grønne.
+- Session10 har ikke ændret `init.lua` eller `gait.lua`, fordi de nye visuelle og numeriske kontroller ikke konstaterede en konkret produktionsfejl. De arkiverede stikprøver godkendes inden for de nævnte grænser; kontinuerlig fodglidning kræver stadig en realtidsvurdering.

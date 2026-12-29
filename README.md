@@ -96,8 +96,9 @@ Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. An
 Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 
 ```sh
-luac -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
+luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
+sh tests/model/run.sh
 sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
@@ -107,6 +108,8 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
 Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+
+Den visuelle gangtest kræver desuden `xdotool` og `xvfb-run` og startes med `DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh`. Testen optager neutralstillingen og otte gangfaser fra side, front og trekvart, i alt 27 PNG-filer. `tests/visual/validate.py` kontrollerer derefter automatisk filintegritet og konstante positioner. Billederne og kørselsloggene ligger i en entydig midlertidig mappe; `DRAGEMOD_VISUAL_OUTPUT` kan vælge en anden outputmappe, og `DRAGEMOD_CACHE` genbruger verificerede downloadarkiver.
 
 ## Grafik og licens
 
