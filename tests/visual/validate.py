@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 import argparse
+import math
 import pathlib
 import re
 import struct
 import zlib
 
 PHASES = (0, 16, 32, 48, 64, 80, 96, 112)
+YAW_ANGLES = (0, 90, 180, 270)
 FLIGHT_FRAMES = (0, 4, 5, 6, 10, 12, 15, 16, 20)
 FLIGHT_FILE_PREFIXES = {
     "side": "flight-side-",
@@ -36,6 +38,10 @@ FLIGHT_MARKER_PATTERN = re.compile(
     r"(DRAGEMOD_FLIGHT_(SIDE|FRONT|THREEQUARTER)_FRAME_(\d{2})) "
     r"spiller=(\S+) controller=(\S+) visual=(\S+) "
     r"range=(\d+),(\d+) speed=([0-9.]+)"
+)
+YAW_MARKER_PATTERN = re.compile(
+    r"DRAGEMOD_VISUAL_YAW_(\d{3}) spiller=(\S+) controller=(\S+) visual=(\S+) "
+    r"controller_yaw=([0-9.-]+) visual_yaw=([0-9.-]+)"
 )
 RIDE_MARKER_PATTERN = re.compile(
     r"DRAGEMOD_RIDE_READY spiller=(\S+) controller=(\S+) visual=(\S+) "
@@ -74,6 +80,95 @@ def validate_png(path):
             break
     require(kind == b"IEND" and offset == len(data), f"{path.stem}: manglende afsluttende IEND")
     require((width, height) == (960, 720), f"{path.stem}: uventet størrelse {width}x{height}")
+
+
+def decode_png(path):
+    data = path.read_bytes()
+    offset = 8
+    compressed = bytearray()
+    width = None
+    height = None
+    bit_depth = None
+    color_type = None
+    interlace = None
+    while offset < len(data):
+        length = struct.unpack(">I", data[offset : offset + 4])[0]
+        kind = data[offset + 4 : offset + 8]
+        payload = data[offset + 8 : offset + 8 + length]
+        if kind == b"IHDR":
+            width, height, bit_depth, color_type, _, _, interlace = struct.unpack(
+                ">IIBBBBB", payload
+            )
+        elif kind == b"IDAT":
+            compressed.extend(payload)
+        offset += 12 + length
+        if kind == b"IEND":
+            break
+    require(
+        bit_depth == 8 and color_type in (2, 6) and interlace == 0,
+        f"{path.stem}: yawsammenligning kræver 8-bit RGB eller RGBA uden interlace",
+    )
+    channels = 3 if color_type == 2 else 4
+    raw = zlib.decompress(bytes(compressed))
+    stride = width * channels
+    require(
+        len(raw) == height * (stride + 1),
+        f"{path.stem}: uventet dekompresseret PNG-størrelse",
+    )
+    pixels = bytearray()
+    previous = bytearray(stride)
+    cursor = 0
+    for _ in range(height):
+        filter_type = raw[cursor]
+        cursor += 1
+        row = bytearray(raw[cursor : cursor + stride])
+        cursor += stride
+        for index in range(stride):
+            left = row[index - channels] if index >= channels else 0
+            above = previous[index]
+            upper_left = previous[index - channels] if index >= channels else 0
+            if filter_type == 0:
+                predictor = 0
+            elif filter_type == 1:
+                predictor = left
+            elif filter_type == 2:
+                predictor = above
+            elif filter_type == 3:
+                predictor = (left + above) // 2
+            elif filter_type == 4:
+                estimate = left + above - upper_left
+                left_distance = abs(estimate - left)
+                above_distance = abs(estimate - above)
+                upper_left_distance = abs(estimate - upper_left)
+                if left_distance <= above_distance and left_distance <= upper_left_distance:
+                    predictor = left
+                elif above_distance <= upper_left_distance:
+                    predictor = above
+                else:
+                    predictor = upper_left
+            else:
+                raise ValueError(f"{path.stem}: ukendt PNG-filter {filter_type}")
+            row[index] = (row[index] + predictor) & 0xFF
+        pixels.extend(row)
+        previous = row
+    return width, height, channels, pixels
+
+
+def png_rmse_percent(first_path, second_path):
+    first_width, first_height, first_channels, first = decode_png(first_path)
+    second_width, second_height, second_channels, second = decode_png(second_path)
+    require(
+        (first_width, first_height, first_channels)
+        == (second_width, second_height, second_channels),
+        "Yawbillederne har forskellige formater",
+    )
+    squared_difference = 0
+    for offset in range(0, len(first), first_channels):
+        for channel in range(3):
+            difference = first[offset + channel] - second[offset + channel]
+            squared_difference += difference * difference
+    sample_count = first_width * first_height * 3
+    return 100.0 * math.sqrt(squared_difference / sample_count) / 255.0
 
 
 def expected_markers(view):
@@ -119,6 +214,46 @@ def position_values(position):
     values = tuple(float(value) for value in position.strip("()").split(","))
     require(len(values) == 3, f"Ugyldig position: {position}")
     return values
+
+
+def validate_yaw(output, log_path):
+    text = log_path.read_text(errors="replace")
+    observations = {}
+    for angle, player, controller, visual, controller_yaw, visual_yaw in YAW_MARKER_PATTERN.findall(text):
+        degrees = int(angle)
+        value = (player, controller, visual, float(controller_yaw), float(visual_yaw))
+        require(
+            degrees not in observations or observations[degrees] == value,
+            f"Yaw {degrees}: modstridende markører",
+        )
+        observations[degrees] = value
+    require(set(observations) == set(YAW_ANGLES), "Yawserien mangler eller har uventede vinkler")
+    for degrees in YAW_ANGLES:
+        player, controller, visual, controller_yaw, visual_yaw = observations[degrees]
+        require(player == "(14,81.375,0)", f"Yaw {degrees}: kameraet flyttede sig")
+        require(
+            controller == "(0,80,0)" and visual == "(0,80,0)",
+            f"Yaw {degrees}: uventede modelpositioner {controller} og {visual}",
+        )
+        yaw_error = abs(
+            (controller_yaw - math.radians(degrees) + math.pi) % (2 * math.pi) - math.pi
+        )
+        require(
+            yaw_error < 0.0001,
+            f"Yaw {degrees}: controlleren rapporterer {controller_yaw}",
+        )
+        print(
+            f"Yaw {degrees:03d}: controller={controller_yaw:.6f}, "
+            f"lokal model-yaw={visual_yaw:.6f}"
+        )
+    baseline = output / "yaw-000.png"
+    for degrees in YAW_ANGLES[1:]:
+        difference = png_rmse_percent(baseline, output / f"yaw-{degrees:03d}.png")
+        require(
+            difference > 2.0,
+            f"Yaw {degrees}: kun {difference:.3f} % RMSE fra 0°; verdensorienteringen kan være låst",
+        )
+        print(f"Yaw {degrees:03d}: {difference:.3f} % RMSE fra 0°")
 
 
 def validate_motion_positions(log_path):
@@ -227,6 +362,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
     parser.add_argument("--flight", action="store_true")
+    parser.add_argument("--yaw", action="store_true")
     parser.add_argument("--ride", action="store_true")
     parser.add_argument("--camera-mode", choices=("third", "third_front"), default="third")
     parser.add_argument("--camera-z", type=float, default=-5.0)
@@ -234,11 +370,13 @@ def main():
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
     require(
-        sum(bool(selected) for selected in (args.motion, args.flight, args.ride)) <= 1,
+        sum(bool(selected) for selected in (args.motion, args.flight, args.yaw, args.ride)) <= 1,
         "Kun én visuel serie kan vælges",
     )
     expected_files = set()
-    if args.ride:
+    if args.yaw:
+        expected_files = {f"yaw-{angle:03d}" for angle in YAW_ANGLES}
+    elif args.ride:
         expected_files = {f"ride-{args.camera_mode}"}
     elif args.flight:
         for file_prefix in FLIGHT_FILE_PREFIXES.values():
@@ -257,7 +395,9 @@ def main():
     for name in sorted(expected_files):
         validate_png(args.output / f"{name}.png")
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
-    if args.ride:
+    if args.yaw:
+        validate_yaw(args.output, args.server_log)
+    elif args.ride:
         validate_ride_position(args.server_log, args.camera_mode, args.camera_z)
     elif args.flight:
         validate_flight_positions(args.server_log)

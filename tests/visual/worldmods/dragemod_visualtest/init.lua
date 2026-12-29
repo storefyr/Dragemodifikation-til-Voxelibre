@@ -15,6 +15,7 @@ local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
 local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false)
+local YAW_ENABLED = minetest.settings:get_bool("dragemod_visual_yaw", false)
 local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false)
 local RIDE_CAMERA_MODE = minetest.settings:get("dragemod_visual_camera_mode") or "third"
 local RIDE_CAMERA_Z = tonumber(minetest.settings:get("dragemod_visual_camera_z"))
@@ -29,6 +30,7 @@ local MOTION_SPEED = MOTION_PROXY_SPEED * MOTION_TIME_SCALE
 local MOTION_START_Z = -1.5
 local motion_active = false
 local motion_time = 0
+local controller_yaw = 0
 
 local function reset_controller()
 	if not controller_object or not controller_object:get_pos() then
@@ -37,7 +39,7 @@ local function reset_controller()
 	controller_object:set_pos(DRAGON_POSITION)
 	controller_object:set_velocity(vector.zero())
 	controller_object:set_acceleration(vector.zero())
-	controller_object:set_yaw(0)
+	controller_object:set_yaw(controller_yaw)
 	if controller_entity then
 		controller_entity.state = "stand"
 		controller_entity._flying = false
@@ -106,6 +108,15 @@ local function build_scene()
 			visual_size = {x = 1, y = 1},
 			textures = {"dragemod_usynlig.png"},
 			use_texture_alpha = true,
+		})
+	elseif CONTROLLER_MODE == "mesh_empty" then
+		object:set_properties({
+			visual = "mesh",
+			mesh = "dragemod_usynlig.obj",
+			visual_size = {x = 1, y = 1, z = 1},
+			textures = {"dragemod_usynlig.png"},
+			use_texture_alpha = true,
+			backface_culling = false,
 		})
 	elseif CONTROLLER_MODE == "hidden" then
 		object:set_properties({is_visible = false})
@@ -344,6 +355,37 @@ local function schedule_flight_view(player_name, view, start_delay)
 	end
 end
 
+local function set_controller_yaw(player_name, degrees)
+	assert(visual_entity and controller_object and visual_player, "Yawscenen er ikke klar")
+	assert(controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
+	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
+	controller_yaw = math.rad(degrees)
+	reset_controller()
+	reset_player(visual_player, "side")
+	visual_entity._visual_freeze_phase = 0
+	visual_entity._visual_freeze_strength = 0
+	visual_entity._pose_timer = 0.08
+	visual_entity.on_step(visual_entity, 0)
+	local marker = string.format(
+		"DRAGEMOD_VISUAL_YAW_%03d spiller=%s controller=%s visual=%s controller_yaw=%.6f visual_yaw=%.6f",
+		degrees,
+		minetest.pos_to_string(visual_player:get_pos()),
+		minetest.pos_to_string(controller_object:get_pos()),
+		minetest.pos_to_string(visual_entity.object:get_pos()),
+		controller_object:get_yaw(),
+		visual_entity.object:get_yaw()
+	)
+	minetest.log("action", marker)
+	print(marker)
+	minetest.chat_send_player(player_name, marker)
+end
+
+local function schedule_controller_yaw(player_name, degrees, delay)
+	minetest.after(delay, function()
+		set_controller_yaw(player_name, degrees)
+	end)
+end
+
 local function emit_motion_frame(index)
 	local player_position = visual_player and visual_player:get_pos()
 	local controller_position = controller_object and controller_object:get_pos()
@@ -389,6 +431,12 @@ local function start_motion_sequence()
 end
 
 local function start_visual_sequence(player_name)
+	if YAW_ENABLED then
+		for index, degrees in ipairs({0, 90, 180, 270}) do
+			schedule_controller_yaw(player_name, degrees, 5 + (index - 1) * 5)
+		end
+		return
+	end
 	if RIDE_ENABLED then
 		minetest.after(5, function()
 			emit_ride_marker(player_name)

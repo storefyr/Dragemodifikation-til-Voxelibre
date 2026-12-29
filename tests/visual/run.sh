@@ -52,6 +52,7 @@ CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
 FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
+YAW=${DRAGEMOD_VISUAL_YAW:-0}
 RIDE=${DRAGEMOD_VISUAL_RIDE:-0}
 CAMERA_MODE=${DRAGEMOD_VISUAL_CAMERA_MODE:-third}
 CAMERA_Z=${DRAGEMOD_VISUAL_CAMERA_Z:-}
@@ -66,9 +67,9 @@ case "$LIGHT_MODE" in
 		;;
 esac
 case "$CONTROLLER_MODE" in
-	mesh|sprite|hidden) ;;
+	mesh|mesh_empty|sprite|hidden) ;;
 	*)
-		printf 'DRAGEMOD_VISUAL_CONTROLLER_MODE skal være mesh, sprite eller hidden\n' >&2
+		printf 'DRAGEMOD_VISUAL_CONTROLLER_MODE skal være mesh, mesh_empty, sprite eller hidden\n' >&2
 		exit 2
 		;;
 esac
@@ -156,6 +157,9 @@ fi
 if [ "$FLIGHT" = "1" ]; then
 	printf 'dragemod_visual_flight = true\n' >> "$CONFIG"
 fi
+if [ "$YAW" = "1" ]; then
+	printf 'dragemod_visual_yaw = true\n' >> "$CONFIG"
+fi
 if [ "$RIDE" = "1" ]; then
 	printf 'dragemod_visual_ride = true\n' >> "$CONFIG"
 	printf 'dragemod_visual_camera_mode = %s\n' "$CAMERA_MODE" >> "$CONFIG"
@@ -206,7 +210,7 @@ cleanup_client() {
 trap cleanup_client EXIT HUP INT TERM
 
 WINDOW=
-for _ in $(seq 1 120); do
+for _ in $(seq 1 240); do
 	if grep -q 'DRAGEMOD_VISUAL_READY' "$SERVER_OUTPUT" 2>/dev/null; then
 		WINDOW=$(xdotool search --onlyvisible --class luanti 2>/dev/null | head -1 || true)
 		if [ -n "$WINDOW" ]; then
@@ -231,7 +235,7 @@ xdotool getwindowgeometry "$WINDOW"
 
 wait_for_marker() {
 	MARKER=$1
-	for _ in $(seq 1 80); do
+	for _ in $(seq 1 160); do
 		if grep -q "$MARKER" "$SERVER_OUTPUT" 2>/dev/null; then
 			sleep 1
 			return
@@ -254,7 +258,7 @@ capture() {
 	touch "$MARKER_FILE"
 	xdotool key F12
 	SCREENSHOT=
-	for _ in $(seq 1 40); do
+	for _ in $(seq 1 80); do
 		SCREENSHOT=$(find "$VISUAL_HOME/.minetest/screenshots" -type f -name '*.png' -newer "$MARKER_FILE" 2>/dev/null | head -1 || true)
 		if [ -n "$SCREENSHOT" ] && png_complete "$SCREENSHOT"; then
 			break
@@ -319,7 +323,12 @@ capture_flight_view() {
 	done
 }
 
-if [ "$RIDE" = "1" ]; then
+if [ "$YAW" = "1" ]; then
+	for ANGLE in 000 090 180 270; do
+		wait_for_marker "DRAGEMOD_VISUAL_YAW_$ANGLE"
+		capture "yaw-$ANGLE"
+	done
+elif [ "$RIDE" = "1" ]; then
 	wait_for_marker 'DRAGEMOD_RIDE_READY'
 	capture "ride-$CAMERA_MODE"
 elif [ "$FLIGHT" = "1" ]; then
@@ -359,9 +368,22 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT RIDE CAMERA_MODE
-timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
-if [ "$RIDE" = "1" ]; then
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT YAW RIDE CAMERA_MODE
+set +e
+timeout 480 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
+CLIENT_STATUS=$?
+set -e
+if grep -q 'Could not load mesh' "$WORK/client.log" 2>/dev/null; then
+	printf 'Klienten kunne ikke indlæse en mesh; de visuelle billeder afvises\n' >&2
+	grep -n -C 2 'Could not load mesh' "$WORK/client.log" >&2 || true
+	exit 1
+fi
+if [ "$CLIENT_STATUS" -ne 0 ]; then
+	exit "$CLIENT_STATUS"
+fi
+if [ "$YAW" = "1" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --yaw "$OUTPUT" "$WORK/server-output.log"
+elif [ "$RIDE" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" "$OUTPUT" "$WORK/server-output.log"
 elif [ "$FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
