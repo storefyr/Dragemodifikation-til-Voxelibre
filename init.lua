@@ -7,7 +7,8 @@ local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local COLLAR_NAME = "dragemod:drage_halsbaand"
 local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
-local CAMERA_ANCHOR_OFFSET = {x = 0, y = 35, z = 0}
+local RIDE_ANCHOR_OFFSET = {x = 0, y = gait.rider_offset, z = 0}
+local RIDE_ANCHOR_ROTATION = {x = -90, y = 0, z = 0}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
@@ -377,11 +378,7 @@ local function configure_ride_anchor(self, object)
 	entity._configured_ride_pose = self._ride_pose
 	entity._dragon = self
 	entity.player_rotation = vector.zero()
-	entity.driver_attach_at = {
-		x = self.driver_attach_at.x - CAMERA_ANCHOR_OFFSET.x,
-		y = self.driver_attach_at.y - CAMERA_ANCHOR_OFFSET.y,
-		z = self.driver_attach_at.z - CAMERA_ANCHOR_OFFSET.z,
-	}
+	entity.driver_attach_at = vector.zero()
 	entity.driver_eye_offset = self.driver_eye_offset
 	entity.driver_scale = {x = 1, y = 1}
 	if entity.driver then
@@ -391,20 +388,48 @@ local function configure_ride_anchor(self, object)
 	return entity
 end
 
-local function ensure_ride_anchor(self)
-	if self._ride_anchor and self._ride_anchor:get_pos() then
-		return self._ride_anchor
+local function attach_ride_anchor(self, object)
+	ensure_visual(self)
+	if not self._visual then
+		return nil
 	end
-	if self.object.get_children then
-		local children = self.object:get_children() or {}
-		for _, object in ipairs(children) do
-			local entity = object:get_luaentity()
-			if entity and entity.name == RIDE_ANCHOR_NAME then
-				self._ride_anchor = object
-				configure_ride_anchor(self, object)
-				return object
+	local entity = object:get_luaentity()
+	local parent, bone = object:get_attach()
+	if parent ~= self._visual or bone ~= "body" then
+		object:set_attach(self._visual, "body", RIDE_ANCHOR_OFFSET, RIDE_ANCHOR_ROTATION)
+		entity._configured_ride_pose = nil
+	end
+	entity._dragon = self
+	self._ride_anchor = object
+	return object
+end
+
+local function ensure_ride_anchor(self, create)
+	if self._ride_anchor and self._ride_anchor:get_pos() then
+		local object = attach_ride_anchor(self, self._ride_anchor)
+		if object then
+			configure_ride_anchor(self, object)
+		end
+		return object
+	end
+	self._ride_anchor = nil
+	for _, parent in ipairs({self.object, self._visual}) do
+		if parent and parent.get_children then
+			local children = parent:get_children() or {}
+			for _, object in ipairs(children) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == RIDE_ANCHOR_NAME then
+					local attached = attach_ride_anchor(self, object)
+					if attached then
+						configure_ride_anchor(self, attached)
+					end
+					return attached
+				end
 			end
 		end
+	end
+	if create == false then
+		return nil
 	end
 	local pos = self.object:get_pos()
 	if not pos then
@@ -414,10 +439,13 @@ local function ensure_ride_anchor(self)
 	if not object then
 		return nil
 	end
-	self._ride_anchor = object
-	configure_ride_anchor(self, object)
-	object:set_attach(self.object, "", CAMERA_ANCHOR_OFFSET, vector.zero())
-	return object
+	local attached = attach_ride_anchor(self, object)
+	if not attached then
+		object:remove()
+		return nil
+	end
+	configure_ride_anchor(self, attached)
+	return attached
 end
 
 local function remove_ride_anchor(self)
@@ -446,7 +474,13 @@ minetest.register_entity(RIDE_ANCHOR_NAME, {
 			self.object:remove()
 			return
 		end
-		local dragon = parent:get_luaentity()
+		local parent_entity = parent:get_luaentity()
+		local dragon = nil
+		if parent_entity and parent_entity.name == DRAGON_NAME then
+			dragon = parent_entity
+		elseif parent_entity and parent_entity.name == VISUAL_NAME then
+			dragon = parent_entity._dragon
+		end
 		if not dragon or dragon.name ~= DRAGON_NAME then
 			self.object:remove()
 			return
@@ -572,6 +606,7 @@ local function on_detach_child(self, child)
 	end
 	if child == self._ride_anchor or (entity and entity.name == RIDE_ANCHOR_NAME) then
 		self._ride_anchor = nil
+		return true
 	end
 	self._aux1_held = false
 	if self._flying then
@@ -587,8 +622,8 @@ local function on_die(self, pos)
 	if self._saddle then
 		minetest.add_item(pos, SADDLE)
 	end
-	remove_visual(self)
 	remove_ride_anchor(self)
+	remove_visual(self)
 end
 
 local function do_custom(self, dtime)
@@ -610,8 +645,8 @@ local function do_custom(self, dtime)
 	end
 	self._rmb_held = rmb_held
 	local skip, event = movement.update(self, dtime)
-	if self._ride_anchor then
-		configure_ride_anchor(self, self._ride_anchor)
+	if self._ride_anchor or self.driver then
+		ensure_ride_anchor(self, false)
 	end
 	if event and self.driver then
 		if event == "takeoff" then
@@ -712,6 +747,7 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 			store_start_dragon(self.object)
 		end
 		ensure_visual(self)
+		ensure_ride_anchor(self, false)
 		ensure_collar(self)
 	end,
 	do_custom = do_custom,
@@ -719,8 +755,8 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	detach_child = on_detach_child,
 	on_die = on_die,
 	on_corpse_remove = function(self)
-		remove_visual(self)
 		remove_ride_anchor(self)
+		remove_visual(self)
 	end,
 })
 

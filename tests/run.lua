@@ -1,6 +1,7 @@
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local COLLAR_NAME = "dragemod:drage_halsbaand"
+local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 
@@ -42,6 +43,8 @@ local function new_object(pos)
 		bone_overrides = {},
 		yaw = 0,
 		controls = {},
+		attach_calls = 0,
+		eye_offset_calls = 0,
 	}
 
 function object:get_pos()
@@ -115,6 +118,7 @@ function object:get_pos()
 	end
 
 	function object:set_attach(parent, bone, offset, rotation)
+		self.attach_calls = self.attach_calls + 1
 		if self.attached_to and self.attached_to ~= parent then
 			for index, child in ipairs(self.attached_to.children) do
 				if child == self then
@@ -220,6 +224,7 @@ function object:get_pos()
 	end
 
 	function object:set_eye_offset(first, second)
+		self.eye_offset_calls = self.eye_offset_calls + 1
 		self.eye_offset = copy(first)
 		self.eye_offset_second = copy(second)
 	end
@@ -856,7 +861,7 @@ test("initialiserer gang og ridningsparametre", function()
 	assert_equal(dragon._flying, false)
 	assert_equal(dragon._landing, false)
 	assert_equal(dragon.max_speed_forward, 6)
-	assert_equal(dragon.driver_attach_at.y, 45)
+	assert_equal(dragon._ride_pose, "ground")
 	assert_equal(dragon.driver_eye_offset.y, 20)
 	assert_equal(dragon.driver_scale.x, 1)
 	assert_near(movement.ground_distance(dragon), 0)
@@ -998,21 +1003,54 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	assert_equal(dragon.driver, player)
 	local anchor = dragon._ride_anchor
 	assert_equal(anchor ~= nil, true)
-	local anchor_parent, _, anchor_position = anchor:get_attach()
-	assert_equal(anchor_parent, dragon.object)
-	assert_near(anchor_position.y, 35)
+	assert_equal(dragon._visual ~= nil, true)
+	local anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+	assert_equal(anchor_parent, dragon._visual)
+	assert_equal(anchor_bone, "body")
+	assert_near(anchor_position.y, gait.rider_offset)
+	assert_near(anchor_rotation.x, -90)
 	local parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, 10)
-	assert_near(anchor_position.y + position.y, dragon.driver_attach_at.y)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 20)
 	assert_equal(anchor:get_luaentity().driver, player)
+	minetest.registered_entities[RIDE_ANCHOR_NAME].on_step(anchor:get_luaentity())
+	assert_equal(anchor.removed ~= true, true)
 	mob_definition.on_rightclick(dragon, player)
 	assert_equal(dragon.driver, nil)
 	assert_equal(player:get_attach(), nil)
 	assert_near(player.eye_offset.y, 0)
 	assert_equal(anchor:get_luaentity().driver, nil)
 	assert_equal(dragon._ride_anchor, anchor)
+end)
+
+test("rytteranker genvedhæftes til body uden gentagne spilleropdateringer", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	mob_definition.on_rightclick(dragon, player)
+	local anchor = dragon._ride_anchor
+	anchor:set_attach(dragon.object, "", {x = 0, y = 35, z = 0}, vector.zero())
+	player:set_attach(anchor, "", {x = 0, y = 10, z = 0}, vector.zero())
+	anchor:get_luaentity()._configured_ride_pose = dragon._ride_pose
+	mob_definition.do_custom(dragon, 0.1)
+	local parent, bone, offset, rotation = anchor:get_attach()
+	assert_equal(parent, dragon._visual)
+	assert_equal(bone, "body")
+	assert_near(offset.y, gait.rider_offset)
+	assert_near(rotation.x, -90)
+	local player_parent, _, player_offset = player:get_attach()
+	assert_equal(player_parent, anchor)
+	assert_near(player_offset.y, 0)
+	local player_attach_calls = player.attach_calls
+	local player_eye_offset_calls = player.eye_offset_calls
+	local anchor_attach_calls = anchor.attach_calls
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(player.attach_calls, player_attach_calls)
+	assert_equal(player.eye_offset_calls, player_eye_offset_calls)
+	assert_equal(anchor.attach_calls, anchor_attach_calls)
 end)
 
 test("højreklik med tom hånd stiger af uden entitetsklik", function()
@@ -1321,7 +1359,7 @@ test("ryttergang bevarer seks blokke pr. sekund efter væsenmotorens dæmpning",
 	assert_equal(dragon._swimming, false)
 end)
 
-test("rytter og kamera skifter offset mellem gang og flyvning", function()
+test("rytter og kamera følger bodyknoglen mellem gang og flyvning", function()
 	local dragon = make_dragon()
 	dragon.tamed = true
 	dragon.owner = "spiller"
@@ -1331,15 +1369,19 @@ test("rytter og kamera skifter offset mellem gang og flyvning", function()
 	local anchor = dragon._ride_anchor
 	local parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, 10)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 20)
 	dragon._flying = true
 	mob_definition.do_custom(dragon, 0.1)
 	parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, -13.5)
-	assert_near(position.y + 35, 21.5)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 10)
+	local anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+	assert_equal(anchor_parent, dragon._visual)
+	assert_equal(anchor_bone, "body")
+	assert_near(anchor_position.y, gait.rider_offset)
+	assert_near(anchor_rotation.x, -90)
 end)
 
 test("rytter svømmer med direkte hastighed og oprindelige frames", function()
@@ -1362,7 +1404,7 @@ test("rytter svømmer med direkte hastighed og oprindelige frames", function()
 	assert_equal(dragon.fly, false)
 	assert_near(dragon.object:get_velocity().z, 6)
 	assert_near(dragon.object:get_velocity().y, 3)
-	assert_equal(dragon.driver_attach_at.y, 21.5)
+	assert_equal(dragon._ride_pose, "flight")
 	assert_equal(dragon.driver_eye_offset.y, 10)
 	minetest.registered_entities[VISUAL_NAME].on_step(visual_entity, 0.1)
 	assert_equal(visual.attach_offset.y, -30)

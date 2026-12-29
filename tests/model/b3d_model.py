@@ -416,6 +416,18 @@ class B3DModel:
         return values
 
 
+def measure_body(model, pose):
+    joint = model.joint_position(pose, "body")
+    positions = model.dominant_positions(pose, "body")
+    maximum_y = max(position[1] for position in positions)
+    return {
+        "joint": joint,
+        "min_y": min(position[1] for position in positions),
+        "max_y": maximum_y,
+        "rider_reference_offset": maximum_y - joint[1],
+    }
+
+
 NEUTRAL = {
     "body": (0.0, 0.0, 0.0),
     "neck1": (-35.0, 0.0, 0.0),
@@ -476,6 +488,7 @@ def validate(model):
         "ground_attach_offset": -3.0 * minimum,
         "head": head,
         "tail1": tail,
+        "body": measure_body(model, pose),
         "weight_sums": [
             sum(weight for _, weight in vertex.weights) for vertex in model.vertices
         ],
@@ -501,10 +514,19 @@ def validate(model):
             position for vertex, position in zip(model.vertices, candidate_pose["positions"])
             if vertex.weights and max(vertex.weights, key=lambda item: item[1])[0] in wing_ids
         ]
+        bone_names = ("wingbone1left", "wingbone2left")
         result["wing_candidates"][name] = {
             "count": len(positions),
             "min_y": min(position[1] for position in positions),
+            "max_y": max(position[1] for position in positions),
             "max_abs_x": max(abs(position[0]) for position in positions),
+            "joints": {
+                bone: model.joint_position(candidate_pose, bone) for bone in bone_names
+            },
+            "max_bone_y": {
+                bone: max(position[1] for position in model.dominant_positions(candidate_pose, bone))
+                for bone in bone_names
+            },
         }
     return result
 
@@ -520,6 +542,10 @@ def assert_validation(result):
     near(result["ground_attach_offset"], -8.147606, "Jordoffset ved visual_size 3")
     near(result["head"][1], 18.790077, "Head Y")
     near(result["tail1"][1], 14.320489, "Tail1 Y")
+    body = result["body"]
+    near(body["joint"][1], 12.985734, "Kropsled Y")
+    near(body["max_y"], 16.419107, "Ryggens maksimum Y")
+    near(body["rider_reference_offset"], 3.433373, "Teoretisk rytterreference")
     for weight_sum in result["weight_sums"]:
         near(weight_sum, 1.0, "Vægtsum")
     front_soles = [result[bone]["min_y"] for bone in ("hand.left", "hand.right")]
@@ -537,6 +563,21 @@ def assert_validation(result):
             raise AssertionError(f"Vinge {name}: forventede 128 vertices")
         near(measurements["min_y"], minimum_y, f"Vinge {name} minimum Y")
         near(measurements["max_abs_x"], maximum_x, f"Vinge {name} maksimum X")
+    candidate_c = result["wing_candidates"]["C"]
+    near(candidate_c["joints"]["wingbone2left"][1], 19.628958, "Vinge C andet led Y")
+    near(candidate_c["max_bone_y"]["wingbone2left"], 21.714165, "Vinge C spids maksimum")
+    near(candidate_c["max_y"], 21.714939, "Vinge C højeste punkt")
+    candidate_d = result["wing_candidates"]["D"]
+    near(candidate_d["joints"]["wingbone2left"][1], 15.899957, "Vinge D andet led Y")
+    near(candidate_d["max_bone_y"]["wingbone1left"], 16.848107, "Vinge D første leds maksimum")
+    near(candidate_d["max_bone_y"]["wingbone2left"], 16.442567, "Vinge D spids maksimum")
+    second_joint_y = candidate_d["joints"]["wingbone2left"][1]
+    if not body["min_y"] <= second_joint_y <= body["max_y"]:
+        raise AssertionError("Vinge D: det andet led ligger uden for kroppens vertikale udstrækning")
+    if candidate_d["max_bone_y"]["wingbone2left"] > body["max_y"] + 0.05:
+        raise AssertionError("Vinge D: vingespidsen ligger over ryggen")
+    if candidate_d["max_y"] > body["max_y"] + 0.5:
+        raise AssertionError("Vinge D: vingen ligger for højt over ryggen")
 
 
 def main():
@@ -555,11 +596,16 @@ def main():
     print(f"Jordoffset ved visual_size 3: {result['ground_attach_offset']:.6f}")
     print(f"Head: {result['head']} (forventet Y 18,790077)")
     print(f"Tail1: {result['tail1']} (forventet Y 14,320489)")
+    print(f"Kropsled Y: {result['body']['joint'][1]:.6f}; ryg maksimum Y: {result['body']['max_y']:.6f}")
+    print(f"Teoretisk rytterreference: {result['body']['rider_reference_offset']:.6f}")
     print(f"Vægtsum interval: {min(result['weight_sums']):.6f}–{max(result['weight_sums']):.6f}")
     for bone in ("foot.left", "foot.right", "hand.left", "hand.right"):
         print(f"{bone}: {result[bone]}")
     for name, measurements in result["wing_candidates"].items():
-        print(f"Vinge {name}: {measurements}")
+        print(
+            f"Vinge {name}: minimum Y={measurements['min_y']:.6f}; "
+            f"maksimum Y={measurements['max_y']:.6f}; maksimum |X|={measurements['max_abs_x']:.6f}"
+        )
     print("Numerisk B3D-validering bestået")
 
 

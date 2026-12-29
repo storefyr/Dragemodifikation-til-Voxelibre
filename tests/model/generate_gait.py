@@ -14,6 +14,7 @@ from b3d_model import (
     apply_relative_rotation,
     matrix_multiply,
     matrix_transform,
+    measure_body,
     mirrored_overrides,
     quat_conjugate,
     quat_matrix_transposed,
@@ -116,7 +117,7 @@ def matrix_with_basis(vectors):
 
 def static_overrides():
     overrides = dict(NEUTRAL)
-    overrides.update(mirrored_overrides(WING_CANDIDATES["C"]))
+    overrides.update(mirrored_overrides(WING_CANDIDATES["D"]))
     return overrides
 
 
@@ -433,10 +434,11 @@ def cycle_score(records):
     return max(differences), sum(differences) / len(differences)
 
 
-def generate(model, stride, lift, ground_extra, samples=65, key_count=32, passes=3):
+def generate(model, stride, lift, ground_extra, rider_offset, samples=65, key_count=32, passes=3):
     if (samples - 1) % key_count != 0:
         raise ValueError("Antallet af intervaller skal være deleligt med nøgleantallet")
     static = static_overrides()
+    body = measure_body(model, model.pose(static))
     legs = build_legs(model)
     ground_y = max(leg.neutral_sole_y for leg in legs.values()) + ground_extra
     solved = {}
@@ -517,6 +519,11 @@ def generate(model, stride, lift, ground_extra, samples=65, key_count=32, passes
     sole_clearance_blocks = (ground_y - minimum_mesh_y) * 0.3
     if sole_clearance_blocks > 0.075:
         failures.append(f"Sålafstand {sole_clearance_blocks:.6f} blokke overstiger 0,075")
+    expected_wing = mirrored_overrides(WING_CANDIDATES["D"])
+    if any(static[bone] != angles for bone, angles in expected_wing.items()):
+        failures.append("Gangdata bruger ikke vingekandidat D")
+    if rider_offset <= 0 or rider_offset > body["rider_reference_offset"]:
+        failures.append("Rytteroffset skal være positivt og må ikke overstige den teoretiske reference")
     report = {
         "samples": samples,
         "key_count": key_count,
@@ -524,6 +531,8 @@ def generate(model, stride, lift, ground_extra, samples=65, key_count=32, passes
         "lift": lift,
         "ground_y": ground_y,
         "ground_offset": ground_offset,
+        "rider_offset": rider_offset,
+        "rider_reference_offset": body["rider_reference_offset"],
         "sole_clearance_blocks": sole_clearance_blocks,
         "maximum_center_error": maximum_center_error,
         "maximum_spread": maximum_spread,
@@ -541,6 +550,8 @@ def render_lua(static, keys, report):
         f"\tstride_blocks = {report['stride'] * 0.3:.6f},",
         f"\tstance_fraction = {STANCE_FRACTION:.6f},",
         f"\tground_offset = {report['ground_offset']:.6f},",
+        f"\trider_offset = {report['rider_offset']:.6f},",
+        f"\trider_reference_offset = {report['rider_reference_offset']:.6f},",
         "\tstatic = {",
     ]
     for bone in STATIC_BONES:
@@ -579,6 +590,7 @@ def print_report(report):
     print(f"Skridtlængde: {report['stride']:.6f} rå enheder; svingløft: {report['lift']:.6f}")
     print(f"Planlagt sålhøjde: {report['ground_y']:.6f}; meshminimum: {report['minimum_mesh_y']:.6f} ({report['minimum_bone']})")
     print(f"Attach-offset: {report['ground_offset']:.6f}; sålafstand: {report['sole_clearance_blocks']:.6f} blokke")
+    print(f"Rytteroffset: {report['rider_offset']:.6f}; teoretisk reference: {report['rider_reference_offset']:.6f}")
     print(f"Største sålcenterfejl: {report['maximum_center_error']:.6f}")
     print(f"Største sålhældning: {report['maximum_spread']:.6f}")
     print(f"Største vinkelspring: {report['maximum_jump']:.3f}°")
@@ -610,6 +622,7 @@ def main():
     parser.add_argument("--stride", type=float, default=1.0)
     parser.add_argument("--lift", type=float, default=0.5)
     parser.add_argument("--ground-extra", type=float, default=0.1)
+    parser.add_argument("--rider-offset", type=float, default=2.8)
     parser.add_argument("--samples", type=int, default=65)
     parser.add_argument("--keys", type=int, default=32)
     parser.add_argument("--passes", type=int, default=3)
@@ -623,7 +636,14 @@ def main():
     if not args.output and not args.check:
         parser.error("Angiv --output eller --check")
     static, keys, report = generate(
-        model, args.stride, args.lift, args.ground_extra, args.samples, args.keys, args.passes
+        model,
+        args.stride,
+        args.lift,
+        args.ground_extra,
+        args.rider_offset,
+        args.samples,
+        args.keys,
+        args.passes,
     )
     print_report(report)
     if report["failures"]:

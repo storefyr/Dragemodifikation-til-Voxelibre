@@ -16,5 +16,5 @@ curl -fsSL "$URL" -o "$MODEL"
 printf '%s  %s\n' "$MODEL_SHA256" "$MODEL" | sha256sum -c -
 python3 "$ROOT/tests/model/b3d_model.py" "$MODEL"
 python3 "$ROOT/tests/model/generate_gait.py" "$MODEL" \
-	--stride 1.0 --lift 0.5 --ground-extra 0.1 --passes 3 \
+	--stride 1.0 --lift 0.5 --ground-extra 0.1 --rider-offset 2.8 --passes 3 \
 	--check "$ROOT/gait.lua"
