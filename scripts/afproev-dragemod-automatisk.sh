@@ -17,9 +17,10 @@ fail() {
 
 show_purpose() {
 	cat <<__PURPOSE__
-Formål: Udfør automatiserede destinationskontroller af dragemodifikationen på Fedora Silverblue og fremlæg materiale til manuel visuel godkendelse.
+Formål: Udfør automatiserede kontroller af dragemodifikationen i syntetisatorens sandkasse eller CI.
 Scriptet henter den fastlåste version med SHA-256-kontrol og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container.
-Den nonstokastiske instans foretager den manuelle visuelle godkendelse. Scriptet godkender ikke dragens udseende eller bevægelser.
+Scriptet skal ikke køres på den nonstokastiske instans’ maskinel. Den manuelle visuelle godkendelse foretages i en separat Voxelibre-spillesession.
+Resultatbilleder er supplerende materiale for syntetisatorer og erstatter ikke spillesessionen. Scriptet godkender ikke dragens udseende eller bevægelser.
 Output vises løbende i terminalen og gemmes samtidig i resultatmappen.
 Forudsætninger: Podman, curl, tar, sha256sum, GNU tail, netværk og ledig diskplads.
 Brug: sh $0
@@ -138,7 +139,7 @@ else
 	tail -80 "$LOG" >&2
 	printf 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL\n' >&2
 fi
-printf 'Billeder: %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion"
+printf 'Supplerende billeder til syntetisatoranalyse: %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion"
 printf 'Fuld output: %s\n' "$LOG"
 REPORTED=1
 exit "$STATUS"

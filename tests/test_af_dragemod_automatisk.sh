@@ -82,12 +82,14 @@ run_script() {
 
 run_script --help > "$WORK/help.log"
 grep -q '^Formål:' "$WORK/help.log"
-grep -Fq 'Den nonstokastiske instans foretager den manuelle visuelle godkendelse.' "$WORK/help.log"
+grep -Fq 'i syntetisatorens sandkasse eller CI' "$WORK/help.log"
+grep -Fq 'Scriptet skal ikke køres på den nonstokastiske instans’ maskinel.' "$WORK/help.log"
 grep -Fq 'Forudsætninger: Podman, curl, tar, sha256sum' "$WORK/help.log"
 
 run_script > "$WORK/success.log" 2>&1
 grep -Fq 'AUTOMATISKE KONTROLLER: BESTÅET' "$WORK/success.log"
 grep -Fq 'VISUEL GODKENDELSE: AFVENTER DEN NONSTOKASTISKE INSTANS' "$WORK/success.log"
+grep -Fq 'Supplerende billeder til syntetisatoranalyse:' "$WORK/success.log"
 grep -Fq 'Starter Podman; output vises løbende.' "$WORK/success.log"
 grep -Fq 'podman run --rm' "$COMMAND_LOG"
 grep -Fq ':/src:ro,Z' "$COMMAND_LOG"
@@ -142,4 +144,4 @@ grep -Fq 'AUTOMATISKE KONTROLLER: FEJLET (status 23)' "$WORK/download-failure.lo
 grep -Fq 'Simuleret downloadfejl' "$WORK/download-failure.log"
 grep -Fq 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL' "$WORK/download-failure.log"
 
-printf 'Test af automatisk destinationskontrol bestod help, levende output, succes og fejlforløb\n'
+printf 'Test af syntetisatorens automatiske kontrol bestod hjælp, levende output, succes og fejlforløb\n'

@@ -42,7 +42,7 @@ LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 
 ## Fedora Silverblue med Flatpak
 
-Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). Scriptet forbereder en verden, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
+Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). Scriptet forbereder en verden, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. De automatiske kontroller udføres ikke på maskinellet, men af syntetisatoren i sandkassen eller CI. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
 
 ```sh
 sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
@@ -60,15 +60,15 @@ Ved opdatering af en eksisterende verden genskabes startdragen ved næste indlog
 
 De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
 
-### Automatiseret destinationskontrol
+### Syntetisatorens automatiserede kontroller
 
-Det selvstændige script [scripts/afproev-dragemod-automatisk.sh](scripts/afproev-dragemod-automatisk.sh) henter den fastlåste modifikation og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container. Det kræver `podman`, `curl`, `tar`, `sha256sum`, GNU `tail`, netværk og ledig diskplads. Kør fra depotets rod, eller download scriptet alene og kør det fra den valgte mappe:
+Det selvstændige script [scripts/afproev-dragemod-automatisk.sh](scripts/afproev-dragemod-automatisk.sh) henter den fastlåste modifikation og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container. Scriptet er til syntetisatorens sandkasse eller CI og skal ikke køres på den nonstokastiske instans’ maskinel. Det kræver `podman`, `curl`, `tar`, `sha256sum`, GNU `tail`, netværk og ledig diskplads. Syntetisatoren kører fra depotets rod:
 
 ```sh
 sh scripts/afproev-dragemod-automatisk.sh
 ```
 
-Scriptets fulde formål og forudsætninger vises med `sh scripts/afproev-dragemod-automatisk.sh --help`. Resultatmappen oprettes under `$HOME/dragemod-resultat-XXXXXX` og indeholder output samt statiske og kontinuerlige billeder. Output vises løbende i terminalen og gemmes samtidig. Output skelner mellem `AUTOMATISKE KONTROLLER` og `VISUEL GODKENDELSE`. Den nonstokastiske instans foretager den manuelle visuelle godkendelse; fulde logfiler skal kun gennemgås, hvis de automatiske kontroller fejler.
+Scriptets fulde formål og forudsætninger vises med `sh scripts/afproev-dragemod-automatisk.sh --help`. Resultatmappen oprettes under `$HOME/dragemod-resultat-XXXXXX` og indeholder output samt statiske og kontinuerlige billeder. Output vises løbende i terminalen og gemmes samtidig. Billederne er supplerende materiale for syntetisatorer og erstatter ikke den manuelle spillesession. Den nonstokastiske instans foretager udelukkende den visuelle godkendelse i Voxelibre med scriptet fra afsnittet ovenfor; fulde logfiler skal kun gennemgås af syntetisatoren efter en automatisk fejl.
 
 Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
 
