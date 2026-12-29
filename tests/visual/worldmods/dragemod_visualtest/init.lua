@@ -17,6 +17,8 @@ local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or f
 local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false)
 local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
+local GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^glow(%d+)$"))
+local UNSHADED_GLOW_OVERRIDE = tonumber(string.match(LIGHT_MODE, "^unshaded(%d+)$"))
 local CONTROLLER_MODE = minetest.settings:get("dragemod_visual_controller_mode") or "sprite"
 local MOTION_TIME_SCALE = 0.05
 local MOTION_PROXY_SPEED = 2.4
@@ -146,6 +148,10 @@ local function build_scene()
 			self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = false})
 		elseif LIGHT_MODE == "unshaded" then
 			self.object:set_properties({glow = 0, shaded = false})
+		elseif GLOW_OVERRIDE then
+			self.object:set_properties({glow = GLOW_OVERRIDE, shaded = true})
+		elseif UNSHADED_GLOW_OVERRIDE then
+			self.object:set_properties({glow = UNSHADED_GLOW_OVERRIDE, shaded = false})
 		elseif LIGHT_MODE == "glow" then
 			self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = true})
 		end

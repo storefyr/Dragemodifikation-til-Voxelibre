@@ -18,6 +18,7 @@ local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
 local MAX_FLY_ANIMATION_SPEED = 20
+local MINIMUM_MODEL_GLOW = 12
 local GAIT_BONES = {
 	"arm.upper.left",
 	"arm.middle.left",
@@ -283,7 +284,10 @@ minetest.register_entity(VISUAL_NAME, {
 		local clipped = definition ~= nil and definition.walkable == true
 		if self._light_clipped ~= clipped then
 			self._light_clipped = clipped
-			self.object:set_properties({glow = clipped and minetest.LIGHT_MAX or 0, shaded = not clipped})
+			self.object:set_properties({
+				glow = clipped and minetest.LIGHT_MAX or MINIMUM_MODEL_GLOW,
+				shaded = not clipped,
+			})
 		end
 		if not mob._flying and not mob._landing and not mob._swimming then
 			update_ground_pose(self, mob, dtime or 0)

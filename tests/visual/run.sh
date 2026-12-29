@@ -55,9 +55,9 @@ FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
 CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-sprite}
 case "$LIGHT_MODE" in
-	full|unshaded|glow|production) ;;
+	full|unshaded|glow|production|glow[0-9]|glow1[0-4]|unshaded[0-9]|unshaded1[0-4]) ;;
 	*)
-		printf 'DRAGEMOD_VISUAL_LIGHT_MODE skal være full, unshaded, glow eller production\n' >&2
+		printf 'DRAGEMOD_VISUAL_LIGHT_MODE skal være full, unshaded, glow, et numerisk lysniveau eller production\n' >&2
 		exit 2
 		;;
 esac

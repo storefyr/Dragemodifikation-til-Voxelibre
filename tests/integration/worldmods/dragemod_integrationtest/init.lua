@@ -90,7 +90,7 @@ local function execute_server_checks()
 		minetest.set_node(visual_pos, {name = "air"})
 		visual_entity.on_step(visual_entity, 0)
 		visual_properties = visual:get_properties()
-		assert(visual_properties.glow == 0, "Modellens almindelige lys blev ikke genoprettet")
+		assert(visual_properties.glow == 12, "Modellens minimumsbelysning blev ikke genoprettet")
 		assert(visual_properties.shaded == true, "Modellens almindelige skygge blev ikke genoprettet")
 
 		object:set_pos(spawn_pos)

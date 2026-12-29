@@ -1269,7 +1269,7 @@ test("landing genaktiverer neutralstilling og gang efter flyvning", function()
 	assert_gait_pose(visual.bone_overrides, 5 / 6, 1)
 end)
 
-test("den synlige model beholder farver inde i blokke og genoptager normal belysning", function()
+test("den synlige model beholder farver inde i blokke og genoptager minimum belysning", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1282,7 +1282,7 @@ test("den synlige model beholder farver inde i blokke og genoptager normal belys
 	visual:set_pos({x = 0, y = ground_y + 1, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	properties = visual:get_properties()
-	assert_equal(properties.glow, 0)
+	assert_equal(properties.glow, 12)
 	assert_equal(properties.shaded, true)
 end)
 
@@ -1459,7 +1459,7 @@ test("tæmmet drage får et oplyst halsbånd om neck1 og mister det som vild", f
 	visual:set_pos({x = 0, y = ground_y + 1, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(visual:get_luaentity(), 0.1)
 	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
-	assert_equal(collar:get_properties().glow, 0)
+	assert_equal(collar:get_properties().glow, 12)
 	assert_equal(collar:get_properties().shaded, true)
 	dragon.tamed = false
 	mob_definition.do_custom(dragon, 0)

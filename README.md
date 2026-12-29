@@ -22,7 +22,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Førstepersonskameraet følger samme rytteranker, så det ikke klippes ind i dragemodellen.
 - Flyvning med kontrolleret opstigning, nedstigning og landing.
 - Samme konfigurerbare hastighed og acceleration som spillerens hurtige flyvning.
-- Synlige farver beholdes, når dragemodellen klippes ind i faste blokke.
+- Dragemodellen har minimumsbelysning 12, så den mørke lilla tekstur ikke bliver sort, og fuld belysning ved konstateret blokklipning.
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
