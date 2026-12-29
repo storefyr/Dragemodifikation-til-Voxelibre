@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-MOD_SHA=c2ef900effb392d4ae0820f29880a0101b7c792e
-MOD_ARCHIVE_SHA256=d136d5304025b387702fd5d16f585e8c251b939e78a39064d82a36c8f5ca7456
+MOD_SHA=8a2a432083a6b3a5b288239683eb8fd3c75ccfa4
+MOD_ARCHIVE_SHA256=72a2f4501e3b7fa586a43fe6a43bbb8821a02141ccac03db86f57cef22e8ef24
 IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
@@ -104,7 +104,7 @@ podman run --rm \
 		apt-get update
 		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
 		export DRAGEMOD_CACHE=/cache
-		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight
+		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first
 		printf "\n=== Enhedstests ===\n"
 		lua5.1 tests/run.lua
 		printf "\n=== Numerisk model ===\n"
@@ -122,6 +122,10 @@ podman run --rm \
 		DRAGEMOD_VISUAL_YAW=1 DRAGEMOD_VISUAL_OUTPUT=/result/yaw sh tests/visual/run.sh
 		printf "\n=== Visuelle flyvekontroller ===\n"
 		DRAGEMOD_VISUAL_FLIGHT=1 DRAGEMOD_VISUAL_OUTPUT=/result/flight sh tests/visual/run.sh
+		printf "\n=== Visuelle ridekontroller ===\n"
+		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=third DRAGEMOD_VISUAL_OUTPUT=/result/ride-third sh tests/visual/run.sh
+		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=third_front DRAGEMOD_VISUAL_OUTPUT=/result/ride-front sh tests/visual/run.sh
+		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=first DRAGEMOD_VISUAL_OUTPUT=/result/ride-first sh tests/visual/run.sh
 	' > "$LOG" 2>&1 &
 PODMAN_PID=$!
 tail -f -s 0.1 --pid="$PODMAN_PID" "$LOG" &
@@ -143,7 +147,7 @@ else
 	tail -80 "$LOG" >&2
 	printf 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL\n' >&2
 fi
-printf 'Supplerende billeder til syntetisatoranalyse: %s, %s, %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion" "$RESULT_DIR/yaw" "$RESULT_DIR/flight"
+printf 'Supplerende billeder til syntetisatoranalyse: %s\n' "$RESULT_DIR"
 printf 'Fuld output: %s\n' "$LOG"
 REPORTED=1
 exit "$STATUS"

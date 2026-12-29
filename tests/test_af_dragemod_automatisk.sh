@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-automatisk-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=c2ef900effb392d4ae0820f29880a0101b7c792e
+MOD_SHA=8a2a432083a6b3a5b288239683eb8fd3c75ccfa4
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
 COMMAND_LOG="$WORK/commands.log"
@@ -100,6 +100,8 @@ grep -Fq 'sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_YAW=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_FLIGHT=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_CAMERA_MODE=third_front' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_CAMERA_MODE=first' "$COMMAND_LOG"
 RESULT_DIR=$(sed -n 's/^Resultatmappe: //p' "$WORK/success.log" | tail -1)
 test -n "$RESULT_DIR"
 test -d "$RESULT_DIR"

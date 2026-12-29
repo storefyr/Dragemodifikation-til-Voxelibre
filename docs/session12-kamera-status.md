@@ -39,6 +39,8 @@ Kontaktarkene er reduceret til højst 968×608 JPEG. Rækkefølgen i seriesarken
 - Begge faktiske VoxeLibre-integrationssessioner består med reelle `set_fov`- og `get_fov`-kald. Integrationen kontrollerer 1,50 under ridning og den tidligere værdi 1,20 efter afstigning.
 - Produktion består visuelle ridekontroller bagfra, front og i førsteperson med faktisk FOV 1,50, multiplikatortype `true` og overgang 0. Produktionsbillederne afviger 4,814 %, 4,009 % og 4,173 % RMSE fra de separate kandidatkørsler og bruges ikke som pixelidentisk bevis.
 
+- Automationsscriptet kører nu også alle tre ridekontroller og er fastlåst til spillogik `8a2a432083a6b3a5b288239683eb8fd3c75ccfa4`.
+
 ## Resterende bevisgrænser
 
 - Førsteperson får også bredere synsfelt, fordi klientens manuelle kameraskift ikke kan betinges sikkert på serveren. Stillbillederne viser intet blokeret udsyn, men komfort under bevægelse er ikke dokumenteret.
