@@ -200,6 +200,10 @@ wait_for_marker() {
 	exit 1
 }
 
+png_complete() {
+	python3 -c 'import pathlib, sys; sys.exit(pathlib.Path(sys.argv[1]).read_bytes()[-12:] != bytes.fromhex("0000000049454e44ae426082"))' "$1"
+}
+
 capture() {
 	NAME=$1
 	MARKER_FILE="$WORK/capture-$NAME"
@@ -208,17 +212,22 @@ capture() {
 	SCREENSHOT=
 	for _ in $(seq 1 40); do
 		SCREENSHOT=$(find "$VISUAL_HOME/.minetest/screenshots" -type f -name '*.png' -newer "$MARKER_FILE" 2>/dev/null | head -1 || true)
-		if [ -n "$SCREENSHOT" ]; then
+		if [ -n "$SCREENSHOT" ] && png_complete "$SCREENSHOT"; then
 			break
 		fi
+		SCREENSHOT=
 		sleep 0.25
 	done
 	if [ -z "$SCREENSHOT" ]; then
-		printf 'Screenshot %s blev ikke oprettet\n' "$NAME" >&2
+		printf 'Screenshot %s blev ikke færdigskrevet\n' "$NAME" >&2
 		cat "$CLIENT_OUTPUT" >&2
 		exit 1
 	fi
 	cp "$SCREENSHOT" "$OUTPUT/$NAME.png"
+	if ! png_complete "$OUTPUT/$NAME.png"; then
+		printf 'Screenshot %s blev kopieret ufuldstændigt\n' "$NAME" >&2
+		exit 1
+	fi
 	printf 'Screenshot: %s\n' "$OUTPUT/$NAME.png"
 }
 
