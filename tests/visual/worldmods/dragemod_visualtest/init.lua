@@ -14,7 +14,10 @@ local VIEW_POSITIONS = {
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
+local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false)
+local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
+local CONTROLLER_MODE = minetest.settings:get("dragemod_visual_controller_mode") or "sprite"
 local MOTION_TIME_SCALE = 0.05
 local MOTION_PROXY_SPEED = 2.4
 local MOTION_SPEED = MOTION_PROXY_SPEED * MOTION_TIME_SCALE
@@ -40,10 +43,11 @@ local function reset_controller()
 	end
 end
 
-local function reset_player(player, view)
+local function reset_player(player, view, target)
 	if not player or not player:get_pos() then
 		return
 	end
+	target = target or LOOK_TARGET
 	local player_position = VIEW_POSITIONS[view or "side"]
 	player:set_pos(player_position)
 	player:set_physics_override({gravity = 0})
@@ -59,9 +63,9 @@ local function reset_player(player, view)
 		chat = false,
 		wielditem = false,
 	})
-	local dx = LOOK_TARGET.x - player_position.x
-	local dy = LOOK_TARGET.y - player_position.y - PLAYER_EYE_HEIGHT
-	local dz = LOOK_TARGET.z - player_position.z
+	local dx = target.x - player_position.x
+	local dy = target.y - player_position.y - PLAYER_EYE_HEIGHT
+	local dz = target.z - player_position.z
 	player:set_look_horizontal(math.atan2(-dx, dz))
 	player:set_look_vertical(math.atan2(dy, math.sqrt(dx * dx + dz * dz)))
 end
@@ -87,6 +91,24 @@ local function build_scene()
 	local object = minetest.add_entity(DRAGON_POSITION, "dragemod:drage")
 	assert(object and object:is_valid(), "Dragen kunne ikke spawnes")
 	controller_object = object
+	if CONTROLLER_MODE == "mesh" then
+		object:set_properties({
+			visual = "mesh",
+			mesh = "mobs_mc_dragon.b3d",
+			visual_size = {x = 1, y = 1},
+			textures = {"dragemod_usynlig.png"},
+			use_texture_alpha = true,
+		})
+	elseif CONTROLLER_MODE == "hidden" then
+		object:set_properties({is_visible = false})
+	elseif CONTROLLER_MODE == "sprite" then
+		object:set_properties({
+			visual = "sprite",
+			visual_size = {x = 1, y = 1},
+			textures = {"dragemod_usynlig.png"},
+			use_texture_alpha = true,
+		})
+	end
 	local entity = object:get_luaentity()
 	controller_entity = entity
 	entity.tamed = true
@@ -130,6 +152,13 @@ local function build_scene()
 		return result
 	end
 	entity.do_custom = function(self, dtime)
+		if FLIGHT_ENABLED then
+			reset_controller()
+			self._flying = true
+			self._current_animation = "fly"
+			self.fly = true
+			return false
+		end
 		if motion_active then
 			motion_time = motion_time + dtime
 			reset_controller()
@@ -213,6 +242,53 @@ local function schedule_view(player_name, view, start_delay)
 	end
 end
 
+local function set_flight_frame(player_name, view, frame)
+	if not visual_entity then
+		return false, "Scenen er ikke klar"
+	end
+	assert(controller_object and controller_object:get_pos(), "Controllerentiteten er ikke aktiv")
+	assert(visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
+	reset_controller()
+	controller_entity._flying = true
+	controller_entity._current_animation = "fly"
+	controller_entity.fly = true
+	reset_player(visual_player, view, {x = 0, y = 81.5, z = 0})
+	visual_entity._visual_freeze_phase = nil
+	visual_entity.on_step(visual_entity, 0)
+	visual_entity.object:set_animation({x = frame, y = frame}, 0, 0, false)
+	local range, speed = visual_entity.object:get_animation()
+	local marker = string.format("DRAGEMOD_FLIGHT_%s_FRAME_%02d", string.upper(view), frame)
+	local player_position = visual_player and visual_player:get_pos()
+	local controller_position = controller_object and controller_object:get_pos()
+	local visual_position = visual_entity.object:get_pos()
+	local position_marker = string.format(
+		"%s spiller=%s controller=%s visual=%s range=%d,%d speed=%.3f",
+		marker,
+		player_position and minetest.pos_to_string(player_position) or "mangler",
+		controller_position and minetest.pos_to_string(controller_position) or "mangler",
+		visual_position and minetest.pos_to_string(visual_position) or "mangler",
+		range.x,
+		range.y,
+		speed
+	)
+	minetest.log("action", position_marker)
+	print(position_marker)
+	minetest.chat_send_player(player_name, marker)
+	return true
+end
+
+local function schedule_flight_frame(player_name, view, frame, delay)
+	minetest.after(delay, function()
+		set_flight_frame(player_name, view, frame)
+	end)
+end
+
+local function schedule_flight_view(player_name, view, start_delay)
+	for index, frame in ipairs(FLIGHT_FRAMES) do
+		schedule_flight_frame(player_name, view, frame, start_delay + (index - 1) * 5)
+	end
+end
+
 local function emit_motion_frame(index)
 	local player_position = visual_player and visual_player:get_pos()
 	local controller_position = controller_object and controller_object:get_pos()
@@ -258,6 +334,12 @@ local function start_motion_sequence()
 end
 
 local function start_visual_sequence(player_name)
+	if FLIGHT_ENABLED then
+		for index, view in ipairs({"side", "front", "threequarter"}) do
+			schedule_flight_view(player_name, view, 5 + (index - 1) * 45)
+		end
+		return
+	end
 	if MOTION_ENABLED then
 		start_motion_sequence()
 		return

@@ -51,11 +51,20 @@ done
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
+FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
+CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-sprite}
 case "$LIGHT_MODE" in
 	full|unshaded|glow|production) ;;
 	*)
 		printf 'DRAGEMOD_VISUAL_LIGHT_MODE skal være full, unshaded, glow eller production\n' >&2
+		exit 2
+		;;
+esac
+case "$CONTROLLER_MODE" in
+	mesh|sprite|hidden) ;;
+	*)
+		printf 'DRAGEMOD_VISUAL_CONTROLLER_MODE skal være mesh, sprite eller hidden\n' >&2
 		exit 2
 		;;
 esac
@@ -133,7 +142,11 @@ __MINETEST_CONF__
 if [ "$MOTION" = "1" ]; then
 	printf 'dragemod_visual_motion = true\n' >> "$CONFIG"
 fi
+if [ "$FLIGHT" = "1" ]; then
+	printf 'dragemod_visual_flight = true\n' >> "$CONFIG"
+fi
 printf 'dragemod_visual_light_mode = %s\n' "$LIGHT_MODE" >> "$CONFIG"
+printf 'dragemod_visual_controller_mode = %s\n' "$CONTROLLER_MODE" >> "$CONFIG"
 
 PASSWORD_FILE="$WORK/client-password"
 python3 - <<PY > "$PASSWORD_FILE"
@@ -266,7 +279,33 @@ capture_view() {
 	done
 }
 
-if [ "$MOTION" = "1" ]; then
+capture_flight_view() {
+	VIEW=$1
+	case "$VIEW" in
+	side)
+		MARKER_PREFIX='DRAGEMOD_FLIGHT_SIDE_FRAME_'
+		NAME_PREFIX='flight-side-'
+		;;
+	front)
+		MARKER_PREFIX='DRAGEMOD_FLIGHT_FRONT_FRAME_'
+		NAME_PREFIX='flight-front-'
+		;;
+	threequarter)
+		MARKER_PREFIX='DRAGEMOD_FLIGHT_THREEQUARTER_FRAME_'
+		NAME_PREFIX='flight-threequarter-'
+		;;
+	esac
+	for FRAME in 00 04 05 06 10 12 15 16 20; do
+		wait_for_marker "${MARKER_PREFIX}${FRAME}"
+		capture "${NAME_PREFIX}${FRAME}"
+	done
+}
+
+if [ "$FLIGHT" = "1" ]; then
+	capture_flight_view side
+	capture_flight_view front
+	capture_flight_view threequarter
+elif [ "$MOTION" = "1" ]; then
 	for FRAME in 00 01 02 03 04 05 06 07 08; do
 		wait_for_marker "DRAGEMOD_MOTION_FRAME_$FRAME"
 		capture "motion-$FRAME"
@@ -299,9 +338,11 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT
 timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
-if [ "$MOTION" = "1" ]; then
+if [ "$FLIGHT" = "1" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
+elif [ "$MOTION" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --motion "$OUTPUT" "$WORK/server-output.log"
 else
 	python3 "$ROOT/tests/visual/validate.py" "$OUTPUT" "$WORK/server-output.log"

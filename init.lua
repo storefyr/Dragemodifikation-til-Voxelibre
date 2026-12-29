@@ -671,10 +671,10 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	can_despawn = false,
 	passive = true,
 	physical = true,
-	visual = "mesh",
+	visual = "sprite",
 	mesh = "mobs_mc_dragon.b3d",
 	visual_size = {x = 1, y = 1},
-	textures = {{"dragemod_usynlig.png"}},
+	textures = {"dragemod_usynlig.png"},
 	use_texture_alpha = true,
 	initial_properties = {
 		hp_min = 40,

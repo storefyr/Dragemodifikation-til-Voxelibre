@@ -65,6 +65,8 @@ local function execute_server_checks()
 		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")
 		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
 		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
+		assert(minetest.registered_entities["dragemod:drage"].initial_properties.visual == "sprite", "Styreentiteten bruger ikke sprite")
+		assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.visual == "mesh", "Den synlige model bruger ikke mesh")
 		assert(minetest.registered_entities["dragemod:drage_halsbaand"], "Halsbåndsentiteten mangler")
 		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
 		assert(sheep_definition and sheep_definition.can_despawn == false, "Fårs aflastning er ændret")

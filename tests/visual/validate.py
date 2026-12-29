@@ -6,6 +6,12 @@ import struct
 import zlib
 
 PHASES = (0, 4, 8, 12, 16, 20, 24, 28)
+FLIGHT_FRAMES = (0, 4, 5, 6, 10, 12, 15, 16, 20)
+FLIGHT_FILE_PREFIXES = {
+    "side": "flight-side-",
+    "front": "flight-front-",
+    "threequarter": "flight-threequarter-",
+}
 MOTION_START_Z = -1.5
 MOTION_SPEED = 0.12
 MOTION_PHASE_RATE = 0.24
@@ -25,6 +31,11 @@ MARKER_PATTERN = re.compile(
 MOTION_MARKER_PATTERN = re.compile(
     r"DRAGEMOD_MOTION_FRAME_(\d{2}) spiller=(\S+) controller=(\S+) visual=(\S+) "
     r"time=([0-9.]+) phase=([0-9.]+)"
+)
+FLIGHT_MARKER_PATTERN = re.compile(
+    r"(DRAGEMOD_FLIGHT_(SIDE|FRONT|THREEQUARTER)_FRAME_(\d{2})) "
+    r"spiller=(\S+) controller=(\S+) visual=(\S+) "
+    r"range=(\d+),(\d+) speed=([0-9.]+)"
 )
 
 
@@ -155,14 +166,51 @@ def validate_motion_positions(log_path):
     )
 
 
+def validate_flight_positions(log_path):
+    text = log_path.read_text(errors="replace")
+    observations = {}
+    for match in FLIGHT_MARKER_PATTERN.findall(text):
+        marker, _, _, player, controller, visual, first, last, speed = match
+        value = (player, controller, visual, int(first), int(last), float(speed))
+        require(
+            marker not in observations or observations[marker] == value,
+            f"{marker}: modstridende markører",
+        )
+        observations[marker] = value
+    expected_markers = set()
+    for view, (_, _, expected_player) in VIEWS.items():
+        for frame in FLIGHT_FRAMES:
+            marker = f"DRAGEMOD_FLIGHT_{view.upper()}_FRAME_{frame:02d}"
+            expected_markers.add(marker)
+            require(marker in observations, f"{view}: manglende flyvemarkør {marker}")
+            player, controller, visual, first, last, speed = observations[marker]
+            require(player == expected_player, f"{marker}: uventet spillerposition {player}")
+            require(
+                controller == "(0,80,0)" and visual == "(0,80,0)",
+                f"{marker}: uventede modelpositioner {controller} og {visual}",
+            )
+            require(first == frame and last == frame, f"{marker}: forkert frameområde {first},{last}")
+            require(speed == 0.0, f"{marker}: animationen er ikke frosset")
+    require(
+        set(observations) == expected_markers,
+        f"Uventede flyvemarkører: {sorted(set(observations) - expected_markers)}",
+    )
+    print("Flyvning: 27 markører med præcise frameområder og faste positioner")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
+    parser.add_argument("--flight", action="store_true")
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
+    require(not (args.motion and args.flight), "Kun én visuel serie kan vælges")
     expected_files = set()
-    if args.motion:
+    if args.flight:
+        for file_prefix in FLIGHT_FILE_PREFIXES.values():
+            expected_files.update(file_prefix + f"{frame:02d}" for frame in FLIGHT_FRAMES)
+    elif args.motion:
         expected_files = {f"motion-{index:02d}" for index in range(9)}
     else:
         for view, (file_prefix, _, _) in VIEWS.items():
@@ -176,7 +224,9 @@ def main():
     for name in sorted(expected_files):
         validate_png(args.output / f"{name}.png")
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
-    if args.motion:
+    if args.flight:
+        validate_flight_positions(args.server_log)
+    elif args.motion:
         validate_motion_positions(args.server_log)
     else:
         validate_positions(args.server_log)
