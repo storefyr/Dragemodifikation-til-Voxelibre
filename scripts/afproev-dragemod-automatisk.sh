@@ -1,0 +1,123 @@
+#!/bin/sh
+set -eu
+
+MOD_SHA=53590629931d04681b4427fc3163ff11e9da1e3a
+MOD_ARCHIVE_SHA256=ad61d860589f6ebde392ebe889041b2b4e09fe3d57142aebac13dabf006f4845
+IMAGE=docker.io/library/ubuntu:24.04
+RESULT_DIR=
+LOG=
+REPORTED=0
+
+fail() {
+	printf 'Fejl: %s\n' "$*" >&2
+	exit 1
+}
+
+show_purpose() {
+	cat <<__PURPOSE__
+Formål: Udfør automatiserede destinationskontroller af dragemodifikationen på Fedora Silverblue og fremlæg materiale til manuel visuel godkendelse.
+Scriptet henter den fastlåste version med SHA-256-kontrol og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container.
+Den nonstokastiske instans foretager den manuelle visuelle godkendelse. Scriptet godkender ikke dragens udseende eller bevægelser.
+Forudsætninger: Podman, curl, tar, sha256sum, netværk og ledig diskplads.
+Brug: sh $0
+__PURPOSE__
+}
+
+if [ "$#" -gt 1 ]; then
+	printf 'Brug: sh %s\n' "$0" >&2
+	exit 2
+fi
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+	show_purpose
+	exit 0
+fi
+if [ "$#" -ne 0 ]; then
+	printf 'Brug: sh %s\n' "$0" >&2
+	exit 2
+fi
+
+show_purpose
+
+for COMMAND in podman curl tar sha256sum; do
+	command -v "$COMMAND" >/dev/null 2>&1 || fail "Kommandoen $COMMAND mangler"
+done
+podman info >/dev/null 2>&1 || fail "Podman kunne ikke startes. Kontrollér Podman-tjenesten og brugerens rettigheder"
+
+RESULT_DIR=$(mktemp -d "$HOME/dragemod-resultat-XXXXXX")
+WORK=$(mktemp -d /tmp/dragemod-automatisk-XXXXXX)
+cleanup() {
+	STATUS=$?
+	trap - EXIT
+	set +e
+	rm -rf "$WORK"
+	if [ "$STATUS" -ne 0 ] && [ "$REPORTED" -eq 0 ]; then
+		printf 'AUTOMATISKE KONTROLLER: FEJLET (status %s)\n' "$STATUS" >&2
+		printf 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL\n' >&2
+		if [ -n "$RESULT_DIR" ]; then
+			printf 'Resultatmappe: %s\n' "$RESULT_DIR" >&2
+		fi
+		if [ -n "$LOG" ] && [ -f "$LOG" ]; then
+			printf 'Fejluddrag:\n' >&2
+			tail -80 "$LOG" >&2
+		fi
+	fi
+	exit "$STATUS"
+}
+trap cleanup EXIT
+LOG="$RESULT_DIR/output.log"
+printf 'Resultatmappe: %s\n' "$RESULT_DIR"
+
+ARCHIVE="$WORK/dragemod.tar.gz"
+curl -fsSL "https://codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" -o "$ARCHIVE"
+printf '%s  %s\n' "$MOD_ARCHIVE_SHA256" "$ARCHIVE" | sha256sum -c -
+mkdir -p "$WORK/mod"
+tar -xzf "$ARCHIVE" -C "$WORK/mod"
+MOD_ROOT="$WORK/mod/Dragemodifikation-til-Voxelibre-$MOD_SHA"
+[ -f "$MOD_ROOT/init.lua" ] || fail "Dragemodifikationens arkiv er ugyldigt"
+mkdir -p "$WORK/cache"
+
+set +e
+podman run --rm \
+	--volume "$MOD_ROOT:/src:ro,Z" \
+	--volume "$WORK/cache:/cache:Z" \
+	--volume "$RESULT_DIR:/result:Z" \
+	--workdir /src \
+	"$IMAGE" \
+	sh -c '
+		set -eu
+		export DEBIAN_FRONTEND=noninteractive
+		apt-get update
+		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
+		export DRAGEMOD_CACHE=/cache
+		mkdir -p /cache /result/static /result/motion
+		printf "\n=== Enhedstests ===\n"
+		lua5.1 tests/run.lua
+		printf "\n=== Numerisk model ===\n"
+		sh tests/model/run.sh
+		printf "\n=== Installation ===\n"
+		sh tests/install_test.sh
+		sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
+		printf "\n=== Integration ===\n"
+		sh tests/integration/run.sh
+		printf "\n=== Statiske visuelle kontroller ===\n"
+		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
+		printf "\n=== Kontinuerlige visuelle kontroller ===\n"
+		DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_VISUAL_OUTPUT=/result/motion sh tests/visual/run.sh
+	' > "$LOG" 2>&1
+STATUS=$?
+set -e
+
+if [ "$STATUS" -eq 0 ]; then
+	printf 'AUTOMATISKE KONTROLLER: BESTÅET\n'
+	grep -E 'afprøvninger bestået|Numerisk.*bestået|integrationstest.*bestået|Visuel validering bestået|Bevægelse:' "$LOG" | tail -20 || true
+	printf 'VISUEL GODKENDELSE: AFVENTER DEN NONSTOKASTISKE INSTANS\n'
+else
+	printf 'AUTOMATISKE KONTROLLER: FEJLET (status %s)\n' "$STATUS" >&2
+	printf 'Fejluddrag:\n' >&2
+	tail -80 "$LOG" >&2
+	printf 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL\n' >&2
+fi
+printf 'Billeder: %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion"
+printf 'Fuld output: %s\n' "$LOG"
+REPORTED=1
+exit "$STATUS"
