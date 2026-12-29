@@ -101,6 +101,7 @@ grep -Fq 'DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh' "$COMM
 grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_YAW=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_FLIGHT=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_RIDE_FLIGHT=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_CAMERA_MODE=third_front' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_CAMERA_MODE=first' "$COMMAND_LOG"
 RESULT_DIR=$(sed -n 's/^Resultatmappe: //p' "$WORK/success.log" | tail -1)

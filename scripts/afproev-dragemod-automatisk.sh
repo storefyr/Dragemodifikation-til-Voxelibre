@@ -104,7 +104,7 @@ podman run --rm \
 		apt-get update
 		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
 		export DRAGEMOD_CACHE=/cache
-		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first
+		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first /result/ride-flight
 		printf "\n=== Enhedstests ===\n"
 		lua5.1 tests/run.lua
 		printf "\n=== Numerisk model ===\n"
@@ -127,6 +127,8 @@ podman run --rm \
 		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=third DRAGEMOD_VISUAL_OUTPUT=/result/ride-third sh tests/visual/run.sh
 		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=third_front DRAGEMOD_VISUAL_OUTPUT=/result/ride-front sh tests/visual/run.sh
 		DRAGEMOD_VISUAL_RIDE=1 DRAGEMOD_VISUAL_CAMERA_MODE=first DRAGEMOD_VISUAL_OUTPUT=/result/ride-first sh tests/visual/run.sh
+		printf "\n=== Monterede visuelle flyvekontroller ===\n"
+		DRAGEMOD_VISUAL_RIDE_FLIGHT=1 DRAGEMOD_VISUAL_CAMERA_MODE=third DRAGEMOD_VISUAL_OUTPUT=/result/ride-flight sh tests/visual/run.sh
 	' > "$LOG" 2>&1 &
 PODMAN_PID=$!
 tail -f -s 0.1 --pid="$PODMAN_PID" "$LOG" &

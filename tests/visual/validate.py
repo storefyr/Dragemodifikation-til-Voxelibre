@@ -35,7 +35,7 @@ MOTION_MARKER_PATTERN = re.compile(
     r"time=([0-9.]+) phase=([0-9.]+)"
 )
 FLIGHT_MARKER_PATTERN = re.compile(
-    r"(DRAGEMOD_FLIGHT_(SIDE|FRONT|THREEQUARTER)_FRAME_(\d{2})) "
+    r"(DRAGEMOD_FLIGHT_(SIDE|FRONT|THREEQUARTER|RIDE)_FRAME_(\d{2})) "
     r"spiller=(\S+) controller=(\S+) visual=(\S+) "
     r"range=(\d+),(\d+) speed=([0-9.]+)"
 )
@@ -338,6 +338,39 @@ def validate_flight_positions(log_path):
     print("Flyvning: 27 markører med præcise frameområder og faste positioner")
 
 
+def validate_ride_flight_positions(log_path):
+    text = log_path.read_text(errors="replace")
+    observations = {}
+    for match in FLIGHT_MARKER_PATTERN.findall(text):
+        marker, view, _, player, controller, visual, first, last, speed = match
+        if view != "RIDE":
+            continue
+        value = (player, controller, visual, int(first), int(last), float(speed))
+        require(
+            marker not in observations or observations[marker] == value,
+            f"{marker}: modstridende markører",
+        )
+        observations[marker] = value
+    expected_markers = set()
+    for frame in FLIGHT_FRAMES:
+        marker = f"DRAGEMOD_FLIGHT_RIDE_FRAME_{frame:02d}"
+        expected_markers.add(marker)
+        require(marker in observations, f"Manglende monteret flyvemarkør {marker}")
+        player, controller, visual, first, last, speed = observations[marker]
+        require(player != "mangler", f"{marker}: spillerpositionen mangler")
+        require(
+            controller == "(0,80,0)" and visual == "(0,80,0)",
+            f"{marker}: uventede modelpositioner {controller} og {visual}",
+        )
+        require(first == frame and last == frame, f"{marker}: forkert frameområde {first},{last}")
+        require(speed == 0.0, f"{marker}: animationen er ikke frosset")
+    require(
+        set(observations) == expected_markers,
+        f"Uventede monterede flyvemarkører: {sorted(set(observations) - expected_markers)}",
+    )
+    print("Monteret flyvning: 9 markører med frosne frames og faste modelpositioner")
+
+
 def validate_ride_position(log_path, camera_mode, camera_z, fov_multiplier):
     text = log_path.read_text(errors="replace")
     matches = RIDE_MARKER_PATTERN.findall(text)
@@ -377,6 +410,7 @@ def main():
     parser.add_argument("--flight", action="store_true")
     parser.add_argument("--yaw", action="store_true")
     parser.add_argument("--ride", action="store_true")
+    parser.add_argument("--ride-flight", action="store_true")
     parser.add_argument("--camera-mode", choices=("first", "third", "third_front"), default="third")
     parser.add_argument("--camera-z", type=float, default=-5.0)
     parser.add_argument("--fov-multiplier", type=float, default=0.0)
@@ -384,12 +418,14 @@ def main():
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
     require(
-        sum(bool(selected) for selected in (args.motion, args.flight, args.yaw, args.ride)) <= 1,
+        sum(bool(selected) for selected in (args.motion, args.flight, args.yaw, args.ride, args.ride_flight)) <= 1,
         "Kun én visuel serie kan vælges",
     )
     expected_files = set()
     if args.yaw:
         expected_files = {f"yaw-{angle:03d}" for angle in YAW_ANGLES}
+    elif args.ride_flight:
+        expected_files = {f"ride-flight-{frame:02d}" for frame in FLIGHT_FRAMES}
     elif args.ride:
         expected_files = {f"ride-{args.camera_mode}"}
     elif args.flight:
@@ -411,6 +447,8 @@ def main():
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
     if args.yaw:
         validate_yaw(args.output, args.server_log)
+    elif args.ride_flight:
+        validate_ride_flight_positions(args.server_log)
     elif args.ride:
         validate_ride_position(args.server_log, args.camera_mode, args.camera_z, args.fov_multiplier)
     elif args.flight:

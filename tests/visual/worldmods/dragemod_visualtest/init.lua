@@ -14,9 +14,10 @@ local VIEW_POSITIONS = {
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
-local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false)
+local RIDE_FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_ride_flight", false)
+local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false) or RIDE_FLIGHT_ENABLED
 local YAW_ENABLED = minetest.settings:get_bool("dragemod_visual_yaw", false)
-local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false)
+local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false) or RIDE_FLIGHT_ENABLED
 local RIDE_CAMERA_MODE = minetest.settings:get("dragemod_visual_camera_mode") or "third"
 local RIDE_CAMERA_Z = tonumber(minetest.settings:get("dragemod_visual_camera_z"))
 local RIDE_FOV_MULTIPLIER = tonumber(minetest.settings:get("dragemod_visual_fov_multiplier"))
@@ -441,6 +442,15 @@ local function start_visual_sequence(player_name)
 	if YAW_ENABLED then
 		for index, degrees in ipairs({0, 90, 180, 270}) do
 			schedule_controller_yaw(player_name, degrees, 5 + (index - 1) * 5)
+		end
+		return
+	end
+	if RIDE_FLIGHT_ENABLED then
+		minetest.after(5, function()
+			emit_ride_marker(player_name)
+		end)
+		for index, frame in ipairs(FLIGHT_FRAMES) do
+			schedule_flight_frame(player_name, "ride", frame, 5 + (index - 1) * 5)
 		end
 		return
 	end
