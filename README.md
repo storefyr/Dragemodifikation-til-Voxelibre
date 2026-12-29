@@ -111,6 +111,8 @@ Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrol
 
 Den visuelle gangtest kræver desuden `xdotool` og `xvfb-run` og startes med `DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh`. Testen optager neutralstillingen og otte gangfaser fra side, front og trekvart, i alt 27 PNG-filer. `tests/visual/validate.py` kontrollerer derefter automatisk filintegritet og konstante positioner. Billederne og kørselsloggene ligger i en entydig midlertidig mappe; `DRAGEMOD_VISUAL_OUTPUT` kan vælge en anden outputmappe, og `DRAGEMOD_CACHE` genbruger verificerede downloadarkiver.
 
+Med `DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh` optages i stedet ni billeder i langsom gengivelse med fast kamera. Validatoren kontrollerer filintegritet samt sammenhængen mellem tid, kropsposition og gangfase. Den langsomme gengivelse ligger udelukkende i testtilpasningen og ændrer ikke modifikationens normale hastighed.
+
 ## Grafik og licens
 
 Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.

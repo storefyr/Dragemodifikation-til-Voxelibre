@@ -6,6 +6,9 @@ import struct
 import zlib
 
 PHASES = (0, 4, 8, 12, 16, 20, 24, 28)
+MOTION_START_Z = -1.5
+MOTION_SPEED = 0.12
+MOTION_PHASE_RATE = 0.24
 VIEWS = {
     "side": ("", "DRAGEMOD_VISUAL_", "(14,81.375,0)"),
     "front": ("front-", "DRAGEMOD_VISUAL_FRONT_", "(0,81.375,14)"),
@@ -18,6 +21,10 @@ VIEWS = {
 MARKER_PATTERN = re.compile(
     r"(DRAGEMOD_VISUAL_(?:(?:FRONT|THREEQUARTER)_)?(?:NEUTRAL|PHASE_\d+)) "
     r"spiller=(\S+) controller=(\S+) visual=(\S+)"
+)
+MOTION_MARKER_PATTERN = re.compile(
+    r"DRAGEMOD_MOTION_FRAME_(\d{2}) spiller=(\S+) controller=(\S+) visual=(\S+) "
+    r"time=([0-9.]+) phase=([0-9.]+)"
 )
 
 
@@ -93,15 +100,74 @@ def validate_positions(log_path):
     )
 
 
+def position_values(position):
+    values = tuple(float(value) for value in position.strip("()").split(","))
+    require(len(values) == 3, f"Ugyldig position: {position}")
+    return values
+
+
+def validate_motion_positions(log_path):
+    text = log_path.read_text(errors="replace")
+    observations = {}
+    for frame, player, controller, visual, time_value, phase in MOTION_MARKER_PATTERN.findall(text):
+        index = int(frame)
+        value = (player, controller, visual, float(time_value), float(phase))
+        require(
+            index not in observations or observations[index] == value,
+            f"Bevægelsesframe {index}: modstridende markører",
+        )
+        observations[index] = value
+    require(set(observations) == set(range(9)), "Bevægelsesserien mangler markører")
+    previous_time = None
+    previous_z = None
+    first_time = None
+    first_z = None
+    for index in range(9):
+        player, controller, visual, time_value, phase = observations[index]
+        require(player == "(14,81.375,0)", f"Frame {index}: kameraet flyttede sig")
+        controller_values = position_values(controller)
+        visual_values = position_values(visual)
+        require(controller_values[:2] == (0.0, 80.0), f"Frame {index}: forkert controllerposition")
+        require(visual_values[:2] == (0.0, 80.0), f"Frame {index}: forkert modelposition")
+        controller_z = controller_values[2]
+        visual_z = visual_values[2]
+        require(abs(controller_z - visual_z) < 0.25, f"Frame {index}: modellen følger ikke controlleren")
+        expected_z = MOTION_START_Z + MOTION_SPEED * time_value
+        require(abs(controller_z - expected_z) < 0.05, f"Frame {index}: Z og tid er ikke synkroniserede")
+        require(0.0 <= phase < 1.0, f"Frame {index}: ugyldig gangfase {phase}")
+        expected_phase = (time_value * MOTION_PHASE_RATE) % 1.0
+        phase_error = abs(phase - expected_phase)
+        phase_error = min(phase_error, 1.0 - phase_error)
+        require(phase_error < 0.0005, f"Frame {index}: gangfasen følger ikke tiden")
+        if previous_time is not None:
+            require(time_value > previous_time, f"Frame {index}: tiden står stille")
+            require(controller_z > previous_z, f"Frame {index}: dragen bevæger sig ikke fremad")
+        else:
+            first_time = time_value
+            first_z = controller_z
+        previous_time = time_value
+        previous_z = controller_z
+    require(previous_time - first_time >= 20.0, "Bevægelsesserien er for kort")
+    require(previous_z - first_z >= 2.0, "Bevægelsesserien dækker for lidt afstand")
+    print(
+        f"Bevægelse: 9 markører; tid={first_time:.3f}–{previous_time:.3f} s, "
+        f"Z={first_z:.3f}–{previous_z:.3f}, fast kamera"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--motion", action="store_true")
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
     expected_files = set()
-    for view, (file_prefix, _, _) in VIEWS.items():
-        expected_files.add(file_prefix + "neutral")
-        expected_files.update(file_prefix + f"phase-{phase:02d}" for phase in PHASES)
+    if args.motion:
+        expected_files = {f"motion-{index:02d}" for index in range(9)}
+    else:
+        for view, (file_prefix, _, _) in VIEWS.items():
+            expected_files.add(file_prefix + "neutral")
+            expected_files.update(file_prefix + f"phase-{phase:02d}" for phase in PHASES)
     actual_files = {path.stem for path in args.output.glob("*.png")}
     require(
         actual_files == expected_files,
@@ -110,7 +176,10 @@ def main():
     for name in sorted(expected_files):
         validate_png(args.output / f"{name}.png")
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
-    validate_positions(args.server_log)
+    if args.motion:
+        validate_motion_positions(args.server_log)
+    else:
+        validate_positions(args.server_log)
     print("Visuel validering bestået")
 
 

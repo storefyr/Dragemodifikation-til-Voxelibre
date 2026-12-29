@@ -30,4 +30,12 @@ Den numeriske model målte den faktiske standfase efter neutralblending. Ved sty
 - `sh tests/model/run.sh` består med uændrede sålmål og deterministisk `gait.lua`.
 - Den faktiske VoxeLibre-integrationstest består efter den dynamiske opdateringsgrænse, inklusive fasekontrol ved 6 blokke/s.
 - Den statiske visuelle test består igen med alle 27 komplette billeder og korrekte positioner.
-- En separat kontinuerlig visuel bevægelsessekvens er stadig næste trin; de statiske billeder alene dokumenterer ikke fraværet af fodglidning.
+
+## Kontinuerlig langsom gengivelse
+
+- `DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh` vælger et separat testforløb med ni billeder og fast sidekamera. Produktionskoden er ikke ændret til langsom gengivelse.
+- Testtilpasningen lader hastighetsaflæsningen returnere 2,4 blokke/s og skalerer `dtime` med 0,05. Den faktiske kropshastighed bliver 0,12 blokke/s, og gangfasen fremskrides 0,24 cyklusser/s, så forholdet mellem krop og sål bevares.
+- Alle ni PNG-filer består integritetskontrollen. Telemetrien dækker tid 1,012–24,971 s og Z −1,379–1,497; controller og synlig model følges, og spillerens kamera er konstant.
+- Validatoren kontrollerer `Z = -1,5 + 0,12 × tid` og `phase = 0,24 × tid` med tolerance 0,0005 for fasen. Alle ni markører består.
+- `docs/session10-motion-kontakt.jpg` er et 1104×627 JPEG-ark på 78.368 bytes. Felterne er beskåret med `720x360+120+150` og nedskaleret til 360×180.
+- Kontaktarket viser skiftende bensving over flere cyklusser uden tydelig jordpenetration. Det er stadig ni diskrete stikprøver, så det beviser ikke nul glidning i hvert billede; den numeriske fasekobling og telemetrien er de primære beviser for rettelsen.

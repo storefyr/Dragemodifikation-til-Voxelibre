@@ -50,6 +50,7 @@ done
 
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
+MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
 if [ -d "$OUTPUT" ] && [ -n "$(find "$OUTPUT" -mindepth 1 -print -quit)" ]; then
 	printf 'Outputmappen er ikke tom: %s\n' "$OUTPUT" >&2
 	exit 1
@@ -121,6 +122,9 @@ active_object_send_range_blocks = 64
 dragemod:drage = 0,1
 dragemod_startdrage = false
 __MINETEST_CONF__
+if [ "$MOTION" = "1" ]; then
+	printf 'dragemod_visual_motion = true\n' >> "$CONFIG"
+fi
 
 PASSWORD_FILE="$WORK/client-password"
 python3 - <<PY > "$PASSWORD_FILE"
@@ -253,9 +257,16 @@ capture_view() {
 	done
 }
 
-capture_view side ''
-capture_view front 'front-'
-capture_view threequarter 'threequarter-'
+if [ "$MOTION" = "1" ]; then
+	for FRAME in 00 01 02 03 04 05 06 07 08; do
+		wait_for_marker "DRAGEMOD_MOTION_FRAME_$FRAME"
+		capture "motion-$FRAME"
+	done
+else
+	capture_view side ''
+	capture_view front 'front-'
+	capture_view threequarter 'threequarter-'
+fi
 printf 'Visuelle screenshots gemt i %s\n' "$OUTPUT"
 __VISUAL_CLIENT__
 chmod +x "$WORK/client.sh"
@@ -279,6 +290,10 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION
 timeout 360 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
-python3 "$ROOT/tests/visual/validate.py" "$OUTPUT" "$WORK/server-output.log"
+if [ "$MOTION" = "1" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --motion "$OUTPUT" "$WORK/server-output.log"
+else
+	python3 "$ROOT/tests/visual/validate.py" "$OUTPUT" "$WORK/server-output.log"
+fi

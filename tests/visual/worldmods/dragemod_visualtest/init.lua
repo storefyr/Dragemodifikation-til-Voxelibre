@@ -13,6 +13,13 @@ local VIEW_POSITIONS = {
 }
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
+local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
+local MOTION_TIME_SCALE = 0.05
+local MOTION_PROXY_SPEED = 2.4
+local MOTION_SPEED = MOTION_PROXY_SPEED * MOTION_TIME_SCALE
+local MOTION_START_Z = -1.5
+local motion_active = false
+local motion_time = 0
 
 local function reset_controller()
 	if not controller_object or not controller_object:get_pos() then
@@ -91,6 +98,20 @@ local function build_scene()
 	visual_entity = entity._visual:get_luaentity()
 	local original_on_step = visual_entity.on_step
 	visual_entity.on_step = function(self, dtime)
+		if motion_active then
+			local real_object = controller_entity.object
+			controller_entity.object = {
+				get_velocity = function()
+					return vector.new(0, 0, MOTION_PROXY_SPEED)
+				end,
+			}
+			local ok, result = pcall(original_on_step, self, dtime * MOTION_TIME_SCALE)
+			controller_entity.object = real_object
+			if not ok then
+				error(result)
+			end
+			return result
+		end
 		if self._visual_freeze_phase ~= nil then
 			self._walk_phase = self._visual_freeze_phase
 			self._walk_strength = self._visual_freeze_strength
@@ -98,7 +119,17 @@ local function build_scene()
 		end
 		return original_on_step(self, dtime)
 	end
-	entity.do_custom = function(self)
+	entity.do_custom = function(self, dtime)
+		if motion_active then
+			motion_time = motion_time + dtime
+			reset_controller()
+			controller_object:set_pos({
+				x = DRAGON_POSITION.x,
+				y = DRAGON_POSITION.y,
+				z = MOTION_START_Z + MOTION_SPEED * motion_time,
+			})
+			return false
+		end
 		reset_controller()
 		return false
 	end
@@ -172,7 +203,55 @@ local function schedule_view(player_name, view, start_delay)
 	end
 end
 
+local function emit_motion_frame(index)
+	local player_position = visual_player and visual_player:get_pos()
+	local controller_position = controller_object and controller_object:get_pos()
+	local visual_position = visual_entity.object:get_pos()
+	local marker = string.format(
+		"DRAGEMOD_MOTION_FRAME_%02d spiller=%s controller=%s visual=%s time=%.3f phase=%.6f",
+		index,
+		player_position and minetest.pos_to_string(player_position) or "mangler",
+		controller_position and minetest.pos_to_string(controller_position) or "mangler",
+		visual_position and minetest.pos_to_string(visual_position) or "mangler",
+		motion_time,
+		visual_entity._walk_phase or 0
+	)
+	minetest.log("action", marker)
+	print(marker)
+end
+
+local function schedule_motion_frame(index, delay)
+	minetest.after(delay, function()
+		emit_motion_frame(index)
+	end)
+end
+
+local function start_motion_sequence()
+	minetest.after(5, function()
+		reset_controller()
+		reset_player(visual_player, "side")
+		controller_object:set_pos({
+			x = DRAGON_POSITION.x,
+			y = DRAGON_POSITION.y,
+			z = MOTION_START_Z,
+		})
+		motion_time = 0
+		visual_entity._walk_phase = 0
+		visual_entity._walk_strength = 1
+		visual_entity._pose_timer = 0.08
+		motion_active = true
+	end)
+	schedule_motion_frame(0, 6)
+	for index = 1, 8 do
+		schedule_motion_frame(index, 6 + index * 3)
+	end
+end
+
 local function start_visual_sequence(player_name)
+	if MOTION_ENABLED then
+		start_motion_sequence()
+		return
+	end
 	for index, view in ipairs({"side", "front", "threequarter"}) do
 		schedule_view(player_name, view, 5 + (index - 1) * 45)
 	end
