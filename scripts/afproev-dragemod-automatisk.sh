@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-MOD_SHA=53590629931d04681b4427fc3163ff11e9da1e3a
-MOD_ARCHIVE_SHA256=ad61d860589f6ebde392ebe889041b2b4e09fe3d57142aebac13dabf006f4845
+MOD_SHA=c2ef900effb392d4ae0820f29880a0101b7c792e
+MOD_ARCHIVE_SHA256=d136d5304025b387702fd5d16f585e8c251b939e78a39064d82a36c8f5ca7456
 IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
@@ -104,7 +104,7 @@ podman run --rm \
 		apt-get update
 		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
 		export DRAGEMOD_CACHE=/cache
-		mkdir -p /cache /result/static /result/motion
+		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight
 		printf "\n=== Enhedstests ===\n"
 		lua5.1 tests/run.lua
 		printf "\n=== Numerisk model ===\n"
@@ -118,6 +118,10 @@ podman run --rm \
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
 		printf "\n=== Kontinuerlige visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_VISUAL_OUTPUT=/result/motion sh tests/visual/run.sh
+		printf "\n=== Visuelle rotationskontroller ===\n"
+		DRAGEMOD_VISUAL_YAW=1 DRAGEMOD_VISUAL_OUTPUT=/result/yaw sh tests/visual/run.sh
+		printf "\n=== Visuelle flyvekontroller ===\n"
+		DRAGEMOD_VISUAL_FLIGHT=1 DRAGEMOD_VISUAL_OUTPUT=/result/flight sh tests/visual/run.sh
 	' > "$LOG" 2>&1 &
 PODMAN_PID=$!
 tail -f -s 0.1 --pid="$PODMAN_PID" "$LOG" &
@@ -139,7 +143,7 @@ else
 	tail -80 "$LOG" >&2
 	printf 'VISUEL GODKENDELSE: BLOKERET AF AUTOMATISK FEJL\n' >&2
 fi
-printf 'Supplerende billeder til syntetisatoranalyse: %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion"
+printf 'Supplerende billeder til syntetisatoranalyse: %s, %s, %s og %s\n' "$RESULT_DIR/static" "$RESULT_DIR/motion" "$RESULT_DIR/yaw" "$RESULT_DIR/flight"
 printf 'Fuld output: %s\n' "$LOG"
 REPORTED=1
 exit "$STATUS"

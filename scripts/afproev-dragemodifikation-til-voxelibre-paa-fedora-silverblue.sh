@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=a4a1e19eb3dd4c553a81438e3f4bab5b2e75510c
-MOD_ARCHIVE_SHA256=303cb7870b4e6688a5db50fe02b0bba06ee4303cd882a71d9c19e93c2ced75f3
+MOD_SHA=c2ef900effb392d4ae0820f29880a0101b7c792e
+MOD_ARCHIVE_SHA256=d136d5304025b387702fd5d16f585e8c251b939e78a39064d82a36c8f5ca7456
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
@@ -19,8 +19,8 @@ show_purpose() {
 	cat <<__PURPOSE__
 Formål: Forbered og start en praktisk afprøvning af dragemodifikationen i VoxeLibre på Fedora Silverblue.
 Scriptet lukker en kørende Luanti, henter fastlåste versioner med SHA-256-kontrol, forbereder en verden og starter derefter Luanti.
-Det er ikke en automatisk godkendelse: Gang, vinger, rytterkontakt, kameraafstand og overgange skal vurderes visuelt i den startede verden.
-Kontrollér især tredjepersonskameraet bagfra og front samt rytterkontakten under gang og flyvning.
+Det er ikke en automatisk godkendelse: Retning, gang, vinger, rytterkontakt, kameraafstand og overgange skal vurderes visuelt i den startede verden.
+Kontrollér især kameraafstand bagfra og front samt dragens retning, gang, rytterkontakt og vingeartefakter under gang og flyvning.
 Brug: sh $0 [verdensmappe]
 __PURPOSE__
 }
@@ -178,7 +178,7 @@ set_world_setting load_mod_dragemod_testkreativ true
 
 printf 'Dragemod-version: %s\n' "$MOD_SHA"
 printf 'Dragemod, kreativ testtilstand og klart vejr er installeret og aktiveret i %s\n' "$WORLD"
-printf 'Kontrollér kameraafstand bagfra og front samt rytterkontakt under gang og flyvning.\n'
+printf 'Kontrollér kameraafstand bagfra og front samt dragens retning, gang, rytterkontakt og vingeartefakter under gang og flyvning.\n'
 trap - EXIT
 rm -rf "$WORK"
 flatpak run "$APP_ID" --world "$WORLD" --go

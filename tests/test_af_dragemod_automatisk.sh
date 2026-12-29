@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-automatisk-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=53590629931d04681b4427fc3163ff11e9da1e3a
+MOD_SHA=c2ef900effb392d4ae0820f29880a0101b7c792e
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
 COMMAND_LOG="$WORK/commands.log"
@@ -98,6 +98,8 @@ grep -Fq 'docker.io/library/ubuntu:24.04' "$COMMAND_LOG"
 grep -Fq 'apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool' "$COMMAND_LOG"
 grep -Fq 'sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_YAW=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_FLIGHT=1' "$COMMAND_LOG"
 RESULT_DIR=$(sed -n 's/^Resultatmappe: //p' "$WORK/success.log" | tail -1)
 test -n "$RESULT_DIR"
 test -d "$RESULT_DIR"
