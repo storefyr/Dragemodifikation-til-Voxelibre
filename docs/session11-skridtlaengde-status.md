@@ -25,12 +25,19 @@ Planlagt sålhøjde er 2,888978. Meshminimum er 2,643959 på `leg.middle.left`, 
 - `sh tests/model/run.sh`: numerisk validering og reproducerbar generering bestået.
 - `DRAGEMOD_CACHE=/tmp/dragemod-session11-cache-e2b8c33 sh tests/integration/run.sh`: VoxeLibre-integration med automatisk klient bestået.
 - Den faste visuelle serie bestod 27 komplette PNG-filer og alle 27 positionsmarkører med faserne 0, 16, 32, 48, 64, 80, 96 og 112.
+- Den kontinuerlige visuelle bevægelsesserie bestod ni komplette PNG-filer og ni markører med `MOTION_PHASE_RATE = 0.12`. Tiden løb fra 1,015 til 24,980 sekunder, Z fra -1,378 til 1,498, og kameraet stod fast.
+- Flyveserien bestod 27 komplette PNG-filer og 27 markører. Alle ni frames blev kontrolleret fra tre kameravinkler med præcise frameområder, animationshastighed 0 og faste positioner.
 - Lua- og skalsyntaks samt `git diff --check` bestod.
+
+## CI for checkpoint 2cd1ca9
+
+- [Pushkørsel 52581079455](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52581079455): `success` efter 1 minut og 54 sekunder.
+- [Pull request-kørsel 52581088737](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52581088737): `success` efter 2 minutter og 26 sekunder.
+- Begge kørsler brugte commit `2cd1ca9af780b125271ca0b888b7c63519ea020d`.
 
 ## Åbne punkter
 
-- Den kontinuerlige visuelle bevægelsesserie blev afbrudt før et resultat forelå og skal køres igen med `MOTION_PHASE_RATE = 0.12`.
-- Flyveserien skal køres igen mod den nye gangfil, selv om flyveanimationen ikke er ændret.
+- Den automatiserede visuelle validering kontrollerer billedintegritet, positioner, faser og frameområder. Den erstatter ikke manuel destinationskontrol af de resterende observationer.
 - Tredjepersonskameraerne står fortsat for tæt på spillerfiguren. Kameraoffsets må ikke forveksles med det bekræftede rytteroffset.
 - Flimmer ved maksimal opstigning er fortsat ikke årsagsisoleret. Flyvehastigheden må ikke sænkes uden en ny mekanismemåling.
 - Egentlig geometrisk klipning på destinationsmaskinellet er ikke udelukket efter belysningsrettelsen.
