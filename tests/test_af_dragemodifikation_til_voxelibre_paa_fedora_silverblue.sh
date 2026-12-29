@@ -101,7 +101,12 @@ run_script() {
 }
 
 cd "$WORK"
-run_script
+run_script --help > "$WORK/hjaelp.log"
+grep -q '^Formål:' "$WORK/hjaelp.log"
+grep -Fq 'Det er ikke en automatisk godkendelse:' "$WORK/hjaelp.log"
+grep -Fq "Brug: sh $SCRIPT [verdensmappe]" "$WORK/hjaelp.log"
+run_script > "$WORK/foerste-koersel.log"
+grep -q '^Formål:' "$WORK/foerste-koersel.log"
 USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
 WORLD="$USER_PATH/worlds/dragemod"
 test -f "$WORLD/world.mt"

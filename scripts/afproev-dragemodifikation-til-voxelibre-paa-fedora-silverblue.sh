@@ -15,10 +15,25 @@ fail() {
 	exit 1
 }
 
+show_purpose() {
+	cat <<__PURPOSE__
+Formål: Forbered og start en praktisk afprøvning af dragemodifikationen i VoxeLibre på Fedora Silverblue.
+Scriptet lukker en kørende Luanti, henter fastlåste versioner med SHA-256-kontrol, forbereder en verden og starter derefter Luanti.
+Det er ikke en automatisk godkendelse: Gang, vinger og overgange skal vurderes visuelt i den startede verden.
+Brug: sh $0 [verdensmappe]
+__PURPOSE__
+}
+
 if [ "$#" -gt 1 ]; then
 	printf 'Brug: %s [verdensmappe]\n' "$0" >&2
 	exit 2
 fi
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+	show_purpose
+	exit 0
+fi
+
+show_purpose
 
 for command in flatpak curl tar sha256sum; do
 	command -v "$command" >/dev/null 2>&1 || fail "Kommandoen $command mangler"
