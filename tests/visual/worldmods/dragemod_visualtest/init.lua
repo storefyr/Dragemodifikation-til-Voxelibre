@@ -19,7 +19,10 @@ local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", fals
 local YAW_ENABLED = minetest.settings:get_bool("dragemod_visual_yaw", false)
 local RIDE_ENABLED = minetest.settings:get_bool("dragemod_visual_ride", false) or RIDE_FLIGHT_ENABLED
 local RIDE_CAMERA_MODE = minetest.settings:get("dragemod_visual_camera_mode") or "third"
+local RIDE_LOOK_HORIZONTAL = tonumber(minetest.settings:get("dragemod_visual_look_horizontal"))
+local RIDE_LOOK_VERTICAL = tonumber(minetest.settings:get("dragemod_visual_look_vertical"))
 local RIDE_CAMERA_Z = tonumber(minetest.settings:get("dragemod_visual_camera_z"))
+local RIDE_CAMERA_Y = tonumber(minetest.settings:get("dragemod_visual_camera_y"))
 local RIDE_FOV_MULTIPLIER = tonumber(minetest.settings:get("dragemod_visual_fov_multiplier"))
 local FLIGHT_FRAMES = {0, 4, 5, 6, 10, 12, 15, 16, 20}
 local LIGHT_MODE = minetest.settings:get("dragemod_visual_light_mode") or "full"
@@ -214,16 +217,20 @@ local function prepare_ride(player)
 		assert(entity.driver == player, "Spilleren kunne ikke montere dragen")
 	end
 	player:set_camera({mode = RIDE_CAMERA_MODE})
-	if RIDE_CAMERA_Z then
-		local first = player:get_eye_offset()
-		local offset = {x = 0, y = 0, z = RIDE_CAMERA_Z}
+	if RIDE_CAMERA_Y or RIDE_CAMERA_Z then
+		local first, back = player:get_eye_offset()
+		local offset = {
+			x = 0,
+			y = RIDE_CAMERA_Y or back.y,
+			z = RIDE_CAMERA_Z or back.z,
+		}
 		player:set_eye_offset(first, offset, offset)
 	end
 	if RIDE_FOV_MULTIPLIER then
 		player:set_fov(RIDE_FOV_MULTIPLIER, true, 0)
 	end
-	player:set_look_horizontal(math.pi / 2)
-	player:set_look_vertical(-0.12)
+	player:set_look_horizontal(RIDE_LOOK_HORIZONTAL or math.pi / 2)
+	player:set_look_vertical(RIDE_LOOK_VERTICAL or -0.12)
 end
 
 local function emit_ride_marker(player_name)

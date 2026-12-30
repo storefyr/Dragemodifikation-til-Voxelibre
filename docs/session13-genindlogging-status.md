@@ -85,4 +85,6 @@ Verifikation før checkpoint:
 - `lua5.1 tests/run.lua`: 47 afprøvninger bestået, 0 fejlede. Emerge-testen kontrollerer nu nul erstatningsspawns, bevaret identitet `7` og to forceload-forsøg.
 - Nær faktisk integration: bestået, `/tmp/dragemod-integration-Q0Lt1q`.
 - Fjern faktisk integration med afstand 200: bestået, `/tmp/dragemod-integration-eQEtfB`.
-- Push- og pull request-CI afventer på dette checkpoint. Destinationens to genindlogningsfejl er stadig ikke bekræftet rettet.
+- [Pushkørsel 52642976336](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52642976336): bestået for checkpoint `885b227757cb8aad22abdf41288ecb2df7f45dd5`.
+- [Pull request-kørsel 52642986188](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52642986188): bestået for samme checkpoint.
+- Destinationens to genindlogningsfejl er stadig ikke bekræftet rettet. Den grønne CI dokumenterer kun de automatiserede nær- og fjernsager.

@@ -56,10 +56,14 @@ YAW=${DRAGEMOD_VISUAL_YAW:-0}
 RIDE=${DRAGEMOD_VISUAL_RIDE:-0}
 RIDE_FLIGHT=${DRAGEMOD_VISUAL_RIDE_FLIGHT:-0}
 CAMERA_MODE=${DRAGEMOD_VISUAL_CAMERA_MODE:-third}
+LOOK_HORIZONTAL=${DRAGEMOD_VISUAL_LOOK_HORIZONTAL:-}
+LOOK_VERTICAL=${DRAGEMOD_VISUAL_LOOK_VERTICAL:-}
 CAMERA_Z=${DRAGEMOD_VISUAL_CAMERA_Z:-}
+CAMERA_Y=${DRAGEMOD_VISUAL_CAMERA_Y:-}
 FOV_MULTIPLIER=${DRAGEMOD_VISUAL_FOV_MULTIPLIER:-}
 EXPECTED_FOV_MULTIPLIER=${DRAGEMOD_VISUAL_EXPECT_FOV_MULTIPLIER:-0}
 EXPECTED_CAMERA_Z=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Z:--5}
+EXPECTED_CAMERA_Y=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Y:-0}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
 CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-mesh_empty}
 case "$LIGHT_MODE" in
@@ -166,12 +170,21 @@ fi
 if [ "$RIDE" = "1" ] || [ "$RIDE_FLIGHT" = "1" ]; then
 	printf 'dragemod_visual_ride = true\n' >> "$CONFIG"
 	printf 'dragemod_visual_camera_mode = %s\n' "$CAMERA_MODE" >> "$CONFIG"
+	if [ -n "$LOOK_HORIZONTAL" ]; then
+		printf 'dragemod_visual_look_horizontal = %s\n' "$LOOK_HORIZONTAL" >> "$CONFIG"
+	fi
+	if [ -n "$LOOK_VERTICAL" ]; then
+		printf 'dragemod_visual_look_vertical = %s\n' "$LOOK_VERTICAL" >> "$CONFIG"
+	fi
 	if [ "$RIDE_FLIGHT" = "1" ]; then
 		printf 'dragemod_visual_flight = true\n' >> "$CONFIG"
 		printf 'dragemod_visual_ride_flight = true\n' >> "$CONFIG"
 	fi
 	if [ -n "$CAMERA_Z" ]; then
 		printf 'dragemod_visual_camera_z = %s\n' "$CAMERA_Z" >> "$CONFIG"
+	fi
+	if [ -n "$CAMERA_Y" ]; then
+		printf 'dragemod_visual_camera_y = %s\n' "$CAMERA_Y" >> "$CONFIG"
 	fi
 	if [ -n "$FOV_MULTIPLIER" ]; then
 		printf 'dragemod_visual_fov_multiplier = %s\n' "$FOV_MULTIPLIER" >> "$CONFIG"
@@ -405,7 +418,7 @@ if [ "$YAW" = "1" ]; then
 elif [ "$RIDE_FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --ride-flight "$OUTPUT" "$WORK/server-output.log"
 elif [ "$RIDE" = "1" ]; then
-	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" --fov-multiplier "$EXPECTED_FOV_MULTIPLIER" "$OUTPUT" "$WORK/server-output.log"
+	python3 "$ROOT/tests/visual/validate.py" --ride --camera-mode "$CAMERA_MODE" --camera-z "$EXPECTED_CAMERA_Z" --camera-y "$EXPECTED_CAMERA_Y" --fov-multiplier "$EXPECTED_FOV_MULTIPLIER" "$OUTPUT" "$WORK/server-output.log"
 elif [ "$FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
 elif [ "$MOTION" = "1" ]; then

@@ -371,7 +371,7 @@ def validate_ride_flight_positions(log_path):
     print("Monteret flyvning: 9 markører med frosne frames og faste modelpositioner")
 
 
-def validate_ride_position(log_path, camera_mode, camera_z, fov_multiplier):
+def validate_ride_position(log_path, camera_mode, camera_z, camera_y, fov_multiplier):
     text = log_path.read_text(errors="replace")
     matches = RIDE_MARKER_PATTERN.findall(text)
     require(matches, "Ridekamera: markøren mangler")
@@ -386,8 +386,8 @@ def validate_ride_position(log_path, camera_mode, camera_z, fov_multiplier):
     require(position_values(first) == (0.0, 20.0, 0.0), f"Ridekamera: forkert førstepersonsoffset {first}")
     for label, value in (("bag", back), ("front", front)):
         require(
-            position_values(value) == (0.0, 0.0, camera_z),
-            f"Ridekamera: forkert {label}offset {value}; forventede Z={camera_z}",
+            position_values(value) == (0.0, camera_y, camera_z),
+            f"Ridekamera: forkert {label}offset {value}; forventede Y={camera_y}, Z={camera_z}",
         )
     require(
         abs(float(actual_fov) - fov_multiplier) < 0.0001,
@@ -413,6 +413,7 @@ def main():
     parser.add_argument("--ride-flight", action="store_true")
     parser.add_argument("--camera-mode", choices=("first", "third", "third_front"), default="third")
     parser.add_argument("--camera-z", type=float, default=-5.0)
+    parser.add_argument("--camera-y", type=float, default=0.0)
     parser.add_argument("--fov-multiplier", type=float, default=0.0)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
@@ -450,7 +451,7 @@ def main():
     elif args.ride_flight:
         validate_ride_flight_positions(args.server_log)
     elif args.ride:
-        validate_ride_position(args.server_log, args.camera_mode, args.camera_z, args.fov_multiplier)
+        validate_ride_position(args.server_log, args.camera_mode, args.camera_z, args.camera_y, args.fov_multiplier)
     elif args.flight:
         validate_flight_positions(args.server_log)
     elif args.motion:
