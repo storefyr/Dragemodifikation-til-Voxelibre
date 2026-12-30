@@ -1,6 +1,6 @@
 # Dragemodifikation til VoxeLibre
 
-Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære en spiller. Dragen bruger VoxeLibres egen animerede dragemodel, væsenmotor og ridnings-API.
+Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære en spiller. Dragen bruger en tilpasset udgave af VoxeLibres animerede dragemodel, væsenmotor og ridnings-API.
 
 ## Funktioner
 
@@ -32,7 +32,7 @@ Luk først en kørende udgave af verdenen, og kør derefter:
 sh scripts/install.sh /sti/til/verden
 ```
 
-Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen, dens originale tekstur, lydene og alle øvrige afhængigheder følger med VoxeLibre.
+Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen og dens tekstur følger med modifikationen, mens lydene og alle øvrige afhængigheder følger med VoxeLibre.
 
 Installation og start kan også kombineres:
 
@@ -110,6 +110,6 @@ Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrol
 
 ## Grafik og licens
 
-Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
+Dragemodellen (`models/dragemod_drage.b3d`) og dens tekstur (`textures/dragemod_drage.png`) er tilpassede udgaver af VoxeLibres `mobs_mc`-dragemodel, med rettelser for to visuelle fejl i originalen: Den inderste del af vingemembranen stak gennem dragens ryg under nedadgående vingeslag, og en mørk halvtransparent pixel var løsrevet nær venstre skulders vingeforkant. Lydene belastes stadig direkte fra VoxeLibres `mobs_mc`-mod. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.
