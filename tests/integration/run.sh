@@ -87,6 +87,13 @@ case "$RELOGIN_DISTANCE" in
 		exit 2
 		;;
 esac
+UPGRADE_FROM=${DRAGEMOD_TEST_UPGRADE_FROM:-}
+if [ -n "$UPGRADE_FROM" ]; then
+	if ! printf '%s' "$UPGRADE_FROM" | grep -Eq '^[0-9a-f]{40}$'; then
+		printf 'DRAGEMOD_TEST_UPGRADE_FROM skal være en fuld commit-SHA\n' >&2
+		exit 2
+	fi
+fi
 
 CACHE=${DRAGEMOD_CACHE:-$WORK}
 mkdir -p "$CACHE"
@@ -113,9 +120,27 @@ tar -xzf "$ARCHIVE" -C "$WORK/home/.minetest/games"
 mv "$WORK/home/.minetest/games/VoxeLibre-$VOXELIBRE_SHA" "$WORK/home/.minetest/games/voxelibre"
 
 WORLD="$WORK/world"
-mkdir -p "$WORLD/worldmods/dragemod"
-cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/gait.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
-cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORLD/worldmods/dragemod/"
+copy_current_production() {
+	rm -rf "$WORLD/worldmods/dragemod"
+	mkdir -p "$WORLD/worldmods/dragemod"
+	cp "$ROOT/init.lua" "$ROOT/movement.lua" "$ROOT/gait.lua" "$ROOT/mod.conf" "$WORLD/worldmods/dragemod/"
+	cp -R "$ROOT/locale" "$ROOT/textures" "$ROOT/models" "$WORLD/worldmods/dragemod/"
+}
+copy_current_production
+if [ -n "$UPGRADE_FROM" ]; then
+	rm -rf "$WORLD/worldmods/dragemod"
+	mkdir -p "$WORLD/worldmods/dragemod"
+	if git -C "$ROOT" cat-file -e "${UPGRADE_FROM}^{commit}" 2>/dev/null; then
+		git -C "$ROOT" archive --format=tar --output="$WORK/upgrade.tar" "$UPGRADE_FROM" -- init.lua movement.lua gait.lua mod.conf locale textures models
+		tar -xf "$WORK/upgrade.tar" -C "$WORLD/worldmods/dragemod"
+	else
+		for FILE in init.lua movement.lua gait.lua mod.conf locale/dragemod.dk.tr locale/template.txt models/dragemod_halsbaand.obj models/dragemod_usynlig.obj textures/dragemod_halsbaand.png textures/dragemod_usynlig.png; do
+			mkdir -p "$WORLD/worldmods/dragemod/$(dirname "$FILE")"
+			curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/$UPGRADE_FROM/$FILE" -o "$WORLD/worldmods/dragemod/$FILE"
+		done
+	fi
+	printf 'Første session bruger opgraderingsgrundlag %s\n' "$UPGRADE_FROM"
+fi
 cp -R "$ROOT/tests/integration/worldmods/dragemod_integrationtest" "$WORLD/worldmods/"
 cp -R "$ROOT/tests/integration/worldmods/dragemod_testkreativ" "$WORLD/worldmods/"
 
@@ -209,18 +234,31 @@ run_phase() {
 
 		HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/xdg" LIBGL_ALWAYS_SOFTWARE=1 setsid timeout 150 xvfb-run -a -s '-screen 0 640x480x24' "$LUANTI" --address 127.0.0.1 --port "$PORT" --name dragemodtest --password-file "$PASSWORD_FILE" --gameid voxelibre --go --config "$CLIENT_CONFIG" --logfile "$CLIENT_LOG" > "$CLIENT_OUTPUT" 2>&1 &
 		CLIENT_PID=$!
+		CLIENT_STOPPED=0
 		for _ in $(seq 1 150); do
 			if ! kill -0 "$SERVER_PID" 2>/dev/null; then
 				break
 			fi
 			if ! kill -0 "$CLIENT_PID" 2>/dev/null; then
-				printf 'Klienten afsluttede før servertesten var færdig\n' >&2
+				CLIENT_STOPPED=1
 				break
 			fi
 			sleep 1
 		done
 		if kill -0 "$SERVER_PID" 2>/dev/null; then
-			printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+			for _ in $(seq 1 15); do
+				if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+					break
+				fi
+				sleep 1
+			done
+		fi
+		if kill -0 "$SERVER_PID" 2>/dev/null; then
+			if [ "$CLIENT_STOPPED" = "1" ]; then
+				printf 'Klienten afsluttede, men serveren nåede ikke afslutning inden fristen\n' >&2
+			else
+				printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+			fi
 			exit 1
 		fi
 		set +e
@@ -264,6 +302,9 @@ run_phase() {
 }
 
 run_phase 1
+if [ -n "$UPGRADE_FROM" ]; then
+	copy_current_production
+fi
 run_phase 2
 if [ "$CLIENT_MODE" = "1" ]; then
 	printf 'VoxeLibre-integrationstest af gang, svømning, flyvning og halsbånd med automatisk klient bestået\n'

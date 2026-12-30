@@ -355,6 +355,7 @@ local function execute_player_checks(player, attempts)
 			start_entity._genindlogging_test_id = "bevaret-startdrage"
 		elseif phase == 1 then
 			assert(start_entity._genindlogging_test_id == "bevaret-startdrage", "Den oprindelige startdrage blev ikke genbrugt efter genindlogging")
+			assert(type(start_entity._start_dragon_id) == "string" and start_entity._start_dragon_id ~= "", "Den migrerede startdrage mangler en entydig identitet")
 		else
 			error("Ukendt genindlogningsfase: " .. phase)
 		end
@@ -443,6 +444,17 @@ local function execute_player_checks(player, attempts)
 			assert(start_bone == "body", "Det genindlæste rytteranker er ikke vedhæftet bodyknoglen")
 			assert(math.abs(start_position.y - gait.rider_offset) < 0.0001, "Det genindlæste rytterankers højdeoffset er forkert")
 			assert(start_rotation.x == -90, "Det genindlæste rytterankers modrotation er forkert")
+			local anchor_count = 0
+			for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 80)) do
+				local anchor_entity = object:get_luaentity()
+				if anchor_entity and anchor_entity.name == "dragemod:drage_rytter" then
+					local parent = object:get_attach()
+					if parent == start_entity._visual then
+						anchor_count = anchor_count + 1
+					end
+				end
+			end
+			assert(anchor_count == 1, "Den genindlæste model har ikke præcis ét rytteranker: " .. anchor_count)
 			local rider_parent, _, rider_position = player:get_attach()
 			assert(rider_parent == start_anchor, "Spilleren er ikke vedhæftet det genindlæste rytteranker")
 			assert(rider_position.y == 0, "Rytterens offset efter genindlogging er forkert")

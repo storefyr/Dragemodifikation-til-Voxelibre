@@ -115,6 +115,7 @@ podman run --rm \
 		printf "\n=== Integration ===\n"
 		sh tests/integration/run.sh
 		DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
+		DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
 		printf "\n=== Statiske visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
 		printf "\n=== Kontinuerlige visuelle kontroller ===\n"

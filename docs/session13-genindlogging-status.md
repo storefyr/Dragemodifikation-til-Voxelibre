@@ -88,3 +88,28 @@ Verifikation før checkpoint:
 - [Pushkørsel 52642976336](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52642976336): bestået for checkpoint `885b227757cb8aad22abdf41288ecb2df7f45dd5`.
 - [Pull request-kørsel 52642986188](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52642986188): bestået for samme checkpoint.
 - Destinationens to genindlogningsfejl er stadig ikke bekræftet rettet. Den grønne CI dokumenterer kun de automatiserede nær- og fjernsager.
+
+## Faktisk opgradering af en ældre verden
+
+Den tidligere integration oprettede startdragen med den nye identitet allerede i første session. Den dækkede derfor ikke destinationens vigtigste udgangspunkt: en eksisterende verden fra `d3b612133d565c6dd1507502ad7ab0297aa2c03c` uden identitetsfelterne.
+
+`DRAGEMOD_TEST_UPGRADE_FROM` kan nu angive en fuld commit-SHA. Første session installerer denne version, og anden session geninstallerer den aktuelle produktion i samme verden og med samme spillerdata. Hvis commit findes i den lokale Git-historik, bruges `git archive`. Ellers hentes de ti kendte modfiler fra `raw.githubusercontent.com` med commit-SHA i hver URL. Alle ti rawfiler er kontrolleret med SHA-256 mod Git-objekterne for `d3b6121`.
+
+Integrationen kræver efter opgraderingen:
+
+- Samme vedvarende testidentitet `bevaret-startdrage` som før nedlukning.
+- En ikke-tom `_start_dragon_id` på den migrerede original.
+- Præcis én startdrage og ingen erstatningsfrembringelse.
+- Præcis ét `dragemod:drage_rytter`-anker på den synlige models `body`-knogle efter montering.
+- Korrekt ankerhøjde, −90° modrotation, spillerens nuleoffset samt uændrede kamera- og FOV-værdier.
+
+Resultater:
+
+- Nær opgradering bestod begge faktiske sessioner: `/tmp/dragemod-integration-bApYNw`.
+- Nær aktuel produktion bestod efter harnessrettelsen og med de skærpede krav: `/tmp/dragemod-integration-C2TkKx`.
+- Fjern opgradering med afstand 200 bestod begge faktiske sessioner efter de skærpede identitets- og ankerkrav: `/tmp/dragemod-integration-obLISK`.
+- CI og automationsscriptet har fået det fjerne opgraderingsforløb som et tredje integrationsforløb. Resultatet af den nye CI-kørsel afventer checkpoint.
+- Checkpoint `4a743ec` bestod [pushkørsel 52644445337](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52644445337), men [PR-kørsel 52644451512](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52644451512) fejlede, efter at begge sessioner havde logget `DRAGEMOD_INTEGRATION_OK`. Klienten afsluttede et øjeblik før serverprocessen, og scriptet klassificerede dette fejlagtigt som timeout. Integrationsscriptet venter nu op til 15 sekunder på serverens endelige resultat efter klientafslutning, før fristen afgøres. Denne harnessrettelse ændrer ikke produktionen.
+- 47 enhedstests, numerisk model- og gangvalidering, installationskontroller, scriptmocks samt Lua-, skal- og Python-syntaks bestod før checkpoint.
+
+Destinationens egen verden og dens faktiske montering skal stadig kontrolleres. De beståede opgraderingstests er ikke en destinationsgodkendelse.
