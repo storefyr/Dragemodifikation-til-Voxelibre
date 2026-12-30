@@ -108,8 +108,16 @@ Resultater:
 - Nær opgradering bestod begge faktiske sessioner: `/tmp/dragemod-integration-bApYNw`.
 - Nær aktuel produktion bestod efter harnessrettelsen og med de skærpede krav: `/tmp/dragemod-integration-C2TkKx`.
 - Fjern opgradering med afstand 200 bestod begge faktiske sessioner efter de skærpede identitets- og ankerkrav: `/tmp/dragemod-integration-obLISK`.
-- CI og automationsscriptet har fået det fjerne opgraderingsforløb som et tredje integrationsforløb. Resultatet af den nye CI-kørsel afventer checkpoint.
+- CI og automationsscriptet har fået det fjerne opgraderingsforløb som et tredje integrationsforløb. [Pushkørsel 52645863393](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52645863393) og [PR-kørsel 52645876285](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52645876285) bestod begge alle tre forløb for checkpoint `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
 - Checkpoint `4a743ec` bestod [pushkørsel 52644445337](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52644445337), men [PR-kørsel 52644451512](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52644451512) fejlede, efter at begge sessioner havde logget `DRAGEMOD_INTEGRATION_OK`. Klienten afsluttede et øjeblik før serverprocessen, og scriptet klassificerede dette fejlagtigt som timeout. Integrationsscriptet venter nu op til 15 sekunder på serverens endelige resultat efter klientafslutning, før fristen afgøres. Denne harnessrettelse ændrer ikke produktionen.
 - 47 enhedstests, numerisk model- og gangvalidering, installationskontroller, scriptmocks samt Lua-, skal- og Python-syntaks bestod før checkpoint.
 
 Destinationens egen verden og dens faktiske montering skal stadig kontrolleres. De beståede opgraderingstests er ikke en destinationsgodkendelse.
+
+## Fastlåst destinationskandidat
+
+- Spillogik og testgrundlag: `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
+- Arkiv-SHA-256: `0f7aecce9b1a19948cdef847695b1988ade868185971749732f9fba230d3e7d7`.
+- Arkivet er hentet fra codeload med den fulde commit-SHA. Det udpakkede indhold er sammenlignet med working tree uden afvigelser.
+- Fedora-afprøvningsscriptet og det samlede automationsscript er opdateret til denne version og arkivnøgle. Begge scriptmocks bestod med versionsnummeret `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
+- Den separate manuelle genindlogningsvejledning får scriptcommit og scriptnøgle i et efterfølgende checkpoint, så downloadblokken ikke peger på en ældre lokal kopi.
