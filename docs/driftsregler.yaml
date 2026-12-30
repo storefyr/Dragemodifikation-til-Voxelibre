@@ -1,0 +1,93 @@
+driftsregler:
+  filhentning:
+    kildekode:
+      regel: >-
+        Hent enkelte kildefiler via raw.githubusercontent.com med fuld 40-tegns commit-SHA.
+        Anvend ikke bevægelige grene eller versionsmærker som /main/.
+      begrundelse: >-
+        En commit-SHA identificerer det præcise indhold, mens en bevægelig sti kan vise
+        en forældet eller nyere version på grund af caching og efterfølgende pushes.
+    arkiver_og_udgivelsesfiler:
+      regel: >-
+        Hent arkiver via codeload.github.com med fuld commit-SHA, og hent udgivelsesfiler
+        fra deres entydige adresse. Verificér altid den fastlåste SHA-256-sum.
+      begrundelse: >-
+        Adresser på raw.githubusercontent.com dækker ikke alle arkiv- og udgivelsesformater.
+        En uforanderlig adresse skal derfor kombineres med kryptografisk indholdskontrol.
+    raw_kontrol:
+      regel: >-
+        Kontrollér en raw-fils SHA-256-sum, når en forventet sum er fastlåst i projektet.
+
+  kommandoafvikling:
+    omfang: >-
+      Reglen gælder devel-su i det dokumenterede polkit-miljø og er ikke en universel
+      regel for alle privilegiumkrævende kommandoer.
+    regel: >-
+      Udfør devel-su-kommandoer én ad gangen, og vent på, at den aktuelle prompt er
+      afsluttet, før næste inputlinje overføres.
+    begrundelse: >-
+      Kølagte linjer kan fejltolkes som en adgangskode og forårsage polkit-fejl.
+    sikkerhed: >-
+      Adgangskoder må ikke skrives i delte logs, kommandolinjer eller checkpoints.
+
+  midlertidige_filer:
+    regel: >-
+      Hver testkørsel og hvert script med midlertidige data opretter en ny mappe med
+      mktemp -d. Forud oprettede eller ikke-tomme mapper genbruges ikke.
+    oprydning: >-
+      Slet kun egne mapper, hvis sti er kontrolleret og entydigt oprettet af kørslen.
+      Delte mapper som /tmp må ikke slettes.
+
+  tests:
+    regel: Tests med delte eller globale ressourcer køres sekventielt.
+    parallelisering:
+      krav: >-
+        Parallelisering kræver dokumenteret og automatisk kontrolleret isolering af
+        processer, porte, cache, hjemmemapper, X-skærme og udpakkede AppImage-filer.
+      ellers: Kørslen skal være sekventiel.
+    midlertidige_data: >-
+      Anvend reglen under midlertidige_filer, og genbrug ikke data fra tidligere kørsler.
+
+  bygning:
+    regel: >-
+      Byggeprocesser og AppImage-baserede automatiserede tests udføres ikke på den
+      nonstokastiske instans’ maskinel.
+    tilladte_steder:
+      - "Stokastikerens sandkasse"
+      - "GitHub Actions"
+
+  midlertidige_loesninger:
+    regel: >-
+      Midlertidige løsninger og omgåelser skal markeres med årsag, omfang og ansvarlig
+      aktør. Uundgåelige anomalier dokumenteres med bevisgrænse og konsekvens.
+    fjernelse: >-
+      Fjern omgåelsen, så snart en varig rettelse er valideret, og kontrollér, at ingen
+      diagnostisk logging eller testomgåelse er tilbage.
+
+mitigering_af_konteksttab:
+  checkpoints:
+    regel: >-
+      Opret og overfør et selvstændigt, beskrivende checkpoint til GitHub ved hver
+      meningsfuld ændring og før risikofyldte eller langvarige trin.
+    krav: >-
+      Arkivér alt, der er nødvendigt for kontinuiteten: aktuel HEAD, gren, PR, fastlåste
+      versioner, ændringer, testbeviser, forkastede kandidater, bevisgrænser og næste
+      kendte handling.
+
+  status:
+    regel: >-
+      Vedligehold en kortfattet, men for kontinuiteten fuldstændig status ved hvert
+      checkpoint.
+    krav: >-
+      Angiv entydigt versioner, arbejdstræets tilstand, valideringer med skelnen mellem
+      lokale og destinationsresultater, CI-links, åbne beslutninger og næste handling.
+
+  log_og_billeddata:
+    regel: >-
+      Begræns data i samtalen og checkpoints uden at slette nødvendigt fejlbevis.
+    logs: >-
+      Bevar fulde fejllogs i CI eller sandkassens testartefakter, og del kun korte,
+      målorienterede uddrag i samtalen.
+    billeder: >-
+      Bevar originale billeder efter behov i testartefakter, og del minimerede,
+      nedskalerede eller beskårne billeder ved visuel validering.
