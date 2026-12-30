@@ -120,7 +120,7 @@ Kandidaten `84cabda06bbe6e8403a2a71764bb7a69f2406bd6` må ikke bruges til ny des
 
 - Spillogik og testgrundlag: `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
 - Arkiv-SHA-256: `0f7aecce9b1a19948cdef847695b1988ade868185971749732f9fba230d3e7d7`.
-- Arkivet er hentet fra codeload med den fulde commit-SHA. Det udpakkede indhold er sammenlignet med working tree uden afvigelser.
+- Arkivet er hentet fra codeload med den fulde commit-SHA. Det udpakkede indhold er sammenlignet med arbejdstræet uden afvigelser.
 - Fedora-afprøvningsscriptet og det samlede automationsscript er opdateret til denne version og arkivnøgle. Begge scriptmocks bestod med versionsnummeret `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
 - Den separate manuelle genindlogningsvejledning får scriptcommit og scriptnøgle i et efterfølgende checkpoint, så downloadblokken ikke peger på en ældre lokal kopi.
 
@@ -137,5 +137,14 @@ Login spærrer nu også erstatning, når `start_dragon_position` stadig findes, 
 Verifikation af den nye spærring:
 
 - `lua5.1 tests/run.lua`: 48 afprøvninger bestået, 0 fejlede. Den nye test kontrollerer nul erstatninger og bevaret position og tom identitet.
-- Fjern opgradering fra `d3b6121` bestod tre sekventielle faktiske klientforløb efter rettelsen. Første bevarede verden: `/tmp/dragemod-integration-4jO1bf`. Logge: `/tmp/dragemod-session13-legacy-spaerring-sfJfdk.log`, `/tmp/dragemod-session13-legacy-spaerring-2-6PynOZ.log` og `/tmp/dragemod-session13-legacy-spaerring-3-su9TvL.log`.
-- Push- og PR-CI skal gentages på det nye checkpoint. Den tidligere versionsnål og manuelle downloadblok er tilbagetrukket, indtil nye grønne resultater foreligger.
+- Fjern opgradering fra `d3b6121` bestod tre sekventielle faktiske klientforløb efter rettelsen. Første bevarede verden: `/tmp/dragemod-integration-4jO1bf`. Logfiler: `/tmp/dragemod-session13-legacy-spaerring-sfJfdk.log`, `/tmp/dragemod-session13-legacy-spaerring-2-6PynOZ.log` og `/tmp/dragemod-session13-legacy-spaerring-3-su9TvL.log`.
+- Nær opgradering bestod også efter rettelsen: `/tmp/dragemod-integration-p3bP5s` og `/tmp/dragemod-session13-legacy-naer-NdnV5R.log`.
+- [Pushkørsel 52648338400](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52648338400) og [PR-kørsel 52648344631](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52648344631) bestod begge alle tre integrationsforløb for `98b0e035cb3922cb4e1e096eccd949bf7554e782`.
+
+## Aktuel destinationskandidat
+
+- Spillogik og testgrundlag: `98b0e035cb3922cb4e1e096eccd949bf7554e782`.
+- Arkiv-SHA-256: `7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8`.
+- Arkivets udpakkede indhold matcher arbejdstræet uden afvigelser.
+- Fedora-afprøvningsscriptet og automationsscriptet opdateres til denne kandidat i det aktuelle checkpoint. Den manuelle vejledning genudstedes med det nye scriptcommit og første afsnit uden tilbagetrækning.
+- Destinationens egen verden skal stadig bekræfte begge fejl som rettet. De grønne automatiserede forløb er ikke en destinationsgodkendelse.
