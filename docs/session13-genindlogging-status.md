@@ -114,10 +114,28 @@ Resultater:
 
 Destinationens egen verden og dens faktiske montering skal stadig kontrolleres. De beståede opgraderingstests er ikke en destinationsgodkendelse.
 
-## Fastlåst destinationskandidat
+## Tilbagetrukket destinationskandidat
+
+Kandidaten `84cabda06bbe6e8403a2a71764bb7a69f2406bd6` må ikke bruges til ny destinationsafprøvning. [Pushkørsel 52646649727](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52646649727) fejlede efterfølgende i fjern opgradering, fordi originalen fra den ældre version blev erstattet og derefter fjernet ved aktivering.
 
 - Spillogik og testgrundlag: `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
 - Arkiv-SHA-256: `0f7aecce9b1a19948cdef847695b1988ade868185971749732f9fba230d3e7d7`.
 - Arkivet er hentet fra codeload med den fulde commit-SHA. Det udpakkede indhold er sammenlignet med working tree uden afvigelser.
 - Fedora-afprøvningsscriptet og det samlede automationsscript er opdateret til denne version og arkivnøgle. Begge scriptmocks bestod med versionsnummeret `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`.
 - Den separate manuelle genindlogningsvejledning får scriptcommit og scriptnøgle i et efterfølgende checkpoint, så downloadblokken ikke peger på en ældre lokal kopi.
+
+## Spærring for ældre position uden identitet
+
+Fejlen i `84cabda` viste, at identitetsspærringen alene var utilstrækkelig for destinationens ældre verden:
+
+1. Første session brugte `d3b6121` og efterlod positionsdata, men ingen `_start_dragon_id`.
+2. Anden session loggede spilleren ind 200 blokke væk. Den gamle søgning fandt ingen aktiv original, og tilbagefaldet ryddede lageret og fremstillede en erstatning.
+3. Når spilleren vendte tilbage, blev originalen aktiveret. Erstatningens identitet var allerede gemt, så originalen blev klassificeret som dublet og fjernet. Testen fejlede med `Startdragen med synlig model fremkom ikke nær spilleren`.
+
+Login spærrer nu også erstatning, når `start_dragon_position` stadig findes, selv om `start_dragon_id` er tom. Kun bekræftet fjernelse, som rydder positionsdata og spawnflag, eller ældre lager helt uden positionsdata kan give en erstatning. Originalen kan dermed aktiveres senere og migreres uden først at blive udskiftet.
+
+Verifikation af den nye spærring:
+
+- `lua5.1 tests/run.lua`: 48 afprøvninger bestået, 0 fejlede. Den nye test kontrollerer nul erstatninger og bevaret position og tom identitet.
+- Fjern opgradering fra `d3b6121` bestod tre sekventielle faktiske klientforløb efter rettelsen. Første bevarede verden: `/tmp/dragemod-integration-4jO1bf`. Logge: `/tmp/dragemod-session13-legacy-spaerring-sfJfdk.log`, `/tmp/dragemod-session13-legacy-spaerring-2-6PynOZ.log` og `/tmp/dragemod-session13-legacy-spaerring-3-su9TvL.log`.
+- Push- og PR-CI skal gentages på det nye checkpoint. Den tidligere versionsnål og manuelle downloadblok er tilbagetrukket, indtil nye grønne resultater foreligger.

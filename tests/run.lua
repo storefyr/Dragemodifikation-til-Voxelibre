@@ -830,6 +830,19 @@ test("ældre verden uden startdrage får en erstatning", function()
 	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
 end)
 
+test("ældre positionsdata uden identitet erstattes ikke", function()
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = "3.5,64.01,0.5"
+	mod_storage_data.start_dragon_id = ""
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_position, "3.5,64.01,0.5")
+	assert_equal(mod_storage_data.start_dragon_id, "")
+	assert_equal(#forceload_free_calls, 1)
+end)
+
 test("ældre verden med startdrage dubleres ikke", function()
 	local object = mcl_mobs.spawn({x = 3.5, y = 64.01, z = 0.5}, DRAGON_NAME, {force = true})
 	object:get_luaentity()._start_dragon = true

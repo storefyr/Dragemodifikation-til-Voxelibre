@@ -1,5 +1,7 @@
 # Fokuseret destinationsafprøvning af genindlogging
 
+> **Trukket tilbage:** Kandidat `84cabda06bbe6e8403a2a71764bb7a69f2406bd6` og downloadblokken nedenfor må ikke bruges. En efterfølgende CI-kørsel reproducerede erstatning og fjernelse af originalen fra den ældre version. En ny fastlåst vejledning udstedes efter rettelse og grøn CI.
+
 ## Formål og bevisgrænse
 
 Denne afprøvning kontrollerer de to meldte fejl: startdragen dubleres eller mangler efter genindlogging, og montering eller rytterankeret er forkert efter genindlogging.
