@@ -6,7 +6,7 @@
 
 Orkestratoren har valgt fuld integration af PR14 og PR15 i PR16. De oprindelige PR-grene ændres ikke. Integrationen er gennemført lokalt i commit `5e2ff97e404d42962c5bfb72bcc1697bffe0a8e3` og `db7b3a798f88c8e0cf4751a51e70508bec779183`; modelkontrollerne er opdateret i `d8fb226457c4bb7d6792dda4ec7a3b37799058ee`.
 
-Destinations- og CI-funktionerne er genpåført og valideret lokalt. Ingen ny destinationskommando er endnu frigivet, fordi scriptets endelige versionsreference og arkivsum først kan fastlåses efter oprettelsen af `session15-rytter-v2`. Regressionen lukkes først efter en ny destinationsbekræftelse.
+Destinations- og CI-funktionerne er genpåført og valideret lokalt. `session15-rytter-v2` er oprettet på `d8fb226457c4bb7d6792dda4ec7a3b37799058ee`. Det hentede arkiv har SHA-256 `5e2429c8a5c7805cebfc3b5e5b660e8da7f4ed852e4de54b2380a52e7d62ad2e`, og hele arkivindholdet er sammenlignet med den validerede commit. Begge afprøvningsscripts er fastlåst til disse værdier i revision `e6280fd215931cda585701379cb1a7fea2dd91a6`. [Destinationsvejledningen](session15-destination-validering.md) angiver den kontrollerede scriptkommando og versionsstop før start. Regressionen lukkes først efter en ny destinationsbekræftelse.
 
 ## Destinationsobservation
 
@@ -72,6 +72,5 @@ For monteret flyvning viser markørerne for frame 00, 05, 10 og 15 samme spiller
 
 ## Resterende arbejde
 
-1. Opret `session15-rytter-v2` på den validerede integrerede modcommit, verificér arkiv og installerede filer, og opdatér derefter destinationsscriptets faste revisions- og SHA-256-reference.
-2. Overvåg push- og PR-CI og kræv ny destinationskørsel med billedbekræftelse før regressionslukning.
-3. Genmål gamle `Elyra_Left`/`Elyra_Right` mod `tail1`-observationer på den integrerede model, før de bæres videre som aktuelle fejl.
+1. Overvåg push- og PR-CI og kræv ny destinationskørsel med billedbekræftelse før regressionslukning.
+2. Genmål gamle `Elyra_Left`/`Elyra_Right` mod `tail1`-observationer på den integrerede model, før de bæres videre som aktuelle fejl.
