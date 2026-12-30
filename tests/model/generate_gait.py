@@ -115,7 +115,7 @@ def matrix_with_basis(vectors):
     return tuple(matrix)
 
 
-def static_overrides(wing_candidate="E"):
+def static_overrides(wing_candidate="B/D"):
     overrides = dict(NEUTRAL)
     overrides.update(mirrored_overrides(WING_CANDIDATES[wing_candidate]))
     return overrides
@@ -232,7 +232,7 @@ def build_leg(model, name, neutral_pose):
     )
 
 
-def build_legs(model, wing_candidate="E"):
+def build_legs(model, wing_candidate="B/D"):
     pose = model.pose(static_overrides(wing_candidate))
     return {name: build_leg(model, name, pose) for name in CHAINS}
 
@@ -435,7 +435,7 @@ def cycle_score(records):
 
 
 def generate(
-    model, stride, lift, ground_extra, rider_offset, wing_candidate="E",
+    model, stride, lift, ground_extra, rider_offset, wing_candidate="B/D",
     samples=257, key_count=128, passes=2,
 ):
     if (samples - 1) % key_count != 0:
@@ -628,7 +628,7 @@ def main():
     parser.add_argument("--lift", type=float, default=0.5)
     parser.add_argument("--ground-extra", type=float, default=0.1)
     parser.add_argument("--rider-offset", type=float, default=2.8)
-    parser.add_argument("--wing-candidate", choices=sorted(WING_CANDIDATES), default="E")
+    parser.add_argument("--wing-candidate", choices=sorted(WING_CANDIDATES), default="B/D")
     parser.add_argument("--samples", type=int, default=257)
     parser.add_argument("--keys", type=int, default=128)
     parser.add_argument("--passes", type=int, default=2)

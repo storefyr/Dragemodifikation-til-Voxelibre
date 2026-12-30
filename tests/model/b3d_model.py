@@ -473,6 +473,10 @@ WING_CANDIDATES = {
         "wingbone2left": (180.15165, 144.18388, -20.95465),
     },
 }
+WING_CANDIDATES["B/D"] = {
+    "wingbone1left": WING_CANDIDATES["B"]["wingbone1left"],
+    "wingbone2left": WING_CANDIDATES["D"]["wingbone2left"],
+}
 
 
 def mirrored_overrides(overrides):
@@ -567,6 +571,7 @@ def assert_validation(result):
         "C": (4.539495, 7.863205),
         "D": (3.799701, 3.913384),
         "E": (10.024004, 7.991918),
+        "B/D": (3.799165, 6.003514),
     }
     for name, (minimum_y, maximum_x) in expected_wings.items():
         measurements = result["wing_candidates"][name]
