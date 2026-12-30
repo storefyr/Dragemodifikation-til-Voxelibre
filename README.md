@@ -27,10 +27,6 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
-## Driftsregler og sessionkontinuitet
-
-De fælles regler for filhentning, kommandoafvikling, midlertidige filer, testisolering, bygning og mitigering af konteksttab findes i [docs/driftsregler.yaml](docs/driftsregler.yaml). Regelsættet skelner mellem lokale testresultater og destinationsvalideringer og bevarer fulde fejllogs i testartefakterne.
-
 ## Automatiseret installation
 
 Luk først en kørende udgave af verdenen, og kør derefter:
