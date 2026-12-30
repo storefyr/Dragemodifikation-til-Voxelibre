@@ -12,51 +12,46 @@ Automationen og CI er bestået for den fastlåste kandidat. Destinationens egen 
 
 - Spillogik og testgrundlag: `98b0e035cb3922cb4e1e096eccd949bf7554e782`
 - Arkiv-SHA-256: `7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8`
-- Scriptcommit: `7ee10d685903dc0cf41ae5a70dc47676e3bb8ea2`
-- Script-SHA-256: `3b1c08b6814ffe65e20bdedfbfb1426dac57c81cd4038b6cb24762f3f9e1c14a`
+- Scriptcommit: `247e7f75de866502a7cb8121bb15c4abe4b62d4a`
+- Script-SHA-256: `c55c346d52791fd08d2cd2ee8cbd027a1abd1d906ca5758f0853ca368a4373fe`
 - VoxeLibre: `4492ce6ff8d856daa4567abe2ea689f4e7a39842`
 
 [Teknisk status og CI-beviser](session13-genindlogging-status.md)
 
-## Forudsætninger og sikkerhedskopi
+## Forudsætninger og offerbar testverden
 
 1. Afprøvningen bruger Fedora Silverblue med Flatpak-pakken `org.luanti.luanti`, `curl`, `tar`, `sha256sum`, `mktemp` og netværksadgang til GitHub.
-2. Luk Luanti før verdensmappen kopieres. Scriptet lukker også en kørende Luanti, men en sikkerhedskopi skal laves før scriptet ændrer verdenen.
-3. Vælg den eksisterende VoxeLibre-verden, som har vist fejlen. Genåbn den på samme sted, hvor startdragen sidst blev efterladt.
-4. Scriptet ændrer verdens `worldmods`, kreative indstilling og vejr. Det kan ikke rulle ændringer i entiteter og modlager tilbake.
-
-Sæt verdens fulde sti og lav en entydig sikkerhedskopi, hvis originalen skal bevares:
-
-```sh
-DRAGEMOD_WORLD=/fuld/sti/til/verden
-BACKUP=$(mktemp -d "${DRAGEMOD_WORLD%/}-sikkerhedskopi-XXXXXX")
-cp -a "$DRAGEMOD_WORLD/." "$BACKUP/"
-printf 'Sikkerhedskopi: %s\n' "$BACKUP"
-```
-
-Kontrollér, at kopien er færdig og angiver den ventede verdensmappe, før næste blok køres.
+2. **`afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh` afprøves på en offerbar testverden.** Der laves ingen sikkerhedskopi som standard.
+3. Vælg en VoxeLibre-verden, som kan slettes og genskabes uden tab af værdifuldt arbejde. Genåbn den på samme sted, hvor startdragen sidst blev efterladt.
+4. Scriptet lukker selv Luanti og ændrer verdens `worldmods`, kreative indstilling og vejr. Brug ikke en verden med data, som skal bevares. Tilvalget `--sikkerhedskopi` findes kun for værdifulde verdener og er ikke en del af dette standardforløb.
 
 ## Hentning, kontrol og start
 
-Kør hele blokken med samme `DRAGEMOD_WORLD` i terminalen:
+Kør hele blokken i en terminal. Hvis `DRAGEMOD_WORLD` ikke er sat, vælger scriptet selv den eneste eksisterende verden eller opretter en ny offerbar testverden:
 
 ```sh
 (
 set -eu
-: "${DRAGEMOD_WORLD:?Sæt DRAGEMOD_WORLD til verdens fulde sti}"
 WORK=$(mktemp -d /tmp/dragemod-session13-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 SCRIPT="$WORK/afproev-dragemodifikation.sh"
-curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/7ee10d685903dc0cf41ae5a70dc47676e3bb8ea2/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$SCRIPT"
-printf '%s  %s\n' '3b1c08b6814ffe65e20bdedfbfb1426dac57c81cd4038b6cb24762f3f9e1c14a' "$SCRIPT" | sha256sum -c -
-sh "$SCRIPT" "$DRAGEMOD_WORLD"
+curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/247e7f75de866502a7cb8121bb15c4abe4b62d4a/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$SCRIPT"
+printf '%s  %s\n' 'c55c346d52791fd08d2cd2ee8cbd027a1abd1d906ca5758f0853ca368a4373fe' "$SCRIPT" | sha256sum -c -
+if [ -n "${DRAGEMOD_WORLD:-}" ]; then
+	sh "$SCRIPT" "$DRAGEMOD_WORLD"
+else
+	sh "$SCRIPT"
+fi
 )
 ```
+
+Hvis flere verdener findes, stopper scriptet og viser deres navne. Sæt `DRAGEMOD_WORLD=Verdensnavn` eller den fulde verdenssti, og kør samme blok igen. Der skal ikke laves nogen manuel sikkerhedskopi.
 
 Afbryd ved SHA-256-fejl eller uventet verdensmappe. Terminalen skal vise:
 
 ```text
 Dragemod-version: 98b0e035cb3922cb4e1e096eccd949bf7554e782
+Sikkerhedskopi: ikke oprettet (offerbar testverden).
 ```
 
 ## Første genindlogging med den nye version
@@ -83,7 +78,7 @@ Udfyld hvert punkt med `ja`, `nej` eller `ikke kontrolleret` og tilføj præcise
 
 ```text
 Version:
-Verden og sikkerhedskopi:
+Offerbar testverden:
 Position ved genindlogging:
 Præcis én startdrage efter første genindlogging:
 Samme startdrage genbrugt efter første genindlogging:
