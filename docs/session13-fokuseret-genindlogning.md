@@ -1,6 +1,6 @@
 # Fokuseret destinationsafprøvning af genindlogging
 
-> **Trukket tilbage:** Kandidat `84cabda06bbe6e8403a2a71764bb7a69f2406bd6` og downloadblokken nedenfor må ikke bruges. En efterfølgende CI-kørsel reproducerede erstatning og fjernelse af originalen fra den ældre version. En ny fastlåst vejledning udstedes efter rettelse og grøn CI.
+> **Aktuel udgave:** Denne vejledning erstatter den tilbagetrukne kandidat `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`. Kandidat `98b0e035cb3922cb4e1e096eccd949bf7554e782` har bestået både push- og PR-CI inklusive nær, fjern og fjern opgradering.
 
 ## Formål og bevisgrænse
 
@@ -10,10 +10,10 @@ Automationen og CI er bestået for den fastlåste kandidat. Destinationens egen 
 
 ## Fastlåste versioner
 
-- Spillogik og testgrundlag: `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`
-- Arkiv-SHA-256: `0f7aecce9b1a19948cdef847695b1988ade868185971749732f9fba230d3e7d7`
-- Scriptcommit: `1bafaa730dc9d74dbafec6fa366cb2f3fff33d38`
-- Script-SHA-256: `56357adb977db9b548dbe19f44cd37d0b142a40517ab51606e66507261084449`
+- Spillogik og testgrundlag: `98b0e035cb3922cb4e1e096eccd949bf7554e782`
+- Arkiv-SHA-256: `7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8`
+- Scriptcommit: `7ee10d685903dc0cf41ae5a70dc47676e3bb8ea2`
+- Script-SHA-256: `3b1c08b6814ffe65e20bdedfbfb1426dac57c81cd4038b6cb24762f3f9e1c14a`
 - VoxeLibre: `4492ce6ff8d856daa4567abe2ea689f4e7a39842`
 
 [Teknisk status og CI-beviser](session13-genindlogging-status.md)
@@ -47,8 +47,8 @@ set -eu
 WORK=$(mktemp -d /tmp/dragemod-session13-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 SCRIPT="$WORK/afproev-dragemodifikation.sh"
-curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/1bafaa730dc9d74dbafec6fa366cb2f3fff33d38/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$SCRIPT"
-printf '%s  %s\n' '56357adb977db9b548dbe19f44cd37d0b142a40517ab51606e66507261084449' "$SCRIPT" | sha256sum -c -
+curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/7ee10d685903dc0cf41ae5a70dc47676e3bb8ea2/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$SCRIPT"
+printf '%s  %s\n' '3b1c08b6814ffe65e20bdedfbfb1426dac57c81cd4038b6cb24762f3f9e1c14a' "$SCRIPT" | sha256sum -c -
 sh "$SCRIPT" "$DRAGEMOD_WORLD"
 )
 ```
@@ -56,7 +56,7 @@ sh "$SCRIPT" "$DRAGEMOD_WORLD"
 Afbryd ved SHA-256-fejl eller uventet verdensmappe. Terminalen skal vise:
 
 ```text
-Dragemod-version: 84cabda06bbe6e8403a2a71764bb7a69f2406bd6
+Dragemod-version: 98b0e035cb3922cb4e1e096eccd949bf7554e782
 ```
 
 ## Første genindlogging med den nye version
