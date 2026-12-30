@@ -4,7 +4,7 @@
 
 Det samlede installations- og valideringsforløb er klar til Fedora Silverblue med Flatpakprogrammet `org.luanti.luanti`. Destinationskørslen er ikke udført endnu, så ingen destinationsobservation er på nuværende tidspunkt accepteret eller forkastet.
 
-Scriptrevisionen er `c3985521bb8f804e416e06220f7d9c48acf19a3b` med SHA-256 `5c4be348f7eb4105c26513447e2052cf704216994f74a0844002775905c8f546`.
+Modrelease er tagget `session15-rytter-v1` på commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d`. Scriptrevisionen er `34cc3ccd169d0e73bb75dc58c6a8a8cd4765c0fc` med SHA-256 `72bcea41322b8eababf12937581a5e2fad9d9fdb6210776b9eb3c29b18aaf897`. Den tidligere kommando med scriptrevision `c3985521bb8f804e416e06220f7d9c48acf19a3b` er erstattet og skal ikke bruges.
 
 ## Kør på destinationsmaskinellen
 
@@ -12,8 +12,8 @@ Kør følgende samlede kommando i en terminal. Den opretter en entydig midlertid
 
 ```sh
 SCRIPT=$(mktemp /tmp/dragemod-destination-XXXXXX.sh) &&
-curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/c3985521bb8f804e416e06220f7d9c48acf19a3b/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
-printf '%s  %s\n' '5c4be348f7eb4105c26513447e2052cf704216994f74a0844002775905c8f546' "$SCRIPT" | sha256sum -c - &&
+curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/34cc3ccd169d0e73bb75dc58c6a8a8cd4765c0fc/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
+printf '%s  %s\n' '72bcea41322b8eababf12937581a5e2fad9d9fdb6210776b9eb3c29b18aaf897' "$SCRIPT" | sha256sum -c - &&
 sh "$SCRIPT"
 ```
 
@@ -25,9 +25,9 @@ Scriptet udfører følgende trin:
 
 1. En kørende Luanti lukkes kontrolleret, med en tidsgrænse på 10 sekunder.
 2. Der oprettes en entydig arbejdsmappe. VoxeLibre og dragemodifikationen hentes med fuld commit-SHA og verificeres med SHA-256.
-3. Dragemodifikationens arkiv er fastlåst til `e53c3d5a7215452fcda37f5ff7c20e0f819aeef3` med SHA-256 `eed34b22834b9f62dc8a0f41cbdf3cde9d9c6023e8a835b43be41c4078a38fb5`.
-4. Verdenen `dragemod` oprettes eller opdateres med kreativtilstand, dragemodifikationen, den kreative testudvidelse og klart vejr. Luanti starter derefter automatisk.
-5. Billedanalyseværktøjet hentes fra commit `1177cff9986f127a0f2e638cfdceea4d24e203d2` med SHA-256 `c0d88857ad7b247f956893e2c61f21b82007bd13ba96195e0ad3046be87599a3`.
+3. Dragemodifikationens arkiv er fastlåst til tagget `session15-rytter-v1` på commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d` med SHA-256 `a30d6832070f85edfa2a2ce30df8066f20671801909e96381e0511417c577bd3`.
+4. Verdenen `dragemod` oprettes eller opdateres med kreativtilstand, dragemodifikationen, den kreative testudvidelse og klart vejr. Før Luanti starter, udskriver scriptet versionsnavnet `session15-rytter-v1` og den fulde commit-SHA.
+5. Billedanalyseværktøjet hentes fra samme release, commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d`, med SHA-256 `c0d88857ad7b247f956893e2c61f21b82007bd13ba96195e0ad3046be87599a3`.
 6. Efter Luantis afslutning udvælges højst fire nye PNG-skærmbilleder. Ét kontaktark og ét manifest oprettes automatisk. Hvis flere end fire nye billeder findes, bruges de seneste fire.
 
 ## Nødvendig visuel handling
@@ -65,8 +65,8 @@ Scriptet udskriver de faktiske stier. Kun det afledte kontaktark og manifestet s
 
 ## Verifikation og åbne observationer
 
-- Scriptets hentede indhold er sammenlignet med arbejdstræet, og dets SHA-256 er kontrolleret.
-- Attrapafprøvningen gennemfører installation, gentagen installation, automatisk lukning, fejl ved manglende lukning og fire PNG-kilder. Den kontrollerer kontaktark, manifestkæde og adgangsbegrænsning.
+- Tagget `session15-rytter-v1` er kontrolleret til commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d`. Scriptets hentede indhold er sammenlignet med arbejdstræet, og dets SHA-256 er kontrolleret.
+- Attrapafprøvningen gennemfører installation, gentagen installation, automatisk lukning, fejl ved manglende lukning og fire PNG-kilder. Den kontrollerer versionsudskrift, kontaktark, manifestkæde og adgangsbegrænsning.
 - 41 Lua-afprøvninger, ni billedanalyseafprøvninger, installationskontroller og begge reelle VoxeLibre-integrationssessioner bestod før overførslen.
 - Installationsarkivets filer matcher stadig arbejdstræet. Scriptændringen ændrer ikke selve dragemodifikationen.
 - Destinationsbilleder, rytterkontakt, kameraafstand, vinger og terrestriske stillinger forbliver uvaliderede, indtil forløbet er kørt på destinationsmaskinellen.

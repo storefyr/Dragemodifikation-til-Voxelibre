@@ -79,4 +79,4 @@ De afledte billeders SHA-256-værdier:
 
 Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) brugte et ikke-tomt navneskilt med ét mellemrum, alpha 0, `show_nametag_backgrounds = false` og `mcl_playerplus.crosshair.set_hidden` før hver optagelse. De loggede egenskaber bekræftede `blank.png` og fravær af synlig okklusion. Den afgrænsede visuelle accept er derfor afklaret, og produktionsforskydningen er ændret.
 
-Installationsarkivet er fastlåst til produktionscommit `e53c3d5a7215452fcda37f5ff7c20e0f819aeef3`. De resterende halekollisioner, vingeobservationerne, de terrestriske stillinger og destinationsvalideringen udvides ikke i dette arbejde.
+Destinationsrelease `session15-rytter-v1` er fastlåst til commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d`. De resterende halekollisioner, vingeobservationerne, de terrestriske stillinger og destinationsvalideringen udvides ikke i dette arbejde.
