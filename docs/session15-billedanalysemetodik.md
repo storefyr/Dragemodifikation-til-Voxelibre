@@ -24,11 +24,11 @@ Kontaktarket er kun et overblik. Et lille mellemrum, en tynd vinge eller en teks
 ## Arbejdsgang pr. observation
 
 1. **Fastfrys proveniens.** Registrér fuld commit-SHA, destinationsarkivets SHA-256, VoxeLibre-version, bevægelsestilstand, kameravinkel og ryttertilstand. Filer hentes med fuld commit-SHA i raw-URL'en, aldrig via en bevægelig standardgren.
-2. **Begræns med numeriske data først.** Kør den smalleste relevante enheds-, model- eller integrationstest. Udtræk kun markører for animationsbillede, knoglerotation, modelposition, rytteranker og kamera. Vælg højst fire billeder, som kan skelne mellem de opstillede forklaringer.
+2. **Begræns med numeriske data først.** Kør den smalleste relevante enheds-, model- eller integrationstest. Udtræk kun markører for animationsbillede, knoglerotation, modelposition, rytteranker og kamera. Kontrollér også vedhæftningens parent, bone, position og rotation samt motorens lokale aksekonvention. En entydig scenegrafmåling kan fjerne en teknisk hypotese uden billedoptagelse, men ikke erstatte den endelige visuelle validering. Vælg højst fire billeder, som kan skelne mellem de resterende forklaringer.
 3. **Optag én variabel ad gangen.** Brug fast kamera og samme visningsvinkel i en serie. Luanti og AppImage-tests køres sekventielt. Skærmbilledet tages som PNG med F12, medmindre det visuelle testspor allerede har automatiseret optagelsen.
 4. **Kontrollér PNG-kilden med `info`.** Kommandoen validerer PNG-struktur og CRC samt viser dimensioner og SHA-256 uden at indlæse billedet i samtalen.
 5. **Lav ét kontaktark.** Indlæs kun det afledte kontaktark og dets manifest. Notér separat observation, tolkning og uafklaret spørgsmål.
-6. **Målret højst to detaljeudsnit.** Brug originale billedpunkter og ét konkret landemærke pr. udsnit. Flere overbliksbilleder er ikke en erstatning for et målrettet udsnit.
+6. **Målret højst to detaljeudsnit.** Brug udsnit i original opløsning og ét konkret landemærke pr. udsnit. Flere overbliksbilleder er ikke en erstatning for et målrettet udsnit.
 7. **Stop ved rammen.** Hvis to detaljeudsnit ikke afgør observationen, registreres den som uafklaret med den næste numeriske måling. Pixelrammen udvides ikke ad hoc.
 8. **Afslut med checkpoint.** Commit kun tekst, programmel og udtrykkeligt godkendte afledte beviser. Originaler, som kræves til bevisførelse, opbevares adskilt med adgangskontrol og indlejres ikke i samtale eller checkpoint.
 
@@ -90,9 +90,11 @@ Det valgte detaljeudsnit skal have 8–16 billedpunkter margin omkring landemær
 
 ### Rytterens lodrette følgeskab
 
-- Brug sidevisning med fast kamera og billeder ved dragens lodrette yderstillinger. Sammenlign numerisk rytteranker og synlig model, når markørerne findes.
-- Det første udsnit skal vise både rytterens bækken eller fødder og dragens ryg eller hals. Det andet skal vise samme landemærker i modsat yderstilling.
+- Kontrollér først, at kæden er spiller → rytteranker → synlig models `body`-knogle, og at spillerens lokale offset er nul. Et fast anker på styreentiteten kan ikke arve body-knoglens animation.
+- Mål den faktiske transformerede ankerposition over hele animationsserien. Sammenlign kandidater med projektion og modellens skalering frem for at kopiere en konstant eller kun måle neutral stilling. En test, som gentager produktionskonstanten, er ikke uafhængigt geometrisk bevis.
+- Brug derefter sidevisning med fast kamera og billeder ved dragens lodrette yderstillinger. Det første udsnit skal vise både rytterens bækken eller fødder og dragens ryg eller hals. Det andet skal vise samme landemærker i modsat yderstilling.
 - Kameraafstand og rytterkontakt er separate krav. En forbedret tredjepersonskameraafstand ophæver ikke en manglende lodret følgebevægelse.
+- Den målte rytterankerrettelse og kandidatsammenligningen er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md). Destinationskontakt forbliver et selvstændigt valideringskrav.
 
 ### Terrestrisk forvredning
 
@@ -109,6 +111,7 @@ session: 15
 commit: "fuld commit-SHA"
 destinationsarkiv_sha256: "64 hex-tegn eller uafklaret"
 observation_id: "aerial-vingekontakt"
+vedhaeftning: "parent/bone/position/rotation eller uafklaret"
 status: "åben, delvist afklaret eller lukket"
 observation: "Kun det synlige fænomen"
 tolkning: "Adskilt fra observationen"
@@ -129,9 +132,9 @@ En ny session læser checkpointet og højst ét afledt kontaktark, før nye orig
 
 ## Udgangsstatus
 
-Udgangspunktet er `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er læst som proveniens og ikke ændret af denne arbejdsgang.
+Metodikkens udgangspunkt er `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er læst som proveniens og ikke ændret. Den efterfølgende rytterankerrettelse og metodikforfining er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md).
 
-Ingen destinationsbilleder var vedlagt Session15. De inderste vingespiders kontakt, rytterens lodrette følgeskab og de terrestriske stillinger er derfor ikke gentestet og forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
+Ingen destinationsbilleder er indlæst. De inderste vingespiders kontakt, rytterens visuelle kontakt og de terrestriske stillinger er derfor ikke visuelt gentestet og forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
 
 ## Værktøjsverifikation
 
