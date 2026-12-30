@@ -19,6 +19,14 @@ cleanup() {
 		kill -TERM "$SERVER_PID" 2>/dev/null
 		wait "$SERVER_PID" 2>/dev/null
 	fi
+	if [ "$STATUS" -ne 0 ]; then
+		for FILE in "${OUTPUT:-}" "${LOG:-}" "${CLIENT_OUTPUT:-}" "${CLIENT_LOG:-}"; do
+			if [ -n "$FILE" ] && [ -f "$FILE" ]; then
+				printf '\n--- Fejllog: %s ---\n' "${FILE##*/}"
+				tail -n 200 "$FILE"
+			fi
+		done
+	fi
 	if [ "${DRAGEMOD_KEEP_TEMP:-0}" = "1" ]; then
 		printf 'Midlertidige testfiler: %s\n' "$WORK"
 	else
@@ -195,7 +203,11 @@ run_phase() {
 			sleep 1
 		done
 		if kill -0 "$SERVER_PID" 2>/dev/null; then
-			printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+			if kill -0 "$CLIENT_PID" 2>/dev/null; then
+				printf 'Klienttesten nåede ikke afslutning inden tidsgrænsen\n' >&2
+			else
+				printf 'Servertesten afsluttede ikke efter klientens tidlige afslutning\n' >&2
+			fi
 			exit 1
 		fi
 		set +e
