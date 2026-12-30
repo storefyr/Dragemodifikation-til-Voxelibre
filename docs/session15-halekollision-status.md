@@ -34,7 +34,7 @@ Loggens SHA-256 er `91392be256c1979a9c7ab4181655d25a3134ca61f5458201895ef4cf5ae3
 
 ## Beslutning og næste handling
 
-1. **Anbefalet:** Behold den nuværende strenge forbedring og gå til destinationsvalidering. Halekollisionen forbliver registreret som åben.
+1. **Anbefalet og valgt:** Behold den nuværende strenge forbedring og brug det samlede [destinationsvalideringsforløb](session15-destination-validering.md). Halekollisionen forbliver registreret som åben.
 2. **Nyt arbejdsspor:** Undersøg `Elyra`-knoglernes stilling eller om kappen skal skjules under ridning. Dette ændrer spillerens visuelle udtryk og kræver separate numeriske og visuelle valideringer.
 3. **Fortsat ankersøgning:** Kræver først en genoptagelig målemetode med tidlig frasortering. Den afbrudte fuldgeometri-søgning skal ikke gentages uændret.
 
