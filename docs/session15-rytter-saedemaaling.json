@@ -1,0 +1,80 @@
+{
+  "session": 15,
+  "type": "lokal sædemåling i bodyknoglen",
+  "udgangspunkt": "45134188d92fb22b0eb3355791ea2a9775439331",
+  "produktionskode": "f13b5a2fc26de9217661ddbb3e3330962a3443eb",
+  "kilder": {
+    "voxelibre_commit": "4492ce6ff8d856daa4567abe2ea689f4e7a39842",
+    "luanti_commit": "d4692a50d06084b2ad422a8c6b050693563225af",
+    "b3d_måler_commit": "f7668b4a02f4a49eeb22b171887d78422878a144",
+    "dragermodel_sha256": "5bbe6097d1e825bb9b37af3d3703a048540254ea52bf14c7af46fd91316b3a51",
+    "mandlig_spillermodel_sha256": "9f7414c8604c323d266ff54c966ff59d3ba0981743b7b59e15ea05c3168217d1",
+    "kvindelig_spillermodel_sha256": "e864c16203e522689548e96a32e1c916c8a0174124121f8a4428595045ae3a17",
+    "b3d_måler_sha256": "a2e48dfc25dde75e3de69cb6e96126e8be3ac4c7e4ac2ccb620716aa9be7a03c",
+    "måleprogram_sha256": "42966f19d42441f9f6d2a543f7653b24cd724a0fb4c5e666fe161ecf4aef2560"
+  },
+  "konstanter": {
+    "anker_lokal": [0.0, 0.0, -3.6],
+    "anker_rotation_x_grader": -90.0,
+    "spiller_billede": 484,
+    "spiller_til_body_faktor": 0.3333333333333333,
+    "modelenhed_til_blok_faktor": 0.3,
+    "drager_billeder": [5, 15]
+  },
+  "bodyknogle": {
+    "punkt_antal": 120,
+    "trekant_antal": 60,
+    "alle_bodyvægte_er_udelukkende": true,
+    "skalering_i_billeder_5_og_15": [1.0, 1.0, 1.0]
+  },
+  "billeder": {
+    "5": {
+      "lokal_drift_fra_billede_5": 0.0,
+      "ben": {
+        "minimum_blokke": 0.050405844763,
+        "spillerpunkt_lokal": [-0.284556190, 2.503096964, -3.580269741],
+        "dragepunkt_lokal": [-0.202996233, 2.503096963, -3.433373451]
+      },
+      "krop": {
+        "minimum_blokke": 0.232062446566,
+        "spillerpunkt_lokal": [-0.202996264, 1.362609929, -4.206914940],
+        "dragepunkt_lokal": [-0.202996237, 1.362609929, -3.433373451]
+      }
+    },
+    "15": {
+      "lokal_drift_fra_billede_5": 9.068558285046774e-15,
+      "ben": {
+        "minimum_blokke": 0.050405844763,
+        "spillerpunkt_lokal": [-0.284556190, 2.503096964, -3.580269741],
+        "dragepunkt_lokal": [-0.202996233, 2.503096963, -3.433373451]
+      },
+      "krop": {
+        "minimum_blokke": 0.232062446566,
+        "spillerpunkt_lokal": [-0.202996264, 1.362609929, -4.206914940],
+        "dragepunkt_lokal": [-0.202996237, 1.362609929, -3.433373451]
+      }
+    }
+  },
+  "spillermodeller": {
+    "mandlig_trekant_antal": 216,
+    "kvindelig_trekant_antal": 216,
+    "ben_trekant_antal": 72,
+    "krop_trekant_antal": 24,
+    "forskellig_minimumsafstand": false
+  },
+  "kontroller": {
+    "b3d_grundvalidering": "bestået",
+    "brute_force_fladepar": 4320,
+    "brute_force_forskel_modelenheder": 0.0,
+    "nærmeste_punkter_på_registrerede_trekanter": true,
+    "positiv_afstand_uden_fladekrydsning": true,
+    "syntakskontrol": "bestået"
+  },
+  "historisk_referencefejl": {
+    "billede": 5,
+    "punkt_id": 1602,
+    "punkt_lokal": [-0.202996, 11.519330, -3.433373],
+    "sædeområdets_lokal_y": 1.115379,
+    "konsekvens": "Den tidligere måling af den vertikale verdenskoordinat sammenlignede forskellige steder på kroppen og er ikke et sædekontaktsbevis."
+  }
+}

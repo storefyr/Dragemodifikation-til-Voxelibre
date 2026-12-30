@@ -101,11 +101,12 @@ Det valgte detaljeudsnit skal have 8–16 billedpunkter margin omkring landemær
 
 ### Rytterens lodrette følgeskab
 
-- Kontrollér først, at kæden er spiller → rytteranker → synlig models `body`-knogle, og at spillerens lokale offset er nul. Et fast anker på styreentiteten kan ikke arve body-knoglens animation.
+- Kontrollér først, at kæden er spiller → rytteranker → synlig models `body`-knogle, og at spillerens lokale forskydning er nul. Et fast anker på styreentiteten kan ikke arve bodyknoglens animation.
 - Mål den faktiske transformerede ankerposition over hele animationsserien. Sammenlign kandidater med projektion og modellens skalering frem for at kopiere en konstant eller kun måle neutral stilling. En test, som gentager produktionskonstanten, er ikke uafhængigt geometrisk bevis.
+- Brug samme semantiske landemærke gennem hele serien. Verdens højeste Y må ikke skifte til et andet punkt under rotation. Transformér kontaktgeometri til knoglens lokale rum og sammenlign hele flader, som dokumenteret i [Session15s sædemåling](session15-rytter-saedemaaling.md).
 - Brug derefter sidevisning med fast kamera og billeder ved dragens lodrette yderstillinger. Det første udsnit skal vise både rytterens bækken eller fødder og dragens ryg eller hals. Det andet skal vise samme landemærker i modsat yderstilling.
 - Kameraafstand og rytterkontakt er separate krav. En forbedret tredjepersonskameraafstand ophæver ikke en manglende lodret følgebevægelse.
-- Den målte rytterankerrettelse og kandidatsammenligningen er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md). De lokale sandkasseoptagelser og deres begrænsninger er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Destinationskontakt forbliver et selvstændigt valideringskrav.
+- Den målte rytterankerrettelse og den historiske kandidatsammenligning er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md). Den korrigerede lokale flademåling er dokumenteret i [Session15s sædemåling](session15-rytter-saedemaaling.md), og de lokale sandkasseoptagelser er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Destinationskontakt forbliver et selvstændigt valideringskrav.
 
 ### Terrestrisk forvredning
 
@@ -146,7 +147,7 @@ En ny session læser checkpointet og højst ét afledt kontaktark, før nye orig
 
 Metodikkens udgangspunkt er `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er læst som proveniens og ikke ændret. Den efterfølgende rytterankerrettelse og metodikforfining er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md).
 
-Ingen destinationsbilleder er indlæst. Fire lokale sandkasseoptagelser viser rytteren i gang samt flyvebilleder 0, 5 og 15, men konstant rytterkontakt er ikke dokumenteret; se [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). De inderste vingespiders kontakt, rytterens visuelle kontakt og de terrestriske stillinger forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
+Ingen destinationsbilleder er indlæst. Fire lokale sandkasseoptagelser viser rytteren i gang samt flyvebilleder 0, 5 og 15. Den efterfølgende lokale flademåling viser en konstant positiv modelafstand på 0,050406 blokke for benene i flyvebilleder 5 og 15; se [Session15s sædemåling](session15-rytter-saedemaaling.md) og [visuelle rytterstatus](session15-rytter-visuel-status.md). De inderste vingespiders kontakt, rytterens destinationskontakt og de terrestriske stillinger forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
 
 ## Værktøjsverifikation
 

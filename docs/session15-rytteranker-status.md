@@ -2,7 +2,7 @@
 
 ## Status
 
-Den tekniske årsag til manglende lodret rytterfølge er ændret. Lokale sandkasseoptagelser viser rytteren, men konstant kontakt er stadig ikke dokumenteret, og destinationsmaskinellet er ikke valideret. Se [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Vingeobservationerne og de terrestriske stillinger er ikke ændret af dette arbejde.
+Den tekniske årsag til manglende lodret rytterfølge er ændret. Den nye måling i bodyknoglens lokale rum viser en konstant positiv modelafstand på 0,050406 blokke for benene i flyvebilleder 5 og 15 og dokumenterer, at den tidligere billedafhængige afvigelse kom fra et skiftende referencepunkt. Destinationsmaskinellet er ikke valideret. Se [Session15s sædemåling](session15-rytter-saedemaaling.md) og [visuelle rytterstatus](session15-rytter-visuel-status.md). Vingeobservationerne og de terrestriske stillinger er ikke ændret af dette arbejde.
 
 Udgangspunktet er PR16 commit `bf671d4ca29225b105b9a926feaa64f59e95fab7` på `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er kun læst som proveniens og ikke ændret.
 
@@ -34,9 +34,9 @@ Faktor 3 er modellens `visual_size`, og faktor 1/10 følger Luantis dokumentatio
 | 3,8 | 0,262559 blok | 0,123021 blok | Gang |
 | 4,0 | 0,314521 blok | 0,150985 blok | Gang |
 
-Offset 3,6 er valgt som kompromis. Offset 3,8 har marginalt lavere maksimumsfejl, men højere middelfejl og større afvigelse i gangstillingen.
+Forskydningen 3,6 blev oprindeligt valgt som kompromis. Forskydningen 3,8 havde marginalt lavere maksimumsfejl, men højere middelfejl og større afvigelse i gangstillingen. Den efterfølgende måling i bodyknoglens lokale rum har dokumenteret, at referencepunktet skiftede under rotation. Kandidattabellen og de følgende værdier for den vertikale verdenskoordinat er derfor kun historiske og ikke bevis for, at 3,6 er optimal. Se [Session15s sædemåling](session15-rytter-saedemaaling.md).
 
-### Udvalgte målinger for offset 3,6
+### Historiske målinger for forskydning 3,6
 
 | Stilling | Anker minus ryg | Body-leddets lodrette ændring |
 | --- | ---: | ---: |
@@ -47,7 +47,7 @@ Offset 3,6 er valgt som kompromis. Offset 3,8 har marginalt lavere maksimumsfejl
 | Flyvebillede 15 | +0,077433 blok | −0,348602 blok |
 | Flyvebillede 20 | +0,049988 blok | 0,000000 blok |
 
-Målingen viser, at ankeret arver body-leddets lodrette bevægelse. Den beviser ikke den endelige visuelle kontakt: ryggens højeste meshhjørne er en tilnærmelse til sædeplanet, og motorens interpolation, spillermodel og kamera kan ændre det observerbare resultat.
+Disse historiske værdier kan ikke bruges som sædekontaktsbevis, fordi referencepunktet ikke var fast. Den nye måling viser, at ankeret og bodygeometrien har en konstant lokal relation mellem flyvebilleder 5 og 15. Den tidligere billedafhængige afvigelse er derfor ikke understøttet som en lokal følgefejl.
 
 ## Implementeret ændring
 
@@ -65,11 +65,12 @@ Målingen viser, at ankeret arver body-leddets lodrette bevægelse. Den beviser 
 4. En test, som gentager den samme konstant som produktionen, er ikke uafhængigt geometrisk bevis. Modelmåling og visuel validering skal supplere hinanden.
 5. Billedrammen bruges kun til det resterende spørgsmål. Den numeriske iteration brugte nul destinationsbilleder, fordi målingen kunne afgrænse den tekniske årsag først. Den efterfølgende lokale billedrunde brugte ét kontaktark og to detaljer i original opløsning uden at ændre produktionskoden.
 6. Optagelsens motiv, observatørberedskab og analysekvalitet valideres før billedbudgettet bruges. Højst to opsætningsforsøg tillades pr. checkpoint.
+7. Et semantisk landemærke skal have samme identitet gennem hele serien. Verdens højeste Y må ikke skifte til et andet punkt under rotation; lokale knoglekoordinater og hele flader skal bruges til kontaktmåling.
 
 ## Verifikation og næste handling
 
-Lokalt bestod 41 Lua-afprøvninger, ni billedanalyseafprøvninger, Lua-syntaks, VoxeLibre-integrationen med automatisk klient og `git diff --check`. Integrationen kontrollerede parent, bone, offset, modrotation og spillerens nuleoffset i den faktiske motor.
+Lokalt bestod 41 Lua-afprøvninger, ni billedanalyseafprøvninger, Lua-syntaks, VoxeLibre-integrationen med automatisk klient og `git diff --check`. Integrationen kontrollerede parent, bone, offset, modrotation og spillerens nuleoffset i den faktiske motor. Den nye sædemåling bestod grundvalidering af B3D, syntakskontrol og en fuldstændig kontrol af 4.320 fladepar.
 
 Installationsarkivet er fastlåst til commit `f13b5a2fc26de9217661ddbb3e3330962a3443eb` med SHA-256 `87242b20fe36bb0f2438b24ac7c57ded7769a4781496622fba0b8d8f5d626321`. Arkivets installationsfiler er sammenlignet med arbejdstræet og matcher.
 
-Den lokale billedrunde er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Rytteren er synlig, men konstant kontakt er ikke bevist, og produktionsforskydningen er derfor uændret. Næste handling er en sædemåling i body-knoglens lokale koordinatsystem for flyvebilleder 5 og 15. Destinationsvalidering med det fastlåste installationsarkiv forbliver et separat krav. Observationerne for vinger og terrestriske stillinger kræver separate serier.
+Den lokale billedrunde er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Den efterfølgende [sædemåling](session15-rytter-saedemaaling.md) viser en konstant positiv modelafstand og en historisk referencefejl. Produktionsforskydningen er uændret. Næste handling er at beregne kandidater med den nye lokale flademetrik for både gang og flyvning og derefter validere kandidaten i den faktiske motor. Destinationsvalidering med det fastlåste installationsarkiv forbliver et separat krav. Observationerne for vinger og terrestriske stillinger kræver separate serier.

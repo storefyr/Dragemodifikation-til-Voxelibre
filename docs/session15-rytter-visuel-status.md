@@ -4,7 +4,7 @@
 
 Rytteren er synlig i gangbilledet og flyvebillederne 0, 5 og 15 fra den gyldige serie. En konstant kontaktflade mellem fødder og drageryg er ikke dokumenteret. Skærmpositioner kan ikke skelne reel afstand fra rotation, projektion og okklusion, og navneskiltet dækker en del af kontaktområdet. Produktionskoden er derfor ikke ændret efter denne billedrunde.
 
-Den tidligere vedhæftning til body-knoglen og dens numeriske tests er ikke tilbagekaldt. Den visuelle accept af rytterkontakt forbliver åben. Vingeobservationerne og de terrestriske stillinger er ikke undersøgt i denne runde.
+Den tidligere vedhæftning til bodyknoglen og dens numeriske tests er ikke tilbagekaldt. Den efterfølgende [sædemåling](session15-rytter-saedemaaling.md) viser en konstant positiv modelafstand og en historisk referencefejl, men ændrer ikke den manglende destinationsvalidering. Den visuelle accept af rytterkontakt forbliver åben. Vingeobservationerne og de terrestriske stillinger er ikke undersøgt i denne runde.
 
 ## Gyldig optagelse
 
@@ -37,7 +37,7 @@ SHA-256 for kontaktarkets resultat er `a53c393a112745f1eff105f4716fe1989ba863085
 - Detaljerne i original opløsning viser ændringer i den relative placering mellem spiller og dragekrop. De beviser ikke entydigt et frit luftmellemrum eller en gennemtrængning.
 - En rækkevis farvesegmentering understøtter, at billedpunkter for spiller og drage skifter placering, men den kan ikke entydigt tildele alle mørke og blå billedpunkter til fødder, bukser eller drage.
 - Et automatisk billedanalysesvar angav koordinat y = 546 i et billede med højden 384 billedpunkter. Svaret blev forkastet som dimensionsfejl og bruges ikke som bevis.
-- Næste diskriminering skal derfor måle sædepunktet i body-knoglens lokale koordinatsystem eller bruge en ny, modsat visning. Flere målinger af skærmens vertikale koordinat fra samme vinkel er ikke tilstrækkelige.
+- Den dengang manglende diskriminering er senere udført i [sædemålingen](session15-rytter-saedemaaling.md). Lokale modelmålinger var nødvendige, fordi flere målinger af skærmens vertikale koordinat fra samme vinkel ikke var tilstrækkelige.
 
 ## Kasserede optagelser og afvigelser
 
@@ -65,4 +65,4 @@ Der blev brugt flere opsætningsforsøg, før optagelsesvalideringen var tilstr�
 
 Originalerne og loggene opbevares adskilt med mappeadgang 700 under bevis-ID `session15-rytter-visual-UeAzcm/evidence/originaler` og publiceres ikke. Kun de tre afledte billeder og deres manifester er overført til depotet. Kasserede originaler og midlertidige filer for AppImage er fjernet fra arbejdsområdet.
 
-Næste handling er en sædemåling i body-knoglens lokale koordinatsystem for flyvebilleder 5 og 15. Hvis en ny billedobservation er nødvendig, oprettes et nyt checkpoint med modsat visning og reduceret okklusion fra navneskiltet. Produktionsforskydningen ændres ikke på det nuværende, uafklarede grundlag.
+[Sædemålingen i bodyknoglen](session15-rytter-saedemaaling.md) er nu udført for flyvebilleder 5 og 15. Næste handling er at beregne kandidater med den korrigerede lokale flademetrik for både gang og flyvning og derefter validere kandidaten i den faktiske motor. Hvis en ny billedobservation er nødvendig, oprettes et nyt checkpoint med modsat visning og reduceret okklusion fra navneskiltet. Produktionsforskydningen er uændret.
