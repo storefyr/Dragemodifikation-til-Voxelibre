@@ -18,6 +18,7 @@ Et grimt eller uglat artefakt kan accepteres, når det observerbare fænomen er 
 | Indlæsning i samtalen | Højst ét kontaktark og to detaljeudsnit pr. observation |
 | Loguddrag | Kun relevante markørlinjer og højst 20 linjer omkring en konkret fejl |
 | Midlertidige mapper | Entydig `mktemp`-mappe pr. kørsel; kollision med eksisterende uddatamappe afvises |
+| Opsætningsforsøg | Højst to pr. checkpoint; derefter stoppes optagelsen, og årsagen dokumenteres |
 
 Kontaktarket er kun et overblik. Et lille mellemrum, en tynd vinge eller en teksturovergang kan forsvinde ved nedskalering. Fravær af et artefakt i kontaktarket er derfor ikke bevis for fravær i originalen.
 
@@ -31,6 +32,16 @@ Kontaktarket er kun et overblik. Et lille mellemrum, en tynd vinge eller en teks
 6. **Målret højst to detaljeudsnit.** Brug udsnit i original opløsning og ét konkret landemærke pr. udsnit. Flere overbliksbilleder er ikke en erstatning for et målrettet udsnit.
 7. **Stop ved rammen.** Hvis to detaljeudsnit ikke afgør observationen, registreres den som uafklaret med den næste numeriske måling. Pixelrammen udvides ikke ad hoc.
 8. **Afslut med checkpoint.** Commit kun tekst, programmel og udtrykkeligt godkendte afledte beviser. Originaler, som kræves til bevisførelse, opbevares adskilt med adgangskontrol og indlejres ikke i samtale eller checkpoint.
+
+## Optagelsesvalidering
+
+- Motivet skal være identificerbart, før kontaktark eller detaljeudsnit bruges som bevis. En silhuet, beskæring eller okklusion er en optagelsesfejl, ikke et negativt visuelt bevis.
+- Kontrollér grænser i motorens API før kameraændringer. Luantis tredjepersonsforskydning er begrænset til Z = −5…5, og en positiv vertikal vinkel peger nedad.
+- Log observatørens position, vinkler og PID for vinduet. Billedsekvensen må ikke starte før en entydig beredskabsmarkør, og klienter startes sekventielt for at undgå pakkekvoter og for tidlig optagelse.
+- Adskil rytter og observatør, når tredjepersonskameraet okkluderer kontakten. Kontrollér styreenhedens synlighedstilstand, så spillermodellen ikke skjules for observatøren.
+- Kontrollér automatiske analysesvar mod billeddimensioner og synligt indhold. Dimensionsfejl og modsætningsfyldte koordinater forkastes.
+- Skærmens vertikale koordinat er ikke entydigt kontaktbevis under rotation. Brug en måling i knoglens lokale koordinatsystem eller en ny visning.
+- Registrér kasserede serier og opsætningsforbrug. Efter højst to opsætningsforsøg stoppes optagelsen, og den manglende diskriminering dokumenteres.
 
 ## Kommandoer
 
@@ -94,7 +105,7 @@ Det valgte detaljeudsnit skal have 8–16 billedpunkter margin omkring landemær
 - Mål den faktiske transformerede ankerposition over hele animationsserien. Sammenlign kandidater med projektion og modellens skalering frem for at kopiere en konstant eller kun måle neutral stilling. En test, som gentager produktionskonstanten, er ikke uafhængigt geometrisk bevis.
 - Brug derefter sidevisning med fast kamera og billeder ved dragens lodrette yderstillinger. Det første udsnit skal vise både rytterens bækken eller fødder og dragens ryg eller hals. Det andet skal vise samme landemærker i modsat yderstilling.
 - Kameraafstand og rytterkontakt er separate krav. En forbedret tredjepersonskameraafstand ophæver ikke en manglende lodret følgebevægelse.
-- Den målte rytterankerrettelse og kandidatsammenligningen er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md). Destinationskontakt forbliver et selvstændigt valideringskrav.
+- Den målte rytterankerrettelse og kandidatsammenligningen er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md). De lokale sandkasseoptagelser og deres begrænsninger er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Destinationskontakt forbliver et selvstændigt valideringskrav.
 
 ### Terrestrisk forvredning
 
@@ -129,12 +140,13 @@ En ny session læser checkpointet og højst ét afledt kontaktark, før nye orig
 - En ikke-reproduceret destinationsfejl forbliver åben. Lokale billeder kan ikke modbevise en destinationsspecifik observation uden samme model, indstillinger og visning.
 - Ved tegn på sessionens resourceloft stoppes billedindlæsning før yderligere fejlsøgning. Checkpoint og beskrivende git-indskrivning færdiggøres først.
 - Syntetiske værktøjstests beviser ikke dragens visuelle opførsel. Destinationsobservationer kræver egne, sporbare billeder.
+- En optagelse med uidentificerbart motiv eller overskredet opsætningsramme stoppes og registreres som en afvigelse. Flere detaljeudsnit må ikke bruges til at omgå stopreglen.
 
 ## Udgangsstatus
 
 Metodikkens udgangspunkt er `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er læst som proveniens og ikke ændret. Den efterfølgende rytterankerrettelse og metodikforfining er dokumenteret i [Session15s rytterankerstatus](session15-rytteranker-status.md).
 
-Ingen destinationsbilleder er indlæst. De inderste vingespiders kontakt, rytterens visuelle kontakt og de terrestriske stillinger er derfor ikke visuelt gentestet og forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
+Ingen destinationsbilleder er indlæst. Fire lokale sandkasseoptagelser viser rytteren i gang samt flyvebilleder 0, 5 og 15, men konstant rytterkontakt er ikke dokumenteret; se [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). De inderste vingespiders kontakt, rytterens visuelle kontakt og de terrestriske stillinger forbliver åbne. Værktøjets ni syntetiske afprøvninger kontrollerer billedbehandling, grænser og sporbarhed, ikke dragemodellens opførsel.
 
 ## Værktøjsverifikation
 

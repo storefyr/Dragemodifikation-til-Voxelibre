@@ -2,7 +2,7 @@
 
 ## Status
 
-Den tekniske årsag til manglende lodret rytterfølge er ændret. Den visuelle kontakt på destinationsmaskinellet er stadig ikke valideret. Vingeobservationerne og de terrestriske stillinger er ikke ændret af dette arbejde.
+Den tekniske årsag til manglende lodret rytterfølge er ændret. Lokale sandkasseoptagelser viser rytteren, men konstant kontakt er stadig ikke dokumenteret, og destinationsmaskinellet er ikke valideret. Se [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Vingeobservationerne og de terrestriske stillinger er ikke ændret af dette arbejde.
 
 Udgangspunktet er PR16 commit `bf671d4ca29225b105b9a926feaa64f59e95fab7` på `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er kun læst som proveniens og ikke ændret.
 
@@ -60,10 +60,11 @@ Målingen viser, at ankeret arver body-leddets lodrette bevægelse. Den beviser 
 ## Metodikforfining
 
 1. Scenegrafmåling udføres før billedoptagelse. Parent, bone, position og rotation kan afgøre en teknisk hypotese uden billedtokens.
-2. Den faktiske transformerede ankerposition måles. En forskel mellem to referencehøjder er ikke tilstrækkelig, når rotationen projicerer offsettet.
+2. Den faktiske transformerede ankerposition måles. En forskel mellem to referencehøjder er ikke tilstrækkelig, når rotationen projicerer forskydningen.
 3. Kandidater sammenlignes over hele den relevante animationsserie, ikke kun i neutral stilling.
 4. En test, som gentager den samme konstant som produktionen, er ikke uafhængigt geometrisk bevis. Modelmåling og visuel validering skal supplere hinanden.
-5. Billedrammen bruges kun til det resterende spørgsmål. Denne iteration brugte nul destinationsbilleder, fordi den numeriske måling kunne afgrænse den tekniske årsag først.
+5. Billedrammen bruges kun til det resterende spørgsmål. Den numeriske iteration brugte nul destinationsbilleder, fordi målingen kunne afgrænse den tekniske årsag først. Den efterfølgende lokale billedrunde brugte ét kontaktark og to detaljer i original opløsning uden at ændre produktionskoden.
+6. Optagelsens motiv, observatørberedskab og analysekvalitet valideres før billedbudgettet bruges. Højst to opsætningsforsøg tillades pr. checkpoint.
 
 ## Verifikation og næste handling
 
@@ -71,4 +72,4 @@ Lokalt bestod 41 Lua-afprøvninger, ni billedanalyseafprøvninger, Lua-syntaks, 
 
 Installationsarkivet er fastlåst til commit `f13b5a2fc26de9217661ddbb3e3330962a3443eb` med SHA-256 `87242b20fe36bb0f2438b24ac7c57ded7769a4781496622fba0b8d8f5d626321`. Arkivets installationsfiler er sammenlignet med arbejdstræet og matcher.
 
-Næste handling er destinationsvalidering med det nye installationsarkiv. Brug ét sidekontaktark for gang samt flyvebilleder 0, 5 og 15 og højst to udsnit i original opløsning med rytterens bækken eller fødder og dragens ryg i samme billede. Observationerne for vinger og terrestriske stillinger kræver separate serier.
+Den lokale billedrunde er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Rytteren er synlig, men konstant kontakt er ikke bevist, og produktionsforskydningen er derfor uændret. Næste handling er en sædemåling i body-knoglens lokale koordinatsystem for flyvebilleder 5 og 15. Destinationsvalidering med det fastlåste installationsarkiv forbliver et separat krav. Observationerne for vinger og terrestriske stillinger kræver separate serier.
