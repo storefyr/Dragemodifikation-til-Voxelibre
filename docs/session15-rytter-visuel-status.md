@@ -1,5 +1,7 @@
 # Session15: Visuel ryttervalidering
 
+> Aktuel status: Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har fjernet okklusionen og accepteret den afgrænsede synlige kontakt for kandidaten `(−0,5, −1,25, −3,6)`. Produktionsforskydningen er ændret. Afsnittene nedenfor dokumenterer den tidligere runde og er historiske.
+
 ## Resultat
 
 Rytteren er synlig i gangbilledet og flyvebillederne 0, 5 og 15 fra den gyldige serie. En konstant kontaktflade mellem fødder og drageryg er ikke dokumenteret. Skærmpositioner kan ikke skelne reel afstand fra rotation, projektion og okklusion, og navneskiltet dækker en del af kontaktområdet. Produktionskoden er derfor ikke ændret efter denne billedrunde.
@@ -65,4 +67,4 @@ Der blev brugt flere opsætningsforsøg, før optagelsesvalideringen var tilstr�
 
 Originalerne og loggene opbevares adskilt med mappeadgang 700 under bevis-ID `session15-rytter-visual-UeAzcm/evidence/originaler` og publiceres ikke. Kun de tre afledte billeder og deres manifester er overført til depotet. Kasserede originaler og midlertidige filer for AppImage er fjernet fra arbejdsområdet.
 
-[Sædemålingen i bodyknoglen](session15-rytter-saedemaaling.md) og [kandidatens motorvalidering](session15-rytter-kandidat-status.md) er udført. Kandidaten `(−0,5, −1,25, −3,6)` er en strengt forbedret modelkandidat, men navneskilt og sigtekorn forhindrede den visuelle accept. Næste handling er et nyt checkpoint med reduceret okklusion og loggede skilt- og HUD-egenskaber. Produktionsforskydningen er uændret.
+[Sædemålingen i bodyknoglen](session15-rytter-saedemaaling.md) og [kandidatens motorvalidering](session15-rytter-kandidat-status.md) er udført. Det [andet checkpoint](session15-rytter-kandidat2-status.md) brugte reduceret okklusion og loggede skilt- og HUD-egenskaber. Den afgrænsede visuelle accept er nu givet, og produktionsforskydningen er ændret til `(−0,5, −1,25, −3,6)`. Halekollisionerne og destinationsvalideringen forbliver åbne.

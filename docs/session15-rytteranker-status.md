@@ -2,7 +2,7 @@
 
 ## Status
 
-Den tekniske årsag til manglende lodret rytterfølge er ændret. Den nye måling i bodyknoglens lokale rum viser en konstant positiv modelafstand på 0,050406 blokke for benene i flyvebilleder 5 og 15 og dokumenterer, at den tidligere billedafhængige afvigelse kom fra et skiftende referencepunkt. Destinationsmaskinellet er ikke valideret. Se [Session15s sædemåling](session15-rytter-saedemaaling.md) og [visuelle rytterstatus](session15-rytter-visuel-status.md). Vingeobservationerne og de terrestriske stillinger er ikke ændret af dette arbejde.
+Den tekniske årsag til manglende lodret rytterfølge er ændret. Den nye måling i bodyknoglens lokale rum viser en konstant positiv modelafstand på 0,050406 blokke for benene i flyvebilleder 5 og 15 og dokumenterer, at den tidligere billedafhængige afvigelse kom fra et skiftende referencepunkt. Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har accepteret den afgrænsede synlige kontakt for den forbedrede kandidat, som nu er overført til produktionen. Destinationsmaskinellet er ikke valideret. Se [Session15s sædemåling](session15-rytter-saedemaaling.md) og [visuelle rytterstatus](session15-rytter-visuel-status.md). Vingeobservationerne, halekollisionerne og de terrestriske stillinger er ikke ændret af dette arbejde.
 
 Udgangspunktet er PR16 commit `bf671d4ca29225b105b9a926feaa64f59e95fab7` på `main` commit `e9a0264a0283f8bf586860ba180a8734e2966e09`. Pull request 14 og 15 er kun læst som proveniens og ikke ændret.
 
@@ -51,7 +51,7 @@ Disse historiske værdier kan ikke bruges som sædekontaktsbevis, fordi referenc
 
 ## Implementeret ændring
 
-- Rytterankeret bruger parent `dragemod:drage_visual`, bone `body`, position `(0, 0, −3,6)` og rotation `(−90°, 0, 0)`.
+- Rytterankeret bruger parent `dragemod:drage_visual`, bone `body`, position `(−0,5, −1,25, −3,6)` og rotation `(−90°, 0, 0)`.
 - Spillerens position fra ankeret er `(0, 0, 0)` i både gang og flyvning.
 - Kameraets øjenforskydninger er uændret: 20 under gang og 10 under flyvning.
 - Ankerets `on_step` genkender både styreentiteten og den synlige models `_dragon`-reference.
@@ -71,6 +71,6 @@ Disse historiske værdier kan ikke bruges som sædekontaktsbevis, fordi referenc
 
 Lokalt bestod 41 Lua-afprøvninger, ni billedanalyseafprøvninger, Lua-syntaks, VoxeLibre-integrationen med automatisk klient og `git diff --check`. Integrationen kontrollerede parent, bone, offset, modrotation og spillerens nuleoffset i den faktiske motor. Den nye sædemåling bestod grundvalidering af B3D, syntakskontrol og en fuldstændig kontrol af 4.320 fladepar.
 
-Installationsarkivet er fastlåst til commit `f13b5a2fc26de9217661ddbb3e3330962a3443eb` med SHA-256 `87242b20fe36bb0f2438b24ac7c57ded7769a4781496622fba0b8d8f5d626321`. Arkivets installationsfiler er sammenlignet med arbejdstræet og matcher.
+Det foregående installationsarkiv var fastlåst til commit `f13b5a2fc26de9217661ddbb3e3330962a3443eb` med SHA-256 `87242b20fe36bb0f2438b24ac7c57ded7769a4781496622fba0b8d8f5d626321`. Den nye produktionsrevision kræver et nyt fastlåst arkiv, som verificeres og registreres i et separat commit.
 
-Den lokale billedrunde er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Den efterfølgende [sædemåling](session15-rytter-saedemaaling.md) viser en konstant positiv modelafstand og en historisk referencefejl. [Kandidatstatussen](session15-rytter-kandidat-status.md) dokumenterer en strengt forbedret kandidat og en bestået funktionel motorintegration, men den visuelle kontakt er stadig uafklaret. Produktionsforskydningen er uændret. Næste handling er et nyt visuelt checkpoint med reduceret okklusion. Destinationsvalidering med det fastlåste installationsarkiv forbliver et separat krav. Observationerne for vinger, halekollisioner og terrestriske stillinger kræver separate serier.
+Den lokale billedrunde er dokumenteret i [Session15s visuelle rytterstatus](session15-rytter-visuel-status.md). Den efterfølgende [sædemåling](session15-rytter-saedemaaling.md) viser en konstant positiv modelafstand og en historisk referencefejl. [Kandidatstatussen](session15-rytter-kandidat-status.md) dokumenterer en strengt forbedret kandidat og en bestået funktionel motorintegration. Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har accepteret den afgrænsede synlige kontakt, og produktionsforskydningen er ændret. Destinationsvalidering med det nye fastlåste installationsarkiv forbliver et separat krav. Observationerne for vinger, halekollisioner og terrestriske stillinger kræver separate serier.

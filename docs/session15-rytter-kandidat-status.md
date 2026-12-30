@@ -2,7 +2,7 @@
 
 ## Status
 
-Kandidaten `(X=−0,5, Y=−1,25, Z=−3,6)` er den bedste af 64 diskrete alternativer efter de fastlagte strenge kriterier. Den reducerer den lokale sædeafstand og kollisionstallet uden nye knoglepar eller forværring i nogen stilling. Den funktionelle validering i den faktiske motor er bestået. Den visuelle kontakt er stadig uafklaret, og produktionskoden samt installationsarkivet er ikke ændret.
+Kandidaten `(X=−0,5, Y=−1,25, Z=−3,6)` er den bedste af 64 diskrete alternativer efter de fastlagte strenge kriterier. Den reducerer den lokale sædeafstand og kollisionstallet uden nye knoglepar eller forværring i nogen stilling. Den funktionelle validering i den faktiske motor er bestået. Det efterfølgende [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har accepteret den afgrænsede synlige kontakt, og produktionsforskydningen er nu ændret til kandidaten. Den oprindelige søgning og det første visuelle checkpoint bevares nedenfor som historik.
 
 Kandidaten er ikke kollisionsfri. Resterende kollisioner mellem spillerens `Elyra_Left`/`Elyra_Right` og dragens `tail1` forbliver et separat, åbent problem.
 
@@ -77,6 +77,6 @@ De afledte billeders SHA-256-værdier:
 
 ## Næste handling
 
-Et nyt visuelt checkpoint kan bruge et ikke-tomt navneskilt med ét mellemrum, alpha 0 for både tekst og baggrund, `show_nametag_backgrounds = false` og `mcl_playerplus.crosshair.set_hidden` før hver optagelse. Egenskaberne skal logges for at kontrollere, at indstillingerne faktisk er anvendt.
+Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) brugte et ikke-tomt navneskilt med ét mellemrum, alpha 0, `show_nametag_backgrounds = false` og `mcl_playerplus.crosshair.set_hidden` før hver optagelse. De loggede egenskaber bekræftede `blank.png` og fravær af synlig okklusion. Den afgrænsede visuelle accept er derfor afklaret, og produktionsforskydningen er ændret.
 
-Produktionsforskydningen ændres ikke, før den visuelle accept er afklaret eller orkestratoren udtrykkeligt vælger en anden afvejning. De resterende halekollisioner og vingeobservationerne udvides ikke i dette arbejde.
+Installationsarkivet fastlåses separat. De resterende halekollisioner, vingeobservationerne, de terrestriske stillinger og destinationsvalideringen udvides ikke i dette arbejde.

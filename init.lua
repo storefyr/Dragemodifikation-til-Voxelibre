@@ -6,7 +6,7 @@ local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local COLLAR_NAME = "dragemod:drage_halsbaand"
 local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
-local RIDE_ANCHOR_OFFSET = {x = 0, y = 0, z = -3.6}
+local RIDE_ANCHOR_OFFSET = {x = -0.5, y = -1.25, z = -3.6}
 local RIDE_ANCHOR_ROTATION = {x = -90, y = 0, z = 0}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
