@@ -121,6 +121,7 @@ Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 ```sh
 luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
+python3 tests/test_billedanalyse.py
 sh tests/model/run.sh
 sh tests/install_test.sh
 sh tests/integration/run.sh
@@ -141,6 +142,12 @@ Med `DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh` optag
 Med `DRAGEMOD_VISUAL_YAW=1 sh tests/visual/run.sh` optages fire faste stillinger ved 0°, 90°, 180° og 270°. Validatoren kontrollerer controllerens yaw, faste positioner, PNG-integritet og en billedforskel på over 2 % RMSE fra 0° ved hver drejet stilling. Standardcontrolleren `mesh_empty` svarer til produktion, mens `DRAGEMOD_VISUAL_CONTROLLER_MODE=sprite` kan genskabe den tidligere rotationsfejl. Klientens meshindlæsningsfejl afviser hele serien.
 
 Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller på dragen og optages i tredjeperson bagfra. `DRAGEMOD_VISUAL_CAMERA_MODE=third_front` vælger frontvisning. Validatoren kontrollerer billedintegritet, kameratilstand samt alle tre øjenoffsets og forventer `(0,0,-5)` for både tredjeperson bagfra og front. `DRAGEMOD_VISUAL_CAMERA_Z` kan vælge et afvigende offset til diagnostik, mens `DRAGEMOD_VISUAL_EXPECT_CAMERA_Z` angiver den forventede værdi. `DRAGEMOD_VISUAL_CAMERA_MODE=first` vælger førsteperson, og `DRAGEMOD_VISUAL_FOV_MULTIPLIER` sætter en diagnostisk FOV-multiplikator, som validatoren kontrollerer gennem spillerens faktiske returværdi. `DRAGEMOD_VISUAL_EXPECT_FOV_MULTIPLIER` angiver den forventede værdi og har standard 0. FOV-diagnostikken bruges ikke i produktion.
+
+## Resurselet billedanalyse
+
+[Session15s billedanalysemetodik](docs/session15-billedanalysemetodik.md) fastlægger en fast ramme på ét kontaktark og højst to detaljeudsnit i original opløsning pr. observation. `scripts/billedanalyse.py` bruger kun Python-standardbiblioteket, kontrollerer PNG-struktur og SHA-256 og opretter entydige uddatamapper med et sporbart manifest. Originaler skal forblive uden for samtalen; kun afledte billeder indlæses. Kontaktark bruger højst fire kilder i 320×240-felter, mens detaljeudsnit bevares uden skalering inden for 512×512 billedpunkter.
+
+Destinationsscriptet begrænser den automatiske efterbehandling til de seneste fire nye skærmbilleder. Originalerne forbliver i Luantis skærmbilledmappe med filadgang 600, mens mappen og de afledte bevismapper får mappeadgang 700 og de afledte filer filadgang 600. Kontaktark og manifest oprettes først efter Luantis afslutning.
 
 ## Grafik og licens
 

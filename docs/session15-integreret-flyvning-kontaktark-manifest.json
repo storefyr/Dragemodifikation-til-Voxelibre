@@ -1,0 +1,80 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 360235,
+      "felt": 1,
+      "fil": "flight-side-00.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "39baaf1f5856f59664d9b9b9a2717e16dde9f5c0b7b889c2e5a1388658cf6684"
+    },
+    {
+      "bredde": 960,
+      "bytes": 401423,
+      "felt": 2,
+      "fil": "flight-side-05.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 0
+      },
+      "sha256": "aa295bbd5614f2c1f64c9be5d000000f8655a774c35f6ff76a831bdc043a0aaa"
+    },
+    {
+      "bredde": 960,
+      "bytes": 364174,
+      "felt": 3,
+      "fil": "flight-side-10.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 240
+      },
+      "sha256": "7980791aefc8de20571b46594ab7eb075dd70511a6c361495871a1f827092fda"
+    },
+    {
+      "bredde": 960,
+      "bytes": 297526,
+      "felt": 4,
+      "fil": "flight-side-15.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 240
+      },
+      "sha256": "32657a44b887ea3b839f9de71aa6bcabd28bf7e24aeccb2fb2b0f39770f6f362"
+    }
+  ],
+  "operation": "kontaktark",
+  "resultat": {
+    "bredde": 640,
+    "bytes": 116206,
+    "fil": "kontaktark.png",
+    "format": "RGBA",
+    "hoejde": 480,
+    "sha256": "5bf739bf50905dab06a8eea824cde5191ef8a820f4b9546507cafda047edd490"
+  },
+  "transformation": {
+    "feltbredde": 320,
+    "felthoejde": 240,
+    "laeseretning": "venstre mod højre, derefter næste række",
+    "skalering": "nærmeste nabo, kun nedskalering"
+  },
+  "version": 1
+}

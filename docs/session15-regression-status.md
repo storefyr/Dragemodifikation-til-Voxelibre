@@ -2,9 +2,11 @@
 
 ## Status og stopregel
 
-`session15-rytter-v1` på commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d` er defekt og må ikke bruges. Destinationskommandoerne med scriptrevision `c3985521bb8f804e416e06220f7d9c48acf19a3b` og `34cc3ccd169d0e73bb75dc58c6a8a8cd4765c0fc` er trukket tilbage. En erstattet udgivelse må først oprettes efter integration og fornyet validering.
+`session15-rytter-v1` på commit `f5b7ab65274aa72c47f79c0b9124bd001d19905d` er defekt og må ikke bruges. Destinationskommandoerne med scriptrevision `c3985521bb8f804e416e06220f7d9c48acf19a3b` og `34cc3ccd169d0e73bb75dc58c6a8a8cd4765c0fc` er trukket tilbage. Den gamle tag må ikke bruges eller slettes.
 
-Orkestratoren har valgt fuld integration af PR14 og PR15 i PR16. De oprindelige PR-grene ændres ikke.
+Orkestratoren har valgt fuld integration af PR14 og PR15 i PR16. De oprindelige PR-grene ændres ikke. Integrationen er gennemført lokalt i commit `5e2ff97e404d42962c5bfb72bcc1697bffe0a8e3` og `db7b3a798f88c8e0cf4751a51e70508bec779183`; modelkontrollerne er opdateret i `d8fb226457c4bb7d6792dda4ec7a3b37799058ee`.
+
+Destinations- og CI-funktionerne er genpåført og valideret lokalt. Ingen ny destinationskommando er endnu frigivet, fordi scriptets endelige versionsreference og arkivsum først kan fastlåses efter oprettelsen af `session15-rytter-v2`. Regressionen lukkes først efter en ny destinationsbekræftelse.
 
 ## Destinationsobservation
 
@@ -29,19 +31,47 @@ En entitetsdublet efter opgradering er en hypotese, ikke et bevist billedfund. E
 | PR14 | `f7668b4a02f4a49eeb22b171887d78422878a144` | Målte gangnøgler, rotationsmesh, startdrageidentitet, migrering og body-anker |
 | PR15 | `7a88aa4711a22fc1d2cc51bc7f7de8a3f283b507` | Rettet vingemodel og tekstur mod gennemtrængning og løsrevet pixel |
 
-PR15 ændrer den synlige model og styreentiteten til `dragemod_drage.b3d` og `dragemod_drage.png`. Den rettede model flytter inderste membranhjørner udad og dæmper vingens rotationsudsving. Teksturen gør de tre halvtransparente tekler fuldt transparente.
+Versionsårsagen er dermed bekræftet: Den defekt udgivelse udelod både PR14s gang- og identitetsrettelser og PR15s rettede vingemodel. PR16 duplicerede desuden et body-anker, som PR14 allerede indeholdt.
 
-PR14 indeholder allerede et rytteranker på den synlige models `body`-knogle. PR16s tidligere ankerændring og kandidatmåling er derfor udført på et ældre grundlag og må ikke overføres ukritisk.
+I integrationen bruger den synlige model `dragemod_drage.b3d` og `dragemod_drage.png`. PR14s styreentitet med `models/dragemod_usynlig.obj`, `gait.rider_offset = 2.800000` og body-ankeret er bevaret. PR15s ældre controllerændring og den gamle rytterkandidat `(−0,5, −1,25, −3,6)` er ikke overført.
 
-## Integrationsplan
+## Numerisk afgrænsning af PR15
 
-1. Integrér PR14 som grundlag for gang, rotation, identitet og eksisterende ryttervedhæftning.
-2. Integrér PR15s model og tekstur uden at erstatte PR14s bevægelses- og identitetslogik.
-3. Bevar PR14s målte `gait.rider_offset`, indtil en ny måling på det integrerede grundlag viser noget andet. Den gamle kandidat `(−0,5, −1,25, −3,6)` er ikke automatisk gyldig.
-4. Kør numeriske modelkontroller, enheds- og integrationsafprøvninger samt visuelle serier for gang, flyvning, genindlogging og rytter.
-5. Opdatér destinationsscript og dokumentation til en ny tagget udgivelse først efter grønne kontroller.
-6. Kræv ny destinationsbekræftelse før regressionen lukkes.
+Den integrerede model og tekstur er sammenlignet direkte med VoxeLibre-originalen fra commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`. Arkivets SHA-256 er `3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98`.
 
-## Nuværende afgrænsning
+- Præcist de otte 0-baserede vertexindeks `49, 50, 58, 59, 574, 575, 581, 582` har ændret position. Det svarer til PR15s dokumenterede `V50, V49, V58, V59, V574, V575, V581, V582`. Alle øvrige vertexpositioner er uændrede.
+- Inderste membranhjørner flyttes fra `X=∓0,736976/∓1,907699` til `∓2,8`. Y- og Z-koordinaterne er uændrede.
+- Knoglenavne, hierarki, hvilestillinger, bind-positurer, positions- og skaleringsnøgler samt alle vertexvægte er uændrede. Kun rotationsnøglerne på `wingbone1left` og `wingbone1right` er ændrede. De svarer til 20 % dæmpning omkring frame 0 med maksimal komponentafvigelse på henholdsvis `0,000000040` og `0,000000057`.
+- Rå `TRIS`-, `TEXS`- og `BONE`-chunkdata er uændrede. Flader, teksturkoordinater og knogle-vægtposter er dermed ikke ændret.
+- Kroppens målinger er identiske med originalen. Ryggens maksimum Y er `16,419107`, og `rider_reference_offset` er uændret på `3,433373451`.
+- Efter udpakning af originalens PNG-palette til RGBA er præcist tre tekler ændrede: `(112,42)`, `(32,88)` og `(127,88)`. De ændres fra `(94,64,79,51)` til `(0,0,0,0)`. Alle øvrige 65.533 RGBA-tekler er uændrede. Den målte udgangsalpha er altså 51, ikke 128.
 
-Integrationen er ikke gennemført, og ingen ny destinationskommando er godkendt. De tidligere lokale billeder og målinger dokumenterer kun deres egne commits og kan ikke bruges som bevis for den integrerede version.
+Den numeriske kontrol viser derfor ingen skjult ændring af krop, ganggeometri eller rytterreference i PR15. Den kan ikke alene bevise den visuelle rytterkontakt under alle vingefaser.
+
+## Validering på det integrerede grundlag
+
+Følgende kontroller er bestået på commit `d8fb226457c4bb7d6792dda4ec7a3b37799058ee`:
+
+- `lua5.1 tests/run.lua`: 48 afprøvninger bestået, 0 fejlede.
+- `sh tests/model/run.sh`: numerisk B3D-validering, numerisk gangvalidering og reproducerbare gangdata bestået.
+- `sh tests/install_test.sh` og begge scriptattrapper: bestået.
+- `python3 tests/test_billedanalyse.py`: 9 afprøvninger bestået.
+- Almindelig motorintegration, fjern genindlogging med afstand 200 og opgradering fra `d3b612133d565c6dd1507502ad7ab0297aa2c03c` med afstand 200: bestået.
+
+Efter genpåføringen af destinationskontaktark, CI-billedanalyse og begrænsede fejllogge er hele den lette kontrolrække gentaget med bestået resultat. Destinationsmockens fem skærmbilleder bekræfter udvælgelse af højst fire kilder, SHA-256-manifest og filadgang 600 for alle fem originaler. Alle tre motorforløb er også gentaget sekventielt med bestået resultat. Integrationen ændrer ingen runtime-filer; ændringerne omfatter kun afprøvning, destinationsscript, CI og dokumentation.
+
+De visuelle serier bruger ét kontaktark med højst fire kilder og højst to native detaljer pr. observation. Budgetterne er opbrugt; der oprettes ikke flere udsnit i disse serier.
+
+| Observation | Resultat | Afledt kontaktark |
+| --- | --- | --- |
+| Flyvning | Accepteret: sammenhængende membran og vingerod uden tydelig fri spalte, ryggennemtrængning eller isoleret pixel | [Kontaktark](session15-integreret-flyvning-kontaktark.png), SHA-256 `5bf739bf50905dab06a8eea824cde5191ef8a820f4b9546507cafda047edd490` |
+| Gang | Accepteret: sammenhængende hofte–ben–fod-kæder og fod nær eller i kontakt med underlaget uden tydelig forvredning | [Kontaktark](session15-integreret-gang-kontaktark.png), SHA-256 `ccc00af4a09b52b3ccb408e3cec5264e835bda0e59466b8f76b2327b2c945cd8` |
+| Monteret flyvning | Delvist: frame 00, 05 og 10 viser en siddende rytter uden tydeligt svæv eller grov gennemtrængning. Frame 15 er uafklaret på grund af mørk vingokklusion | [Kontaktark](session15-integreret-rytter-kontaktark.png), SHA-256 `98b705b9503d0f885d97f0c3d79fb932298361e0c2d14c0182a9fded3246cf5c` |
+
+For monteret flyvning viser markørerne for frame 00, 05, 10 og 15 samme spiller-, controller- og visualposition samt korrekt fastlåst frameområde og hastighed 0. Frame 15 kan ikke skelne okklusion fra reel fejlplacering og må ikke rapporteres som visuelt accepteret. De to eksisterende native rytterdetaljer er bevaret som [frame 05](session15-integreret-rytter-frame05.png) og [frame 15](session15-integreret-rytter-frame15.png).
+
+## Resterende arbejde
+
+1. Opret `session15-rytter-v2` på den validerede integrerede modcommit, verificér arkiv og installerede filer, og opdatér derefter destinationsscriptets faste revisions- og SHA-256-reference.
+2. Overvåg push- og PR-CI og kræv ny destinationskørsel med billedbekræftelse før regressionslukning.
+3. Genmål gamle `Elyra_Left`/`Elyra_Right` mod `tail1`-observationer på den integrerede model, før de bæres videre som aktuelle fejl.

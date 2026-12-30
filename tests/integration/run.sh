@@ -13,8 +13,8 @@ CLIENT_OUTPUT=
 show_phase_logs() {
 	for FILE in "$OUTPUT" "$LOG" "$CLIENT_OUTPUT" "$CLIENT_LOG"; do
 		if [ -n "$FILE" ] && [ -f "$FILE" ]; then
-			printf '\n--- %s ---\n' "$FILE"
-			cat "$FILE"
+			printf '\n--- Fejllog: %s ---\n' "${FILE##*/}"
+			tail -n 200 "$FILE"
 		fi
 	done
 }

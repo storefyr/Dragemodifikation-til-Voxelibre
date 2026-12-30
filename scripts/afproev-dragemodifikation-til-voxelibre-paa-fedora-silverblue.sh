@@ -6,6 +6,8 @@ MOD_SHA=98b0e035cb3922cb4e1e096eccd949bf7554e782
 MOD_ARCHIVE_SHA256=7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
+BILLEDANALYSE_SHA=bf671d4ca29225b105b9a926feaa64f59e95fab7
+BILLEDANALYSE_SHA256=c0d88857ad7b247f956893e2c61f21b82007bd13ba96195e0ad3046be87599a3
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
 WORLDS_DIR="$USER_PATH/worlds"
 GAMES_DIR="$USER_PATH/games"
@@ -68,7 +70,7 @@ esac
 
 show_purpose
 printf '\n== 1. Forhåndskontrol ==\n'
-for command in flatpak curl tar sha256sum mktemp cp sed grep basename head rm mkdir mv; do
+for command in flatpak curl tar sha256sum mktemp cp sed grep basename head rm mkdir mv python3 cmp diff; do
 	command -v "$command" >/dev/null 2>&1 || fail "Kommandoen $command mangler"
 done
 if ! flatpak info "$APP_ID" >/dev/null 2>&1; then
@@ -249,6 +251,7 @@ MOD_ROOT="$WORK/dragemod/Dragemodifikation-til-Voxelibre-$MOD_SHA"
 [ -f "$MOD_ROOT/init.lua" ] || fail "Dragemodifikationens arkiv er ugyldigt"
 TEST_MOD_ROOT="$MOD_ROOT/tests/integration/worldmods/dragemod_testkreativ"
 [ -f "$TEST_MOD_ROOT/init.lua" ] || fail "Testudvidelsen mangler i dragemodifikationens arkiv"
+download "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/$BILLEDANALYSE_SHA/scripts/billedanalyse.py" "$WORK/billedanalyse.py" "$BILLEDANALYSE_SHA256" "billedanalyse"
 
 printf '\n== 6. Installér og start ==\n'
 mkdir -p "$DESTINATION" || fail "Dragemod-mappen kunne ikke oprettes"
@@ -263,6 +266,15 @@ mkdir -p "$TEST_DESTINATION" || fail "Testudvidelsens mappe kunne ikke oprettes"
 if ! cp "$TEST_MOD_ROOT/init.lua" "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/"; then
 	fail "Testudvidelsen kunne ikke kopieres"
 fi
+for FILE in init.lua movement.lua gait.lua mod.conf README.md LICENSE; do
+	cmp -s "$MOD_ROOT/$FILE" "$DESTINATION/$FILE" || fail "Den installerede fil $FILE afviger fra det verificerede arkiv"
+done
+for DIRECTORY in locale textures models; do
+	diff -r "$MOD_ROOT/$DIRECTORY" "$DESTINATION/$DIRECTORY" >/dev/null || fail "Den installerede mappe $DIRECTORY afviger fra det verificerede arkiv"
+done
+cmp -s "$TEST_MOD_ROOT/init.lua" "$TEST_DESTINATION/init.lua" || fail "Den installerede testudvidelse afviger fra det verificerede arkiv"
+cmp -s "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/mod.conf" || fail "Testudvidelsens mod.conf afviger fra det verificerede arkiv"
+printf 'Installerede programfiler og moddata matcher det verificerede arkiv.\n'
 
 set_world_setting creative_mode true
 set_world_setting load_mod_dragemod true
@@ -270,17 +282,69 @@ set_world_setting load_mod_dragemod_testkreativ true
 
 printf '\nInstallationen er færdig.\n'
 printf 'Dragemod-version: %s\n' "$MOD_SHA"
+printf 'Dragemod-arkiv SHA-256: %s\n' "$MOD_ARCHIVE_SHA256"
 printf 'Verden: %s\n' "$WORLD"
 if [ -n "$BACKUP" ]; then
 	printf 'Sikkerhedskopi: %s\n' "$BACKUP"
 else
 	printf 'Sikkerhedskopi: ikke oprettet (offerbar testverden).\n'
 fi
-printf 'Kontrollér startdrage, montering, rytterkontakt, rotation, kamera, gang og vinger.\n'
-printf 'Luk og genåbn derefter samme verden uden at køre installationsscriptet igen.\n'
-printf 'Luanti startes nu...\n'
-rm -rf "$WORK"
-WORK=
+cat <<'__destination_instructions__'
+Validering i Luanti:
+1. Find den tæmmede og sadlede startdrage nær startpositionen, og højreklik med tom hånd for at montere.
+2. Brug C for tredjepersonskamera. Tag første F12-skærmbillede under gang.
+3. Gå og drej, og tag andet F12-skærmbillede af den terrestriske stilling.
+4. Brug E for flyvning, mellemrum for at stige og venstre Shift for at synke. Tag tredje og fjerde F12-skærmbillede ved forskellige vingefaser.
+5. Tag højst fire skærmbilleder, og afslut Luanti. Kontaktark og manifest oprettes derefter automatisk.
+Kontrollér rytterkontakt, kameraafstand, vinger og terrestriske stillinger. Originalerne kopieres ikke.
+__destination_instructions__
+printf 'Luanti startes nu med dragemod-version %s...\n' "$MOD_SHA"
+CAPTURE_MARKER="$WORK/skærmbillede-start"
+touch "$CAPTURE_MARKER"
 if ! flatpak run "$APP_ID" --world "$WORLD" --go; then
 	fail "Luanti kunne ikke startes"
 fi
+python3 - "$WORK" "$USER_PATH" <<'__destination_python__'
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+work = Path(sys.argv[1])
+user_path = Path(sys.argv[2])
+marker = work / "skærmbillede-start"
+screen_dir = user_path / "screenshots"
+screens = sorted(
+    (path for path in screen_dir.glob("*.png") if path.stat().st_mtime_ns > marker.stat().st_mtime_ns),
+    key=lambda path: path.stat().st_mtime_ns,
+)
+if not screens:
+    print("Ingen nye skærmbilleder blev fundet. Kontaktark er ikke oprettet.")
+    raise SystemExit(0)
+selected = screens[-4:]
+if len(screens) > len(selected):
+    print(f"Kun de seneste {len(selected)} af {len(screens)} nye skærmbilleder bruges.")
+output = Path(tempfile.mkdtemp(prefix="dragemod-validering-", dir=user_path))
+os.chmod(output, 0o700)
+subprocess.run(
+    [
+        sys.executable,
+        str(work / "billedanalyse.py"),
+        "kontaktark",
+        "--uddata",
+        str(output / "kontaktark"),
+        *(str(path) for path in selected),
+    ],
+    check=True,
+)
+os.chmod(screen_dir, 0o700)
+for path in screens:
+    path.chmod(0o600)
+for path in [output] + list(output.rglob("*")):
+    path.chmod(0o700 if path.is_dir() else 0o600)
+print(f"Kontaktark: {output / 'kontaktark' / 'kontaktark.png'}")
+print(f"Manifest: {output / 'kontaktark' / 'manifest.json'}")
+for path in selected:
+    print(f"Original: {path}")
+__destination_python__
