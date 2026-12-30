@@ -66,6 +66,41 @@ EXPECTED_CAMERA_Z=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Z:--5}
 EXPECTED_CAMERA_Y=${DRAGEMOD_VISUAL_EXPECT_CAMERA_Y:-0}
 LIGHT_MODE=${DRAGEMOD_VISUAL_LIGHT_MODE:-full}
 CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-mesh_empty}
+VIEWS=${DRAGEMOD_VISUAL_VIEWS:-side front threequarter}
+PHASES=${DRAGEMOD_VISUAL_PHASES-0 16 32 48 64 80 96 112}
+WING_PAIR=${DRAGEMOD_VISUAL_WING_PAIR:-}
+if [ -z "$VIEWS" ]; then
+	printf 'DRAGEMOD_VISUAL_VIEWS skal angive mindst ét kamera\n' >&2
+	exit 2
+fi
+for VIEW in $VIEWS; do
+	case "$VIEW" in
+	side|front|threequarter|rear) ;;
+	*)
+		printf 'Ukendt visuelt kamera: %s\n' "$VIEW" >&2
+		exit 2
+		;;
+	esac
+done
+for PHASE in $PHASES; do
+	case "$PHASE" in
+	''|*[!0-9]*)
+		printf 'Ugyldig visuel gangfase: %s\n' "$PHASE" >&2
+		exit 2
+		;;
+	esac
+	if [ "$PHASE" -gt 127 ]; then
+		printf 'Visuel gangfase over 127: %s\n' "$PHASE" >&2
+		exit 2
+	fi
+done
+case "$WING_PAIR" in
+''|[A-E]/[A-E]) ;;
+*)
+	printf 'DRAGEMOD_VISUAL_WING_PAIR skal have formen A/E\n' >&2
+	exit 2
+	;;
+esac
 case "$LIGHT_MODE" in
 	full|unshaded|glow|production|glow[0-9]|glow1[0-4]|unshaded[0-9]|unshaded1[0-4]) ;;
 	*)
@@ -192,6 +227,11 @@ if [ "$RIDE" = "1" ] || [ "$RIDE_FLIGHT" = "1" ]; then
 fi
 printf 'dragemod_visual_light_mode = %s\n' "$LIGHT_MODE" >> "$CONFIG"
 printf 'dragemod_visual_controller_mode = %s\n' "$CONTROLLER_MODE" >> "$CONFIG"
+printf 'dragemod_visual_views = %s\n' "$VIEWS" >> "$CONFIG"
+printf 'dragemod_visual_phases = %s\n' "$PHASES" >> "$CONFIG"
+if [ -n "$WING_PAIR" ]; then
+	printf 'dragemod_visual_wing_pair = %s\n' "$WING_PAIR" >> "$CONFIG"
+fi
 
 PASSWORD_FILE="$WORK/client-password"
 python3 - <<PY > "$PASSWORD_FILE"
@@ -315,10 +355,13 @@ capture_view() {
 	threequarter)
 		MARKER_PREFIX='DRAGEMOD_VISUAL_THREEQUARTER_'
 		;;
+	rear)
+		MARKER_PREFIX='DRAGEMOD_VISUAL_REAR_'
+		;;
 	esac
 	wait_for_marker "${MARKER_PREFIX}NEUTRAL"
 	capture "${NAME_PREFIX}neutral"
-	for PHASE in 0 16 32 48 64 80 96 112; do
+	for PHASE in $PHASES; do
 		wait_for_marker "${MARKER_PREFIX}PHASE_$PHASE"
 		capture "${NAME_PREFIX}phase-$(printf '%02d' "$PHASE")"
 	done
@@ -369,9 +412,15 @@ elif [ "$MOTION" = "1" ]; then
 		capture "motion-$FRAME"
 	done
 else
-	capture_view side ''
-	capture_view front 'front-'
-	capture_view threequarter 'threequarter-'
+	for VIEW in $VIEWS; do
+		case "$VIEW" in
+		side) NAME_PREFIX='' ;;
+		front) NAME_PREFIX='front-' ;;
+		threequarter) NAME_PREFIX='threequarter-' ;;
+		rear) NAME_PREFIX='rear-' ;;
+		esac
+		capture_view "$VIEW" "$NAME_PREFIX"
+	done
 fi
 printf 'Visuelle screenshots gemt i %s\n' "$OUTPUT"
 __VISUAL_CLIENT__
@@ -396,7 +445,7 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT YAW RIDE RIDE_FLIGHT CAMERA_MODE
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT YAW RIDE RIDE_FLIGHT CAMERA_MODE VIEWS PHASES
 set +e
 timeout 480 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
 CLIENT_STATUS=$?
@@ -424,5 +473,5 @@ elif [ "$FLIGHT" = "1" ]; then
 elif [ "$MOTION" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --motion "$OUTPUT" "$WORK/server-output.log"
 else
-	python3 "$ROOT/tests/visual/validate.py" "$OUTPUT" "$WORK/server-output.log"
+	python3 "$ROOT/tests/visual/validate.py" --views "$VIEWS" --phases "$PHASES" "$OUTPUT" "$WORK/server-output.log"
 fi

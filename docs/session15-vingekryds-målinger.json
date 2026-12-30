@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "model_sha256": "23b50e5da87f87c4e5e7c921c784b6f344709c592107ee1c1b12e27debf8c6a6",
+  "observation_sha256": "e7acb426092a9468951228701d9aeb9a62fb5ceec3f30adc9fd47734445c7c52",
+  "metode": {
+    "trekantafvigelse_tolerance": 1e-7,
+    "bagregion": "abs(x) < 0.25 og z < -6.0 i modelenheder",
+    "vingeflader_per_side": 32,
+    "alle_flager": 928,
+    "synlighed": "Ortografisk 128×128 z-buffer uden tekstur; kun komparativt estimat"
+  },
+  "kandidater": [
+    {
+      "navn": "E/E",
+      "vinge_vinge_treff": 72,
+      "bag_treff": 2,
+      "krop_treff": 186,
+      "ben_treff": 192,
+      "min_y": 10.076016,
+      "max_y": 17.041148,
+      "max_abs_x": 7.420529,
+      "min_z": -9.011678,
+      "max_z": 5.033952,
+      "synlig_vinge_andel_bag": 0.226672,
+      "synlig_vinge_andel_side": 0.251570
+    },
+    {
+      "navn": "B/D",
+      "vinge_vinge_treff": 0,
+      "bag_treff": 0,
+      "krop_treff": 78,
+      "ben_treff": 252,
+      "min_y": 4.375,
+      "max_y": 18.104,
+      "max_abs_x": 6.004,
+      "min_z": -8.508,
+      "max_z": 5.014,
+      "synlig_vinge_andel_bag": 0.240130,
+      "synlig_vinge_andel_side": 0.526447
+    },
+    {
+      "navn": "C/A",
+      "vinge_vinge_treff": 0,
+      "bag_treff": 0,
+      "krop_treff": 38,
+      "ben_treff": 216,
+      "min_y": 5.554,
+      "max_y": 20.479,
+      "max_abs_x": 7.863,
+      "min_z": -9.485,
+      "max_z": 6.383,
+      "synlig_vinge_andel_bag": 0.431579,
+      "synlig_vinge_andel_side": 0.541770
+    },
+    {
+      "navn": "C/D",
+      "vinge_vinge_treff": 0,
+      "bag_treff": 0,
+      "krop_treff": 38,
+      "ben_treff": 144,
+      "min_y": 5.130,
+      "max_y": 20.479,
+      "max_abs_x": 10.323,
+      "min_z": -9.485,
+      "max_z": 5.476,
+      "synlig_vinge_andel_bag": 0.508484,
+      "synlig_vinge_andel_side": 0.589194
+    }
+  ],
+  "visuelt_budget": {
+    "opsætninger": 2,
+    "kontaktark": 1,
+    "native_detaljer": 2,
+    "kontaktark_sha256": "f922381b76859db0bded749b57c91366f619fc4dd1768a200c891acc12a8f8a8",
+    "E_bag_sha256": "6bb9567c4763a4fc0cd6a3fff0c8880ca0c5d0f2de0e76e2c77d222d55f3aa6a",
+    "BD_bag_sha256": "057324906e12a1271f67ec0f35c41bf6ccf92b6d61776a8a55fd1ce9df29c6cd"
+  }
+}

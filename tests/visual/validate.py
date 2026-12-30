@@ -26,8 +26,12 @@ VIEWS = {
         "(10,81.375,10)",
     ),
 }
+GROUND_VIEWS = {
+    **VIEWS,
+    "rear": ("rear-", "DRAGEMOD_VISUAL_REAR_", "(0,81.375,-14)"),
+}
 MARKER_PATTERN = re.compile(
-    r"(DRAGEMOD_VISUAL_(?:(?:FRONT|THREEQUARTER)_)?(?:NEUTRAL|PHASE_\d+)) "
+    r"(DRAGEMOD_VISUAL_(?:(?:FRONT|THREEQUARTER|REAR)_)?(?:NEUTRAL|PHASE_\d+)) "
     r"spiller=(\S+) controller=(\S+) visual=(\S+)"
 )
 MOTION_MARKER_PATTERN = re.compile(
@@ -172,12 +176,14 @@ def png_rmse_percent(first_path, second_path):
     return 100.0 * math.sqrt(squared_difference / sample_count) / 255.0
 
 
-def expected_markers(view):
-    _, prefix, _ = VIEWS[view]
-    return {prefix + "NEUTRAL"} | {prefix + f"PHASE_{phase}" for phase in PHASES}
+def expected_markers(view, phases=PHASES):
+    _, prefix, _ = GROUND_VIEWS[view]
+    return {prefix + "NEUTRAL"} | {prefix + f"PHASE_{phase}" for phase in phases}
 
 
-def validate_positions(log_path):
+def validate_positions(log_path, views=None, phases=None):
+    views = VIEWS if views is None else views
+    phases = PHASES if phases is None else phases
     text = log_path.read_text(errors="replace")
     observations = {}
     for marker, player, controller, visual in MARKER_PATTERN.findall(text):
@@ -188,8 +194,9 @@ def validate_positions(log_path):
         )
         observations[marker] = value
     all_expected = set()
-    for view, (_, _, expected_player) in VIEWS.items():
-        expected = expected_markers(view)
+    for view in views:
+        expected_player = GROUND_VIEWS[view][2]
+        expected = expected_markers(view, phases)
         all_expected.update(expected)
         missing = expected - set(observations)
         require(not missing, f"{view}: manglende markører {sorted(missing)}")
@@ -202,7 +209,7 @@ def validate_positions(log_path):
             f"{view}: uventede modelpositioner {controller} og {visual}",
         )
         print(
-            f"{view}: 9 markører; spiller={player}, "
+            f"{view}: {len(expected)} markører; spiller={player}, "
             f"controller={controller}, visual={visual}"
         )
     require(
@@ -404,6 +411,27 @@ def validate_ride_position(log_path, camera_mode, camera_z, camera_y, fov_multip
     )
 
 
+def parse_views(value):
+    if value is None:
+        return VIEWS
+    names = [name for name in re.split(r"[,\s]+", value.strip()) if name]
+    require(names, "Mindst ét visuelt kamera skal vælges")
+    require(len(names) == len(set(names)), "Visuelle kameraer må ikke gentages")
+    unknown = set(names) - set(GROUND_VIEWS)
+    require(not unknown, f"Ukendte visuelle kameraer: {sorted(unknown)}")
+    return {name: GROUND_VIEWS[name] for name in names}
+
+
+def parse_phases(value):
+    if value is None:
+        return PHASES
+    words = [word for word in re.split(r"[,\s]+", value.strip()) if word]
+    phases = tuple(int(word) for word in words)
+    require(len(phases) == len(set(phases)), "Gangfaser må ikke gentages")
+    require(all(0 <= phase <= 127 for phase in phases), "Gangfaser skal ligge mellem 0 og 127")
+    return phases
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
@@ -415,6 +443,8 @@ def main():
     parser.add_argument("--camera-z", type=float, default=-5.0)
     parser.add_argument("--camera-y", type=float, default=0.0)
     parser.add_argument("--fov-multiplier", type=float, default=0.0)
+    parser.add_argument("--views")
+    parser.add_argument("--phases")
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
@@ -422,6 +452,8 @@ def main():
         sum(bool(selected) for selected in (args.motion, args.flight, args.yaw, args.ride, args.ride_flight)) <= 1,
         "Kun én visuel serie kan vælges",
     )
+    ground_views = parse_views(args.views)
+    ground_phases = parse_phases(args.phases)
     expected_files = set()
     if args.yaw:
         expected_files = {f"yaw-{angle:03d}" for angle in YAW_ANGLES}
@@ -435,9 +467,9 @@ def main():
     elif args.motion:
         expected_files = {f"motion-{index:02d}" for index in range(9)}
     else:
-        for view, (file_prefix, _, _) in VIEWS.items():
+        for file_prefix, _, _ in ground_views.values():
             expected_files.add(file_prefix + "neutral")
-            expected_files.update(file_prefix + f"phase-{phase:02d}" for phase in PHASES)
+            expected_files.update(file_prefix + f"phase-{phase:02d}" for phase in ground_phases)
     actual_files = {path.stem for path in args.output.glob("*.png")}
     require(
         actual_files == expected_files,
@@ -457,7 +489,7 @@ def main():
     elif args.motion:
         validate_motion_positions(args.server_log)
     else:
-        validate_positions(args.server_log)
+        validate_positions(args.server_log, ground_views, ground_phases)
     print("Visuel validering bestået")
 
 

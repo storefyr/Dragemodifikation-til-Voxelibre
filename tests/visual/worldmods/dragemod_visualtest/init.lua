@@ -10,6 +10,7 @@ local VIEW_POSITIONS = {
 	side = {x = 14, y = 81.375, z = 0},
 	front = {x = 0, y = 81.375, z = 14},
 	threequarter = {x = 10, y = 81.375, z = 10},
+	rear = {x = 0, y = 81.375, z = -14},
 }
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
@@ -36,6 +37,46 @@ local MOTION_START_Z = -1.5
 local motion_active = false
 local motion_time = 0
 local controller_yaw = 0
+
+local function words(value)
+	local result = {}
+	for word in string.gmatch(value, "%S+") do
+		table.insert(result, word)
+	end
+	return result
+end
+
+local VIEW_NAMES = words(minetest.settings:get("dragemod_visual_views") or "side front threequarter")
+local PHASE_NUMBERS = {}
+for _, word in ipairs(words(minetest.settings:get("dragemod_visual_phases") or "0 16 32 48 64 80 96 112")) do
+	local phase = tonumber(word)
+	assert(phase and phase >= 0 and phase <= 127 and phase % 1 == 0, "Ugyldig visuel gangfase: " .. word)
+	table.insert(PHASE_NUMBERS, phase)
+end
+local WING_PAIR = minetest.settings:get("dragemod_visual_wing_pair") or ""
+local WING_CANDIDATES = {
+	A = {first = {-2.83532, -5.71907, 114.70081}, second = {85.71068, -153.30936, 154.03973}},
+	B = {first = {103.31920, 165.95838, 102.37245}, second = {-161.13435, -142.17581, 41.05886}},
+	C = {first = {-59.65056, 29.28398, -76.72062}, second = {89.75625, 88.94553, -94.59124}},
+	D = {first = {-84.35256, 8.36327, -74.77486}, second = {-174.63569, -159.76028, -4.23706}},
+	E = {first = {-69.22317, 9.41200, -24.01258}, second = {180.15165, 144.18388, -20.95465}},
+}
+local DIAGNOSTIC_ROTATIONS = {}
+if WING_PAIR ~= "" then
+	local first, second = string.match(WING_PAIR, "^([A-E])/([A-E])$")
+	assert(first and second, "dragemod_visual_wing_pair skal have formen A/E")
+	for side, sign in pairs({left = 1, right = -1}) do
+		for kind, letter in pairs({first = first, second = second}) do
+			local angles = WING_CANDIDATES[letter][kind]
+			local bone = "wingbone" .. (kind == "first" and "1" or "2") .. side
+			DIAGNOSTIC_ROTATIONS[bone] = {
+				x = math.rad(angles[1]),
+				y = math.rad(angles[2] * sign),
+				z = math.rad(angles[3] * sign),
+			}
+		end
+	end
+end
 
 local function reset_controller()
 	if not controller_object or not controller_object:get_pos() then
@@ -143,6 +184,20 @@ local function build_scene()
 	assert(entity._visual and entity._visual:get_pos(), "Den synlige model mangler")
 	visual_entity = entity._visual:get_luaentity()
 	local original_on_step = visual_entity.on_step
+	local function apply_diagnostic_wings(self)
+		if not self._ground_pose then
+			return
+		end
+		for bone, angles in pairs(DIAGNOSTIC_ROTATIONS) do
+			self.object:set_bone_override(bone, {
+				rotation = {
+					vec = vector.new(angles.x, angles.y, angles.z),
+					interpolation = 0.12,
+					absolute = false,
+				},
+			})
+		end
+	end
 	visual_entity.on_step = function(self, dtime)
 		local result
 		if motion_active then
@@ -165,6 +220,7 @@ local function build_scene()
 		else
 			result = original_on_step(self, dtime)
 		end
+		apply_diagnostic_wings(self)
 		if LIGHT_MODE == "full" then
 			self.object:set_properties({glow = minetest.LIGHT_MAX, shaded = false})
 		elseif LIGHT_MODE == "unshaded" then
@@ -318,7 +374,7 @@ end
 
 local function schedule_view(player_name, view, start_delay)
 	schedule_pose(player_name, view, 0, 0, "NEUTRAL", start_delay)
-	for index, phase in ipairs({0, 16, 32, 48, 64, 80, 96, 112}) do
+	for index, phase in ipairs(PHASE_NUMBERS) do
 		schedule_pose(player_name, view, phase / 128, 1, "PHASE_" .. phase, start_delay + index * 5)
 	end
 end
@@ -477,8 +533,10 @@ local function start_visual_sequence(player_name)
 		start_motion_sequence()
 		return
 	end
-	for index, view in ipairs({"side", "front", "threequarter"}) do
-		schedule_view(player_name, view, 5 + (index - 1) * 45)
+	local view_duration = (#PHASE_NUMBERS + 1) * 5
+	for index, view in ipairs(VIEW_NAMES) do
+		assert(VIEW_POSITIONS[view], "Ukendt visuelt kamera: " .. view)
+		schedule_view(player_name, view, 5 + (index - 1) * view_duration)
 	end
 end
 
