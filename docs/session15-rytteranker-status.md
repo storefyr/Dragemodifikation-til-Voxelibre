@@ -69,4 +69,6 @@ Målingen viser, at ankeret arver body-leddets lodrette bevægelse. Den beviser 
 
 Lokalt bestod 41 Lua-afprøvninger, ni billedanalyseafprøvninger, Lua-syntaks, VoxeLibre-integrationen med automatisk klient og `git diff --check`. Integrationen kontrollerede parent, bone, offset, modrotation og spillerens nuleoffset i den faktiske motor.
 
+Installationsarkivet er fastlåst til commit `f13b5a2fc26de9217661ddbb3e3330962a3443eb` med SHA-256 `87242b20fe36bb0f2438b24ac7c57ded7769a4781496622fba0b8d8f5d626321`. Arkivets installationsfiler er sammenlignet med arbejdstræet og matcher.
+
 Næste handling er destinationsvalidering med det nye installationsarkiv. Brug ét sidekontaktark for gang samt flyvebilleder 0, 5 og 15 og højst to udsnit i original opløsning med rytterens bækken eller fødder og dragens ryg i samme billede. Observationerne for vinger og terrestriske stillinger kræver separate serier.
