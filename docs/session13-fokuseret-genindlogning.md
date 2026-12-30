@@ -1,12 +1,14 @@
 # Fokuseret destinationsafprøvning af genindlogging
 
 > **Aktuel udgave:** Denne vejledning erstatter den tilbagetrukne kandidat `84cabda06bbe6e8403a2a71764bb7a69f2406bd6`. Kandidat `98b0e035cb3922cb4e1e096eccd949bf7554e782` har bestået både push- og PR-CI inklusive nær, fjern og fjern opgradering.
+>
+> **Resultat:** Kameraafstand og genindlogging er efterfølgende valideret på destinationen. Se [destinationsvalideringen](session13-destinationsvalidering.md). Vejledningen beholdes som reproduktionsvejledning.
 
 ## Formål og bevisgrænse
 
 Denne afprøvning kontrollerer de to meldte fejl: startdragen dubleres eller mangler efter genindlogging, og montering eller rytterankeret er forkert efter genindlogging.
 
-Automationen og CI er bestået for den fastlåste kandidat. Destinationens egen verden skal stadig bekræfte resultatet. Kameraafstand, FOV, gang og vingeartefakter er ikke ændret af denne kandidat og må ikke bruges som skjulte acceptkriterier her.
+Automationen og CI var bestået før destinationsafprøvningen. Destinationen har efterfølgende valideret genindlogging og kameraafstand. FOV, gang og vingeartefakter er ikke ændret af denne kandidat; de to vingeartefakter er fortsat åbne.
 
 ## Fastlåste versioner
 
@@ -69,6 +71,8 @@ Sikkerhedskopi: ikke oprettet (offerbar testverden).
 2. Gentæl startdrager og kontrollér, at samme drage genbruges uden dublet eller erstatning.
 3. Montér igen og gentag kontrollen af rytteranker, rytterkontakt, rotation og FOV.
 4. Stig af og kontrollér, at spilleren ikke stadig er vedhæftet.
+
+Efter genindlogging er det forventet, at spilleren er frigjort. Automatisk genmontering er ikke et krav; den manuelle montering i trin 3 er den accepterede kontrol.
 
 Hvis en fejl opstår, noteres det præcise trin, antallet af drager, spillerens og dragernes positioner samt ordlyden af fejlmeddelelsen. Skift ikke til en ældre modversion under forløbet.
 

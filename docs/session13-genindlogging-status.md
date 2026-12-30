@@ -141,13 +141,13 @@ Verifikation af den nye spærring:
 - Nær opgradering bestod også efter rettelsen: `/tmp/dragemod-integration-p3bP5s` og `/tmp/dragemod-session13-legacy-naer-NdnV5R.log`.
 - [Pushkørsel 52648338400](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52648338400) og [PR-kørsel 52648344631](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/52648344631) bestod begge alle tre integrationsforløb for `98b0e035cb3922cb4e1e096eccd949bf7554e782`.
 
-## Aktuel destinationskandidat
+## Destinationsvalideret kandidat
 
 - Spillogik og testgrundlag: `98b0e035cb3922cb4e1e096eccd949bf7554e782`.
 - Arkiv-SHA-256: `7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8`.
 - Arkivets udpakkede indhold matcher arbejdstræet uden afvigelser.
 - Fedora-afprøvningsscriptet og automationsscriptet opdateres til denne kandidat i det aktuelle checkpoint. Den manuelle vejledning genudstedes med det nye scriptcommit og første afsnit uden tilbagetrækning.
-- Destinationens egen verden skal stadig bekræfte begge fejl som rettet. De grønne automatiserede forløb er ikke en destinationsgodkendelse.
+- Destinationen har efterfølgende valideret både kameraafstand og genindlogging. Det frigjorte rytterforhold efter genindlogging er bekræftet som forventet adfærd. Se [destinationsvalideringen](session13-destinationsvalidering.md). De to vingeartefakter er ikke omfattet af accepten.
 
 ## Instruks til efterfølgende stokastiske instanser
 
