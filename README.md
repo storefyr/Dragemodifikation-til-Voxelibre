@@ -8,6 +8,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Gang har en 30° løftet krop, foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
+- Vingekandidat E holder de foldede vinger ved skulder og krop uden at lade dem hænge ned mellem bagbenene.
 - Modellens offset skifter mellem gang og flyvning, så benene holdes over jorden uden at ændre flyvestillingen.
 - Vingebasken følger hastigheden op til 20 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.
 - Svømning bruger modellens oprindelige frames 0–20 og har egen hastighed og vertikal styring.
@@ -17,11 +18,12 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Tæmmede drager bærer et rødt halsbånd ved halsknoglen `neck1`, så de kan skelnes fra vilde drager.
 - Sadel fra VoxeLibres almindelige genstand `mcl_mobitems:saddle`.
 - Ridning med spillerens bevægelsestaster og mus.
-- Rytterankeret følger den synlige models `body`-knogle, så rytteren arver dragens lodrette bevægelse og kropsrotation.
-- Førstepersonskameraet følger et usynligt rytteranker, så det ikke klippes ind i dragemodellen.
+- Rytterankeret følger den synlige models `body`-knogle, så rytteren bevarer kontakten med ryggen under kropsanimationen.
+- Førstepersonskameraet følger samme rytteranker, så det ikke klippes ind i dragemodellen.
+- Tredjepersonskameraerne bruger et bagudoffset på fem blokke i både bag- og frontvisning, så dragen og rytteren ses på større afstand.
 - Flyvning med kontrolleret opstigning, nedstigning og landing.
 - Samme konfigurerbare hastighed og acceleration som spillerens hurtige flyvning.
-- Synlige farver beholdes, når dragemodellen klippes ind i faste blokke.
+- Dragemodellen har minimumsbelysning 12, så den mørke lilla tekstur ikke bliver sort, og fuld belysning ved konstateret blokklipning.
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
@@ -43,21 +45,41 @@ LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 
 ## Fedora Silverblue med Flatpak
 
-Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). Scriptet forbereder en verden, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
+Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). **Scriptet afprøves på en offerbar testverden.** Det forbereder verdenen, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. De automatiske kontroller udføres ikke på maskinellet, men af syntetisatoren i sandkassen eller CI. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
 
 ```sh
 sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
 ```
 
-Scriptet finder én eksisterende verden eller opretter `dragemod`, sætter verdenen og spillerne i kreativtilstand og holder vejret klart, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. En kørende Luanti lukkes automatisk før installationen. Scriptet venter op til 10 sekunder og standser uden at ændre verdenen, hvis programmet stadig kører. En separat testudvidelse retter også eksisterende spilleres gemte overlevelsestilstand ved indlogging og deaktiverer den naturlige vejrcyklus. Ved flere verdener angives den ønskede verdensmappe:
+Scriptets formål og begrænsning kan læses uden installation med `sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh --help`. Scriptet forbereder den praktiske afprøvning, men erstatter ikke den visuelle vurdering af gang, vinger og overgange i den startede verden.
+
+Scriptet finder én eksisterende verden eller opretter `dragemod`, sætter verdenen og spillerne i kreativtilstand og holder vejret klart, installerer VoxeLibre hvis det mangler, henter og SHA-256-verificerer dragemodifikationen, aktiverer den og starter `org.luanti.luanti`. En kørende Luanti lukkes automatisk før installationen. Scriptet venter op til 10 sekunder og standser uden at ændre verdenen, hvis programmet stadig kører. En separat testudvidelse retter også eksisterende spilleres gemte overlevelsestilstand ved indlogging og deaktiverer den naturlige vejrcyklus.
+
+Fordi testverdenen er offerbar, laves **ingen sikkerhedskopi som standard**. Ved flere verdener angives den ønskede verdensmappe:
 
 ```sh
 sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh Verdensmappe
 ```
 
-Ved opdatering af en eksisterende verden genskabes startdragen ved næste indlogging, hvis den mangler, medmindre funktionen er deaktiveret.
+Kun for en værdifuld verden, hvis data skal bevares, tilvælges en fuld sikkerhedskopi før installationen:
+
+```sh
+sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh --sikkerhedskopi Verdensmappe
+```
+
+Kopi er ikke nødvendig for genindloggingstesten på en offerbar testverden. Ved opdatering genskabes en bekræftet fjernet startdrage ved næste indlogging, mens bevaret identitet eller positionsdata ikke erstattes.
 
 De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
+
+### Syntetisatorens automatiserede kontroller
+
+Det selvstændige script [scripts/afproev-dragemod-automatisk.sh](scripts/afproev-dragemod-automatisk.sh) henter den fastlåste modifikation og kører enheds-, model-, installations-, integrations- og visuelle tests i en isoleret Podman-container. Scriptet er til syntetisatorens sandkasse eller CI og skal ikke køres på den nonstokastiske instans’ maskinel. Det kræver `podman`, `curl`, `tar`, `sha256sum`, GNU `tail`, netværk og ledig diskplads. Syntetisatoren kører fra depotets rod:
+
+```sh
+sh scripts/afproev-dragemod-automatisk.sh
+```
+
+Scriptets fulde formål og forudsætninger vises med `sh scripts/afproev-dragemod-automatisk.sh --help`. Resultatmappen oprettes under `$HOME/dragemod-resultat-XXXXXX` og indeholder output samt statiske og kontinuerlige billeder. Output vises løbende i terminalen og gemmes samtidig. Billederne er supplerende materiale for syntetisatorer og erstatter ikke den manuelle spillesession. Den nonstokastiske instans foretager udelukkende den visuelle godkendelse i Voxelibre med scriptet fra afsnittet ovenfor; fulde logfiler skal kun gennemgås af syntetisatoren efter en automatisk fejl.
 
 Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea689f4e7a39842`.
 
@@ -97,25 +119,31 @@ Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. An
 Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 
 ```sh
-luac -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
+luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
-python3 tests/test_billedanalyse.py
+sh tests/model/run.sh
 sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
+
+Modelkontrollen verificerer hele vingekandidat E's højde, bredde og længde mod kroppen, den teoretiske rytterreference på 3,433373 og det empiriske kontaktmål på 2,8. Generatoren afviser samtidig en utilsigtet tilbagevenden til en anden vingekandidat og kontrollerer, at `gait.lua` kan genskabes deterministisk. Vingekandidat kan vælges til diagnostik med `DRAGEMOD_WING_CANDIDATE`.
 
 Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
 
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Rytterankerets parent, bone, rygoffset, modrotation og spillerens nuleoffset kontrolleres under gang og flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Rytterankerets vedhæftning til `body`, kontaktmål og modrotation samt offset for førsteperson og tredjeperson kontrolleres under både gang og flyvning. Enhedstesten kontrollerer desuden genvedhæftning af et ældre anker og fravær af gentagne spilleropdateringer. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
-## Resurselet billedanalyse
+Den visuelle gangtest kræver desuden `xdotool` og `xvfb-run` og startes med `DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh`. Testen optager neutralstillingen og otte gangfaser fra side, front og trekvart, i alt 27 PNG-filer. `tests/visual/validate.py` kontrollerer derefter automatisk filintegritet og konstante positioner. Billederne og kørselsloggene ligger i en entydig midlertidig mappe; `DRAGEMOD_VISUAL_OUTPUT` kan vælge en anden outputmappe, og `DRAGEMOD_CACHE` genbruger verificerede downloadarkiver.
 
-[Session15s billedanalysemetodik](docs/session15-billedanalysemetodik.md) fastlægger en fast ramme på ét kontaktark og højst to detaljeudsnit i original opløsning pr. observation. `scripts/billedanalyse.py` bruger kun Python-standardbiblioteket, kontrollerer PNG-struktur og SHA-256 og opretter entydige uddatamapper med et sporbart manifest. Originaler skal forblive uden for samtalen; kun afledte billeder indlæses. Kontaktark bruger højst fire kilder i 320×240-felter, mens detaljeudsnit bevares uden skalering inden for 512×512 billedpunkter.
+Med `DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh` optages i stedet ni billeder i langsom gengivelse med fast kamera. Validatoren kontrollerer filintegritet samt sammenhængen mellem tid, kropsposition og gangfase. Den langsomme gengivelse ligger udelukkende i testtilpasningen og ændrer ikke modifikationens normale hastighed.
+
+Med `DRAGEMOD_VISUAL_YAW=1 sh tests/visual/run.sh` optages fire faste stillinger ved 0°, 90°, 180° og 270°. Validatoren kontrollerer controllerens yaw, faste positioner, PNG-integritet og en billedforskel på over 2 % RMSE fra 0° ved hver drejet stilling. Standardcontrolleren `mesh_empty` svarer til produktion, mens `DRAGEMOD_VISUAL_CONTROLLER_MODE=sprite` kan genskabe den tidligere rotationsfejl. Klientens meshindlæsningsfejl afviser hele serien.
+
+Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller på dragen og optages i tredjeperson bagfra. `DRAGEMOD_VISUAL_CAMERA_MODE=third_front` vælger frontvisning. Validatoren kontrollerer billedintegritet, kameratilstand samt alle tre øjenoffsets og forventer `(0,0,-5)` for både tredjeperson bagfra og front. `DRAGEMOD_VISUAL_CAMERA_Z` kan vælge et afvigende offset til diagnostik, mens `DRAGEMOD_VISUAL_EXPECT_CAMERA_Z` angiver den forventede værdi. `DRAGEMOD_VISUAL_CAMERA_MODE=first` vælger førsteperson, og `DRAGEMOD_VISUAL_FOV_MULTIPLIER` sætter en diagnostisk FOV-multiplikator, som validatoren kontrollerer gennem spillerens faktiske returværdi. `DRAGEMOD_VISUAL_EXPECT_FOV_MULTIPLIER` angiver den forventede værdi og har standard 0. FOV-diagnostikken bruges ikke i produktion.
 
 ## Grafik og licens
 
-Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
+Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel i skala 3. Væsenmotorens styreentitet bruger `models/dragemod_usynlig.obj`, én lille gyldig trekant 50 blokke under oprindelsen i skala 1, så vedhæftede modeller arver rotation uden overlappende drageflader eller nedskalering. Controllerens trekant og det usynlige rytteranker bruger den gennemsigtige 1×1 tekstur `textures/dragemod_usynlig.png`. Styreentiteten har ingen aktive animationsdata; frameområder og hastighed anvendes kun på den synlige model. Rytterankeret er vedhæftet den synlige models `body`-knogle med et genereret kontaktmål og en modrotation på −90°, så spillerens såler følger ryggens animation. Førstepersonskameraet bruger samme vedhæftningskæde, mens tredjeperson bagfra og front får et fælles offset på `(0,0,-5)`. Ridning ændrer ikke spillerens FOV. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.
