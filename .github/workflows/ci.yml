@@ -22,5 +22,9 @@ jobs:
         run: |
           sh tests/install_test.sh
           sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
+      - name: Kør afprøvninger af billedanalyse
+        run: |
+          python3 -m py_compile scripts/billedanalyse.py tests/test_billedanalyse.py
+          python3 tests/test_billedanalyse.py
       - name: Kør VoxeLibre-integrationstest
         run: sh tests/integration/run.sh

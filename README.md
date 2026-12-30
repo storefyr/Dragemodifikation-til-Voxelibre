@@ -98,6 +98,7 @@ Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 ```sh
 luac -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
+python3 tests/test_billedanalyse.py
 sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
@@ -107,6 +108,10 @@ Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafp
 Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
 Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+
+## Resurselet billedanalyse
+
+[Session15s billedanalysemetodik](docs/session15-billedanalysemetodik.md) fastlægger en fast ramme på ét kontaktark og højst to detaljeudsnit i original opløsning pr. observation. `scripts/billedanalyse.py` bruger kun Python-standardbiblioteket, kontrollerer PNG-struktur og SHA-256 og opretter entydige uddatamapper med et sporbart manifest. Originaler skal forblive uden for samtalen; kun afledte billeder indlæses. Kontaktark bruger højst fire kilder i 320×240-felter, mens detaljeudsnit bevares uden skalering inden for 512×512 billedpunkter.
 
 ## Grafik og licens
 
