@@ -1064,6 +1064,9 @@ local function spawn_start_dragon(player)
 			if not minetest.settings:get_bool(START_SETTING, true) or object then
 				return
 			end
+			if mod_storage:get_string(START_ID_KEY) ~= "" then
+				return
+			end
 			clear_start_dragon()
 			spawn_start_dragon_near(player)
 		end

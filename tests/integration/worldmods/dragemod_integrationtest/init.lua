@@ -471,6 +471,15 @@ local function execute_player_checks(player, attempts)
 		end
 		if phase == 0 then
 			local original = start_object:get_pos()
+			local ground_center = {x = math.floor(original.x), y = math.floor(original.y), z = math.floor(original.z)}
+			make_platform(ground_center)
+			start_object:set_pos({x = original.x, y = ground_center.y + 0.01, z = original.z})
+			start_object:set_velocity(vector.zero())
+			start_object:set_acceleration(vector.zero())
+			start_entity.do_custom = function()
+				return true
+			end
+			original = start_object:get_pos()
 			test_storage:set_string("genindlogging_original", minetest.pos_to_string(original))
 			if relogin_distance > 0 then
 				local distant = {x = math.floor(original.x) + relogin_distance, y = math.floor(original.y) + 10, z = math.floor(original.z) + relogin_distance}

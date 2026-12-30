@@ -69,3 +69,20 @@ Checkpoint `338eb090b318f86e7dc1c0e3612a240ccf24b1f0` bestod pull request-kørse
 - Integrationstesten registrerer nu antallet af erstatninger ved login, men udsætter fejlassertionen, til originalen er forsøgt genfundet og monteret. En fejl skelner derfor mellem manglende original og en dublet efter vellykket montering.
 - Den faste søgning efter 0,1 sekund er erstattet af højst 20 målinger med 0,1 sekunds mellemrum. Forceload beholdes under hele måleperioden og frigives derefter.
 - To efterfølgende fjernkørsler og én nærkørsel bestod med polling. Der er stadig ikke destinationens bekræftelse, og CI skal genkøres på det nye checkpoint.
+
+## Spærring mod erstatning med bevaret identitet
+
+Checkpoint `db295a3a7676c6f8b0c326ba336ebdc856e14776` fejlede stadig i pushkørsel `52641257620`: en erstatning fremkom ved `70.50 8.01 306.50`, og originalen blev ikke fundet nær testens registrerede position. Derfor er yderligere ventetid ikke tilstrækkelig som rettelse.
+
+Dette checkpoint indfører to fokuserede ændringer:
+
+- Hvis modlageret stadig indeholder startdragens entydige identitet, men søgningen ikke finder et aktivt objekt, afsluttes loginbehandlingen uden at rydde lageret og uden at frembringe en erstatning. Et senere login eller spillerens tilbagevenden til den gemte position kan aktivere originalen. Kun bekræftet fjernelse, som rydder identiteten, eller ældre lager uden identitet kan give en ny startdrage.
+- Integrationstesten bygger en platform under originalen, sætter dens hastighed og acceleration til nul og tilsidesætter `do_custom` midlertidigt før den registrerede position gemmes. Funktionsfeltet medtages ikke i staticdata, så normal produktionsadfærd gælder igen efter genstart. Testen måler dermed aktivering og identitet uden at lade væsenmotorens tilfældige gang ændre målpositionen.
+
+Verifikation før checkpoint:
+
+- `luac5.1 -p init.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua`: bestået.
+- `lua5.1 tests/run.lua`: 47 afprøvninger bestået, 0 fejlede. Emerge-testen kontrollerer nu nul erstatningsspawns, bevaret identitet `7` og to forceload-forsøg.
+- Nær faktisk integration: bestået, `/tmp/dragemod-integration-Q0Lt1q`.
+- Fjern faktisk integration med afstand 200: bestået, `/tmp/dragemod-integration-eQEtfB`.
+- Push- og pull request-CI afventer på dette checkpoint. Destinationens to genindlogningsfejl er stadig ikke bekræftet rettet.

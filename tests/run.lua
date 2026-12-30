@@ -872,9 +872,10 @@ test("emerge-fejl erstatter ikke startdragen og kan prøves igen", function()
 	assert_equal(#forceload_free_calls, 1)
 	emerge_action = nil
 	join_player_callback(make_player("spiller"))
-	assert_equal(#spawn_calls, 1)
+	assert_equal(#spawn_calls, 0)
 	assert_equal(mod_storage_data.start_dragon_spawned, 1)
-	assert_equal(mod_storage_data.start_dragon_id ~= "7", true)
+	assert_equal(mod_storage_data.start_dragon_id, "7")
+	assert_equal(#forceload_calls, 2)
 end)
 
 test("en startdracedublet fjernes uden at rydde originalen", function()
