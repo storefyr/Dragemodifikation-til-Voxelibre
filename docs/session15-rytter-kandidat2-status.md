@@ -4,7 +4,7 @@
 
 Den afgrænsede visuelle observation er accepteret for kandidaten `(X=−0,5, Y=−1,25, Z=−3,6)`. Rytteren fremstår siddende og sammenhængende over dragens ryg i flyvebillederne 5 og 15 uden tydeligt luftmellemrum, gennemtrængning, navneskilt eller sigtekorn. Produktionsforskydningen er ændret til denne tupel i den aktuelle revision.
 
-Accepten er ikke et bevis for kollisionsfrihed. Små billedpunktsforskelle kan ikke afgøres visuelt, og de numerisk dokumenterede kollisioner mellem `Elyra_Left`/`Elyra_Right` og `tail1` forbliver åbne. Vingeobservationerne, de terrestriske stillinger og valideringen på destinationsmaskinellen er separate åbne arbejdsområder.
+Accepten er ikke et bevis for kollisionsfrihed. Små billedpunktsforskelle kan ikke afgøres visuelt, og de numerisk dokumenterede kollisioner mellem `Elyra_Left`/`Elyra_Right` og `tail1` forbliver åbne som dokumenteret i [halestatus og ankerafvejning](session15-halekollision-status.md). Vingeobservationerne, de terrestriske stillinger og valideringen på destinationsmaskinellen er separate åbne arbejdsområder.
 
 ## Proveniens
 

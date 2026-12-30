@@ -1,0 +1,53 @@
+{
+  "session": 15,
+  "programmel_head": "97be43d099c546279fe6f3399e3f50b50f6f5771",
+  "status": "åben_afvejning",
+  "aktuel_produktion": {
+    "forskydning": [-0.5, -1.25, -3.6],
+    "sædeafstand_blokke": 0.011153858007,
+    "kollision_antal": 766,
+    "stillinger_med_Elyra_tail1": 21,
+    "nye_knoglepar": 0,
+    "gangkollisioner": 0,
+    "kilde_sha256": "17ea92b81fe604e027c3e0194706dca682e9bf6d6f5bce6581d8063a1858d829"
+  },
+  "fuldstændige_ældre_resultater": {
+    "entydige_xyz_kandidater": 53,
+    "modstridende_gentagelser": 0,
+    "kandidater_uden_Elyra_tail1": 7,
+    "strenge_nulhalekandidater": 0,
+    "bedste_sædeafstand_uden_halepar": {
+      "forskydning": [0.0, 1.0, -3.45],
+      "sædeafstand_blokke": 0.011063187237,
+      "kollision_antal": 1406,
+      "stillinger_med_Elyra_tail1": 0,
+      "nye_knoglepar": 56,
+      "gangkollisioner": 32,
+      "nye_par_med_body": ["Elyra_Left", "Elyra_Right"],
+      "kilde_sha256": "025a4b1d3475f02ee92e8d6e64d7959b4c0ad75ae7901e8dad9be0129e5e7fb2"
+    },
+    "alle_nulhalekandidater_har_nye_par_og_gangkollisioner": true,
+    "beviser_at_anker_er_umuligt": false
+  },
+  "afbrudt_gitter": {
+    "bevis_id": "dragemod-hale-grid-OCGcsC",
+    "planlagte_kandidater": 108,
+    "fuldstændige_loglinjer": 36,
+    "ikke_evaluerede_kandidater": 72,
+    "tidsgrænse_sekunder": 240,
+    "samlet_resultatfil_oprettet": false,
+    "loglinjer_med_21_kollisionsstillinger": 6,
+    "loglinjer_med_21_stillinger_og_nul_nye_par": 2,
+    "knoglepar_pr_kandidat_i_log": false,
+    "kan_klassificere_halekollisioner": false,
+    "log_sha256": "91392be256c1979a9c7ab4181655d25a3134ca61f5458201895ef4cf5ae37433",
+    "gitter_sha256": "9a5ad5a186833582cd4755540ae9ac002e899c44efb23a81a9fb8c68f8fb8110"
+  },
+  "anbefaling": "behold_aktuel_kandidat_og_validér_destination",
+  "alternative_arbejdsspor": [
+    "Elyra-knoglernes stilling under ridning",
+    "skjult kappe under ridning",
+    "genoptagelig ankersøgning med tidlig frasortering"
+  ],
+  "destinationsvalideret": false
+}
