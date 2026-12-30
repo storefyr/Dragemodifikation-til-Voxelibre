@@ -148,3 +148,10 @@ Verifikation af den nye spærring:
 - Arkivets udpakkede indhold matcher arbejdstræet uden afvigelser.
 - Fedora-afprøvningsscriptet og automationsscriptet opdateres til denne kandidat i det aktuelle checkpoint. Den manuelle vejledning genudstedes med det nye scriptcommit og første afsnit uden tilbagetrækning.
 - Destinationens egen verden skal stadig bekræfte begge fejl som rettet. De grønne automatiserede forløb er ikke en destinationsgodkendelse.
+
+## Instruks til efterfølgende stokastiske instanser
+
+- `afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh` afprøves på en **offerbar testverden**, som kan slettes og genskabes uden tab af værdifuldt arbejde.
+- Standardforløbet laver **ingen sikkerhedskopi**. Der skal ikke laves manuelle kopier eller en separat omslutningsblok før scriptet.
+- Tilvalget `--sikkerhedskopi` bruges kun for en værdifuld verden, hvis data skal bevares. Det er ikke nødvendigt for genindloggingstesten på en offerbar testverden.
+- Scriptet kontrollerer selv forudsætninger og verdenssti, lukker Luanti, henter fastlåste arkiver med SHA-256-kontrol, installerer og starter verdenen. Fejl skal meldes med scriptets trin og præcise fejltekst.

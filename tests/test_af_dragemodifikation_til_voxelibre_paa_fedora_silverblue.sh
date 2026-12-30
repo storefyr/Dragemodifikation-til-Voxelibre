@@ -55,6 +55,9 @@ while [ "$#" -gt 0 ]; do
 	esac
 done
 printf 'curl %s\n' "$URL" >> "$COMMAND_LOG"
+if [ "${MOCK_CURL_FAIL:-0}" = "1" ]; then
+	exit 1
+fi
 case "$URL" in
 	*storefyr*) cp "$MOD_FIXTURE" "$DESTINATION" ;;
 	*VoxeLibre*) cp "$VOXELIBRE_FIXTURE" "$DESTINATION" ;;
@@ -104,13 +107,15 @@ cd "$WORK"
 run_script --help > "$WORK/hjaelp.log"
 grep -q '^Formål:' "$WORK/hjaelp.log"
 grep -Fq 'Det er ikke en automatisk godkendelse:' "$WORK/hjaelp.log"
-grep -Fq "Brug: sh $SCRIPT [verdensmappe]" "$WORK/hjaelp.log"
+grep -Fq "Brug: sh $SCRIPT [--sikkerhedskopi] [verdensnavn eller fuld verdenssti]" "$WORK/hjaelp.log"
+grep -Fq 'offerbar' "$WORK/hjaelp.log"
 run_script > "$WORK/foerste-koersel.log"
 grep -q '^Formål:' "$WORK/foerste-koersel.log"
 grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
-grep -Fq 'Kontrollér kameraafstand bagfra og front' "$WORK/foerste-koersel.log"
+grep -Fq 'Kontrollér startdrage, montering, rytterkontakt' "$WORK/foerste-koersel.log"
 USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
 WORLD="$USER_PATH/worlds/dragemod"
+test ! -d "$USER_PATH/sikkerhedskopier"
 test -f "$WORLD/world.mt"
 test -f "$WORLD/worldmods/dragemod/init.lua"
 test -f "$WORLD/worldmods/dragemod/gait.lua"
@@ -131,13 +136,25 @@ grep -q '^depends = mcl_gamemode, mcl_weather$' "$WORLD/worldmods/dragemod_testk
 grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
 
 sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"
-run_script
+run_script > "$WORK/anden-koersel.log"
+BACKUP_ROOT="$USER_PATH/sikkerhedskopier"
+test ! -d "$BACKUP_ROOT"
+grep -Fq 'Offerbar testverden: Sikkerhedskopi springes over som standard.' "$WORK/anden-koersel.log"
 test "$(grep -c '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt")" -eq 1
 test "$(grep -c '^load_mod_dragemod_testkreativ[[:space:]]*=' "$WORLD/world.mt")" -eq 1
 test "$(grep -c '^creative_mode[[:space:]]*=' "$WORLD/world.mt")" -eq 1
 grep -q '^creative_mode = true$' "$WORLD/world.mt"
 test "$(grep -c 'codeload.github.com/VoxeLibre' "$COMMAND_LOG")" -eq 1
 test "$(grep -c 'codeload.github.com/storefyr' "$COMMAND_LOG")" -eq 2
+
+sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"
+run_script --sikkerhedskopi "$WORLD" > "$WORK/sikkerhedskopi.log"
+test "$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+BACKUP=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+test -f "$BACKUP/world.mt"
+grep -q '^creative_mode = false$' "$BACKUP/world.mt"
+grep -Fq "Sikkerhedskopi færdig: $BACKUP" "$WORK/sikkerhedskopi.log"
+grep -q '^creative_mode = true$' "$WORLD/world.mt"
 
 mkdir -p "$USER_PATH/worlds/anden"
 cp "$WORLD/world.mt" "$USER_PATH/worlds/anden/world.mt"
@@ -147,16 +164,26 @@ STATUS=$?
 set -e
 test "$STATUS" -eq 2
 grep -q 'Flere verdener fundet' "$WORK/flere-verdener.log"
+test "$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+
+set +e
+run_script findes-ikke > "$WORK/manglende-verden.log" 2>&1
+STATUS=$?
+set -e
+test "$STATUS" -eq 1
+grep -q 'Verdenen blev ikke fundet' "$WORK/manglende-verden.log"
+test "$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
 
 export FLATPAK_RUNNING=1
 run_script "$WORLD" > "$WORK/automatisk-lukning.log" 2>&1
 unset FLATPAK_RUNNING
-grep -q 'Luanti kører og lukkes automatisk før installationen' "$WORK/automatisk-lukning.log"
+grep -q 'Luanti kører og lukkes før ændringer af verdenen' "$WORK/automatisk-lukning.log"
 grep -q '^flatpak kill org.luanti.luanti$' "$COMMAND_LOG"
 grep -Fq "flatpak run org.luanti.luanti --world $WORLD --go" "$COMMAND_LOG"
 
 rm -f "$COMMAND_LOG.luanti-stopped"
 sed -i 's/^creative_mode = true$/creative_mode = false/' "$WORLD/world.mt"
+BACKUP_COUNT_BEFORE=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | wc -l)
 export FLATPAK_RUNNING=1
 export FLATPAK_STAYS_RUNNING=1
 set +e
@@ -167,5 +194,16 @@ unset FLATPAK_RUNNING FLATPAK_STAYS_RUNNING
 test "$STATUS" -eq 1
 grep -q 'Luanti kunne ikke lukkes automatisk inden for 10 sekunder' "$WORK/lukningstidsgrænse.log"
 grep -q '^creative_mode = false$' "$WORLD/world.mt"
+test "$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq "$BACKUP_COUNT_BEFORE"
+
+export MOCK_CURL_FAIL=1
+set +e
+run_script --sikkerhedskopi "$WORLD" > "$WORK/downloadfejl.log" 2>&1
+STATUS=$?
+set -e
+unset MOCK_CURL_FAIL
+test "$STATUS" -eq 1
+grep -q 'Download af dragemodifikationen fejlede' "$WORK/downloadfejl.log"
+grep -q 'Sikkerhedskopien er bevaret:' "$WORK/downloadfejl.log"
 
 printf 'Test af dragemodifikation til VoxeLibre på Fedora Silverblue bestod alle mock-afprøvninger\n'
