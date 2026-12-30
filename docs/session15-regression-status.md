@@ -70,7 +70,12 @@ De visuelle serier bruger ét kontaktark med højst fire kilder og højst to nat
 
 For monteret flyvning viser markørerne for frame 00, 05, 10 og 15 samme spiller-, controller- og visualposition samt korrekt fastlåst frameområde og hastighed 0. Frame 15 kan ikke skelne okklusion fra reel fejlplacering og må ikke rapporteres som visuelt accepteret. De to eksisterende native rytterdetaljer er bevaret som [frame 05](session15-integreret-rytter-frame05.png) og [frame 15](session15-integreret-rytter-frame15.png).
 
+## Efterfølgende B/D-kandidat
+
+B/D er implementeret på `bacbe0a60f139f1251ab59d48b3887e0ce151a26` uden ændring af krop, bengangnøgler, controller eller rytteroffset. Det numeriske og native visuelle bagkryds er fjernet i neutral stilling, men kandidat har flere benkontaktpar end E/E i alle 257 gangstillinger. C/A har samme forværring. C/D er det eneste målte alternativ med nul bagtreff og færre krop- og benkontakter gennem hele cyklussen, men er ikke visuelt afprøvet. [B/D-checkpointet](session15-BD-checkpoint.md) dokumenterer billedbudget, native beviser og den åbne kandidatbeslutning. Regressionen og destinationskravet er ikke lukket, og v2-tag samt scriptpins er ikke flyttet.
+
 ## Resterende arbejde
 
-1. Overvåg push- og PR-CI og kræv ny destinationskørsel med billedbekræftelse før regressionslukning.
-2. Genmål gamle `Elyra_Left`/`Elyra_Right` mod `tail1`-observationer på den integrerede model, før de bæres videre som aktuelle fejl.
+1. Orkestratoren skal vælge C/D til et nyt visuelt checkpoint, tilbageføring til E/E eller bevarelse af B/D som uaccepteret kladde.
+2. Overvåg push- og PR-CI og kræv ny destinationskørsel med billedbekræftelse før regressionslukning.
+3. Genmål gamle `Elyra_Left`/`Elyra_Right` mod `tail1`-observationer på den integrerede model, før de bæres videre som aktuelle fejl.

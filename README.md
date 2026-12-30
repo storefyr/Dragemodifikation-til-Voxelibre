@@ -27,6 +27,8 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
+> **Valideringsstatus:** B/D er en igangværende kladdekandidat, ikke en accepteret udgivelse. Bagkrydset er fjernet numerisk og i den originalopløste neutrale bagvisning, men cyklusmålingen viser flere benkontakter end E/E i alle 257 stillinger. C/D er det numeriske alternativ med færre krop- og benkontakter. Se [B/D-checkpointet](docs/session15-BD-checkpoint.md). Den seneste fastlåste udgivelse er stadig `session15-rytter-v2`.
+
 ## Automatiseret installation
 
 Luk først en kørende udgave af verdenen, og kør derefter:

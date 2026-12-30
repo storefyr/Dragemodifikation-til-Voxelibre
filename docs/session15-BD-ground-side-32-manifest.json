@@ -1,0 +1,29 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 377718,
+      "fil": "phase-32.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "sha256": "7169ad9516d1c5629a0565fe3efee27d9af51c789cc07d77cf50f53db564cc4a"
+    }
+  ],
+  "operation": "udsnit",
+  "resultat": {
+    "bredde": 512,
+    "bytes": 127572,
+    "fil": "udsnit.png",
+    "format": "RGBA",
+    "hoejde": 512,
+    "sha256": "7498c5b42f8c2076f6dc311e73886f747c366130260950f6dfb874addd339ce2"
+  },
+  "transformation": {
+    "bredde": 512,
+    "hoejde": 512,
+    "skalering": "ingen",
+    "x": 224,
+    "y": 104
+  },
+  "version": 1
+}

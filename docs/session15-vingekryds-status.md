@@ -1,12 +1,14 @@
 # Session15: Bagkryds i foldede vinger
 
+> **Aktuel status:** Dette dokument bevarer den numeriske forhistorie. B/D er implementeret og afprøvet på `bacbe0a60f139f1251ab59d48b3887e0ce151a26`, men forværrer benkontakterne gennem hele gangcyklussen. C/D er det eneste dokumenterede alternativ med færre krop- og benkontakter. [Læs det afsluttede B/D-checkpoint](session15-BD-checkpoint.md); ingen kandidat er udgivelsesaccepteret.
+
 ## Observation og status
 
 Destinationsobservationen `drageanus.jpg` viser et X-formet forløb bag på dragen mellem bagbenene. Originalen måler 702×446 billedpunkter og har SHA-256 `e7acb426092a9468951228701d9aeb9a62fb5ceec3f30adc9fd47734445c7c52`. Originalen er ikke kopieret til depotet.
 
-Det native kontrolibillede af den nuværende E/E-model bekræfter et synligt X-formet vingekryds bagfra. Fundet er ikke det samme som den tidligere rytterobservation med `Elyra_Left`/`Elyra_Right` mod `tail1`. Produktionens model og `gait.lua` er ikke ændret.
+Det native kontrolibillede af den daværende E/E-model bekræfter et synligt X-formet vingekryds bagfra. Fundet er ikke det samme som den tidligere rytterobservation med `Elyra_Left`/`Elyra_Right` mod `tail1`. På det diagnostiske grundlag var produktionsmodellen og `gait.lua` endnu ikke ændret.
 
-B/D er ikke visuelt accepteret. Dets native bagbillede er for mørkt til en sikker bedømmelse af vingekonturer og kropsgennemtrængning. Ingen kandidat er valgt som ny produktion.
+B/D var ikke visuelt accepteret i denne serie. Dets native bagbillede var for mørkt til en sikker bedømmelse af vingekonturer og kropsgennemtrængning. Den efterfølgende produktionskandidat og det nye billedcheckpoint er dokumenteret separat.
 
 ## Numerisk afgrænsning
 
@@ -50,8 +52,6 @@ sh tests/visual/run.sh
 
 Standardkørsler beholder `side front threequarter` og faserne `0 16 32 48 64 80 96 112`. Validatoren kontrollerer de valgte filer, markører og positioner. Begge diagnostiske kørsler samt en standardrøgtest med ni sidebilleder er bestået. De 48 Lua-afprøvninger og ni billedanalyseafprøvninger er også bestået.
 
-## Beslutning før næste checkpoint
+## Beslutning og opfølgning
 
-1. Bevar E/E som produktion, indtil en erstatning er numerisk og visuelt valideret.
-2. Vælg B/D, C/A eller C/D til et nyt, separat visuelt checkpoint. B/D har den mindste ændring i bredde og maksimal højde; C/D har de laveste kontakttal; C/A er mellemalternativet.
-3. Det nye checkpoint skal kontrollere bagkrydset, vingernes synlighed, krops- og benkontakter samt gang og flyvning. Det gamle billedbudget må ikke genbruges som bevis for en ny kandidat.
+Orkestratoren valgte B/D til et nyt checkpoint. Den visuelle serie fjernede det synlige bagkryds i neutral bagvisning, men cyklusmålingen viste flere benkontaktpar end E/E i alle 257 stillinger. C/A viste samme numeriske forværring. C/D reducerede både krop- og benkontakter i alle stillinger og afventer et nyt visuelt valg. Det afsluttede billedbudget og samtlige bevisreferencer findes i [B/D-checkpointet](session15-BD-checkpoint.md).
