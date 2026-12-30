@@ -170,6 +170,12 @@ sock.close()
 PY
 )
 
+EXPECTED_MESH=dragemod_drage.b3d
+EXPECTED_TEXTURE=dragemod_drage.png
+if [ -n "$UPGRADE_FROM" ]; then
+	EXPECTED_MESH=
+	EXPECTED_TEXTURE=
+fi
 CONFIG="$WORK/minetest.conf"
 cat > "$CONFIG" <<__MINETEST_CONF__
 bind_address = 127.0.0.1
@@ -183,6 +189,8 @@ dragemod:drage = 0,1
 dragemod_startdrage = true
 dragemod_test_client = $CLIENT_MODE
 dragemod_test_relogin_distance = $RELOGIN_DISTANCE
+dragemod_test_expected_mesh = $EXPECTED_MESH
+dragemod_test_expected_texture = $EXPECTED_TEXTURE
 __MINETEST_CONF__
 
 PASSWORD_FILE="$WORK/client-password"
@@ -304,6 +312,8 @@ run_phase() {
 run_phase 1
 if [ -n "$UPGRADE_FROM" ]; then
 	copy_current_production
+	sed -i 's/^dragemod_test_expected_mesh[[:space:]]*=.*/dragemod_test_expected_mesh = dragemod_drage.b3d/' "$CONFIG"
+	sed -i 's/^dragemod_test_expected_texture[[:space:]]*=.*/dragemod_test_expected_texture = dragemod_drage.png/' "$CONFIG"
 fi
 run_phase 2
 if [ "$CLIENT_MODE" = "1" ]; then

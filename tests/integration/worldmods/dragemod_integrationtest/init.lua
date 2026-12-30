@@ -74,7 +74,14 @@ local function execute_server_checks()
 		assert(controller_properties.visual_size.z == 1, "Styreentitetens skala ændrer de vedhæftede modeller")
 		assert(entity.animation and next(entity.animation) == nil, "Styreentiteten har aktive animationsdata")
 		assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.visual == "mesh", "Den synlige model bruger ikke mesh")
-		assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.mesh == "mobs_mc_dragon.b3d", "Den synlige model bruger ikke dragemeshen")
+		local expected_mesh = minetest.settings:get("dragemod_test_expected_mesh")
+		if expected_mesh and expected_mesh ~= "" then
+			assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.mesh == expected_mesh, "Den synlige model bruger ikke dragemeshen")
+		end
+		local expected_texture = minetest.settings:get("dragemod_test_expected_texture")
+		if expected_texture and expected_texture ~= "" then
+			assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.textures[1] == expected_texture, "Den synlige model bruger ikke den rettede tekstur")
+		end
 		assert(minetest.registered_entities["dragemod:drage_halsbaand"], "Halsbåndsentiteten mangler")
 		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
 		assert(sheep_definition and sheep_definition.can_despawn == false, "Fårs aflastning er ændret")

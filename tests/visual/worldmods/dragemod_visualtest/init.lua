@@ -109,7 +109,7 @@ local function build_scene()
 	if CONTROLLER_MODE == "mesh" then
 		object:set_properties({
 			visual = "mesh",
-			mesh = "mobs_mc_dragon.b3d",
+			mesh = "dragemod_drage.b3d",
 			visual_size = {x = 1, y = 1},
 			textures = {"dragemod_usynlig.png"},
 			use_texture_alpha = true,
