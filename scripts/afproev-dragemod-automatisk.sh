@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-MOD_SHA=98b0e035cb3922cb4e1e096eccd949bf7554e782
-MOD_ARCHIVE_SHA256=7ffce766b098879d9bdd8a86fd43bd737179d576f7f27c085fc698b33f414fb8
+MOD_SHA=d8fb226457c4bb7d6792dda4ec7a3b37799058ee
+MOD_ARCHIVE_SHA256=5e2429c8a5c7805cebfc3b5e5b660e8da7f4ed852e4de54b2380a52e7d62ad2e
 IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
@@ -104,6 +104,7 @@ podman run --rm \
 		apt-get update
 		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
 		export DRAGEMOD_CACHE=/cache
+		export PYTHONDONTWRITEBYTECODE=1
 		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first /result/ride-flight
 		printf "\n=== Enhedstests ===\n"
 		lua5.1 tests/run.lua
@@ -112,6 +113,8 @@ podman run --rm \
 		printf "\n=== Installation ===\n"
 		sh tests/install_test.sh
 		sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
+		printf "\n=== Billedanalyse ===\n"
+		python3 tests/test_billedanalyse.py
 		printf "\n=== Integration ===\n"
 		sh tests/integration/run.sh
 		DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh

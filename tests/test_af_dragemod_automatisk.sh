@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-automatisk-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=98b0e035cb3922cb4e1e096eccd949bf7554e782
+MOD_SHA=d8fb226457c4bb7d6792dda4ec7a3b37799058ee
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
 COMMAND_LOG="$WORK/commands.log"
@@ -97,6 +97,8 @@ grep -Fq ':/result:Z' "$COMMAND_LOG"
 grep -Fq 'docker.io/library/ubuntu:24.04' "$COMMAND_LOG"
 grep -Fq 'apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool' "$COMMAND_LOG"
 grep -Fq 'sh tests/integration/run.sh' "$COMMAND_LOG"
+grep -Fq 'python3 tests/test_billedanalyse.py' "$COMMAND_LOG"
+grep -Fq "codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
