@@ -1,6 +1,6 @@
 # Dragemodifikation til VoxeLibre
 
-Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære en spiller. Dragen bruger VoxeLibres egen animerede dragemodel, væsenmotor og ridnings-API.
+Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære en spiller. Dragen bruger en tilpasset udgave af VoxeLibres animerede dragemodel, væsenmotor og ridnings-API.
 
 ## Funktioner
 
@@ -35,7 +35,7 @@ Luk først en kørende udgave af verdenen, og kør derefter:
 sh scripts/install.sh /sti/til/verden
 ```
 
-Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen, dens originale tekstur, lydene og alle øvrige afhængigheder følger med VoxeLibre.
+Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen og dens tekstur følger med modifikationen, mens lydene og alle øvrige afhængigheder følger med VoxeLibre.
 
 Installation og start kan også kombineres:
 
@@ -144,6 +144,6 @@ Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller p
 
 ## Grafik og licens
 
-Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel i skala 3. Væsenmotorens styreentitet bruger `models/dragemod_usynlig.obj`, én lille gyldig trekant 50 blokke under oprindelsen i skala 1, så vedhæftede modeller arver rotation uden overlappende drageflader eller nedskalering. Controllerens trekant og det usynlige rytteranker bruger den gennemsigtige 1×1 tekstur `textures/dragemod_usynlig.png`. Styreentiteten har ingen aktive animationsdata; frameområder og hastighed anvendes kun på den synlige model. Rytterankeret er vedhæftet den synlige models `body`-knogle med et genereret kontaktmål og en modrotation på −90°, så spillerens såler følger ryggens animation. Førstepersonskameraet bruger samme vedhæftningskæde, mens tredjeperson bagfra og front får et fælles offset på `(0,0,-5)`. Ridning ændrer ikke spillerens FOV. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
+Dragemodellen (`models/dragemod_drage.b3d`) og dens tekstur (`textures/dragemod_drage.png`) er tilpassede udgaver af VoxeLibres `mobs_mc`-dragemodel. Inderste membranhjørner er flyttet udad og vingens rotationsudsving er dæmpet, så membranen ikke krydser ryggen under nedadgående vingeslag. De halvtransparente tekler er gjort fuldt transparente for at fjerne den løsrevne mørke pixel nær venstre skulders vingeforkant. Lydene belastes stadig direkte fra VoxeLibres `mobs_mc`-mod. Den synlige model følger som en vedhæftet entitetsmodel i skala 3. Væsenmotorens styreentitet bruger `models/dragemod_usynlig.obj`, én lille gyldig trekant 50 blokke under oprindelsen i skala 1, så vedhæftede modeller arver rotation uden overlappende drageflader eller nedskalering. Controllerens trekant og det usynlige rytteranker bruger den gennemsigtige 1×1 tekstur `textures/dragemod_usynlig.png`. Styreentiteten har ingen aktive animationsdata; frameområder og hastighed anvendes kun på den synlige model. Rytterankeret er vedhæftet den synlige models `body`-knogle med et genereret kontaktmål og en modrotation på −90°, så spillerens såler følger ryggens animation. Førstepersonskameraet bruger samme vedhæftningskæde, mens tredjeperson bagfra og front får et fælles offset på `(0,0,-5)`. Ridning ændrer ikke spillerens FOV. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.
