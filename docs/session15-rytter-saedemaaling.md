@@ -74,4 +74,4 @@ De tidligere værdier `−0,265846` og `+0,077433` blokke er derfor ikke bevis f
 
 ## Næste handling
 
-Beregn kandidater for ankerforskydningen med den nye lokale flademetrik for både gang og flyvning. En kandidat skal derefter valideres i den faktiske motor, før produktionen ændres. Den historiske kandidattabel må ikke bruges som eneste grundlag, og destinationsvalidering forbliver et separat krav.
+Kandidatsøgningen og den funktionelle motorvalidering er dokumenteret i [Session15s kandidatstatus](session15-rytter-kandidat-status.md). Kandidaten `(−0,5, −1,25, −3,6)` er en strengt forbedret modelkandidat, men den visuelle kontakt er stadig uafklaret. Næste handling er et nyt visuelt checkpoint med reduceret okklusion. Produktionsforskydningen og installationsarkivet er uændrede, og destinationsvalidering forbliver et separat krav.

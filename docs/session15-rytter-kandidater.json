@@ -1,0 +1,497 @@
+{
+  "session": 15,
+  "udgangspunkt": "ee756ad21422c22a75274a2c53a80e615fd34cc5",
+  "søgning": {
+    "kandidat_antal": 64,
+    "stillings_antal": 22,
+    "stillinger": [
+      "gang",
+      "flyvning_0",
+      "flyvning_1",
+      "flyvning_2",
+      "flyvning_3",
+      "flyvning_4",
+      "flyvning_5",
+      "flyvning_6",
+      "flyvning_7",
+      "flyvning_8",
+      "flyvning_9",
+      "flyvning_10",
+      "flyvning_11",
+      "flyvning_12",
+      "flyvning_13",
+      "flyvning_14",
+      "flyvning_15",
+      "flyvning_16",
+      "flyvning_17",
+      "flyvning_18",
+      "flyvning_19",
+      "flyvning_20"
+    ],
+    "x_interval": [
+      -0.75,
+      0.5
+    ],
+    "y_interval": [
+      -1.5,
+      2.0
+    ],
+    "z_interval": [
+      -4.5,
+      -3.0
+    ],
+    "diskret_ikke_udtømmende": true,
+    "strenge_kriterier": [
+      "Ingen nye knoglepar i nogen stilling",
+      "Ikke flere kolliderede fladepar i nogen stilling",
+      "Ingen kollision under gang",
+      "Mindre sædeafstand end basislinjen"
+    ]
+  },
+  "basislinje": {
+    "forskydning": [
+      0.0,
+      0.0,
+      -3.6
+    ],
+    "sædeafstand_blokke": 0.050405844763,
+    "kollision_antal": 1686
+  },
+  "strengt_forbedrede": [
+    {
+      "x": -0.5,
+      "y": -1.25,
+      "z": -3.6,
+      "sædeafstand_blokke": 0.011153858007,
+      "kollision_antal": 766
+    },
+    {
+      "x": -0.75,
+      "y": -1.25,
+      "z": -3.6,
+      "sædeafstand_blokke": 0.011919789242,
+      "kollision_antal": 714
+    },
+    {
+      "x": 0.25,
+      "y": -1.25,
+      "z": -3.6,
+      "sædeafstand_blokke": 0.013999371086,
+      "kollision_antal": 870
+    },
+    {
+      "x": -0.25,
+      "y": -1.25,
+      "z": -3.6,
+      "sædeafstand_blokke": 0.014872045835,
+      "kollision_antal": 772
+    }
+  ],
+  "valgt": {
+    "forskydning": [
+      -0.5,
+      -1.25,
+      -3.6
+    ],
+    "sædeafstand_blokke": 0.011153858007,
+    "kollision_antal": 766,
+    "nye_knoglepar": [],
+    "løste_knoglepar_antal": 60,
+    "forværrede_stillinger": [],
+    "resterende_knoglepar": [
+      [
+        "Elyra_Left",
+        "tail1"
+      ],
+      [
+        "Elyra_Right",
+        "tail1"
+      ]
+    ],
+    "resterende_kollisionsbilleder": [
+      "flyvning_0",
+      "flyvning_1",
+      "flyvning_2",
+      "flyvning_3",
+      "flyvning_4",
+      "flyvning_5",
+      "flyvning_6",
+      "flyvning_7",
+      "flyvning_8",
+      "flyvning_9",
+      "flyvning_10",
+      "flyvning_11",
+      "flyvning_12",
+      "flyvning_13",
+      "flyvning_14",
+      "flyvning_15",
+      "flyvning_16",
+      "flyvning_17",
+      "flyvning_18",
+      "flyvning_19",
+      "flyvning_20"
+    ],
+    "ændring_pr_stilling": {
+      "gang": {
+        "basislinje_kollisioner": 0,
+        "kandidat_kollisioner": 0,
+        "ændring": 0,
+        "kandidat_knoglepar": []
+      },
+      "flyvning_0": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_1": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_2": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_3": {
+        "basislinje_kollisioner": 99,
+        "kandidat_kollisioner": 38,
+        "ændring": -61,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_4": {
+        "basislinje_kollisioner": 88,
+        "kandidat_kollisioner": 38,
+        "ændring": -50,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_5": {
+        "basislinje_kollisioner": 88,
+        "kandidat_kollisioner": 38,
+        "ændring": -50,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_6": {
+        "basislinje_kollisioner": 88,
+        "kandidat_kollisioner": 38,
+        "ændring": -50,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_7": {
+        "basislinje_kollisioner": 97,
+        "kandidat_kollisioner": 38,
+        "ændring": -59,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_8": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_9": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_10": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_11": {
+        "basislinje_kollisioner": 102,
+        "kandidat_kollisioner": 36,
+        "ændring": -66,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_12": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_13": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_14": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_15": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_16": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_17": {
+        "basislinje_kollisioner": 42,
+        "kandidat_kollisioner": 36,
+        "ændring": -6,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_18": {
+        "basislinje_kollisioner": 86,
+        "kandidat_kollisioner": 36,
+        "ændring": -50,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_19": {
+        "basislinje_kollisioner": 100,
+        "kandidat_kollisioner": 36,
+        "ændring": -64,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      },
+      "flyvning_20": {
+        "basislinje_kollisioner": 98,
+        "kandidat_kollisioner": 36,
+        "ændring": -62,
+        "kandidat_knoglepar": [
+          [
+            "Elyra_Left",
+            "tail1"
+          ],
+          [
+            "Elyra_Right",
+            "tail1"
+          ]
+        ]
+      }
+    },
+    "kvindelig_model": {
+      "samme_sædeafstand": true,
+      "samme_kollision_antal": true,
+      "ingen_nye_knoglepar_eller_forværringer": true
+    }
+  },
+  "motorvalidering": {
+    "midlertidig_kopi_uden_produktionsændring": true,
+    "lua_afprøvninger_bestået": 41,
+    "integrationssessioner_bestået": 2,
+    "automatisk_klient": true,
+    "mesh_fejl": false,
+    "visuel_kontakt": "uafklaret",
+    "opsætningsforsøg": 2,
+    "stopregel_nået": true,
+    "kontaktark_sha256": "f0f00995be65de90def1fd6742bc2c400a669acf4b1e89dfedaae1c674fba110",
+    "detalje_05_sha256": "8f32987943debe5b8c632c9850cdb5ecd88dfad09f3db4c10b1af72bce713c47",
+    "detalje_15_sha256": "bf11c931db409d97564cab3bcda735b7601d88e5aa6760ea0bf52fbda18da7e7"
+  },
+  "begrænsninger": [
+    "Søgningen er diskret og beviser ikke et globalt optimum.",
+    "Halekollisioner mellem Elyra og tail1 resterer i alle 21 flyvestillinger.",
+    "Navneskilt og sigtekorn okkluderer den visuelle kontaktvurdering.",
+    "Destinationsmaskinellet er ikke valideret."
+  ],
+  "råresultater": {
+    "kandidater.json": "0d94431af998eba014d7cee74eb5243304321e299355a500959d2e9c1fb8e1ba",
+    "resultat-3d-første.json": "025a4b1d3475f02ee92e8d6e64d7959b4c0ad75ae7901e8dad9be0129e5e7fb2",
+    "resultat-3d-finjustering.json": "fea6e1fb44939b60bf2234d4ad3d98c72f7bcfd927ddd029251929260a31fbad",
+    "resultat-3d-side.json": "17ea92b81fe604e027c3e0194706dca682e9bf6d6f5bce6581d8063a1858d829",
+    "resultat-3d.json": "55f45091a2cea71c2f77d7eb30cc434169ad5c327c4ed36c98115e619a9ce121",
+    "resultat-kvinde.json": "f0807d858bfe007d71e9bdf7c194a71a94d7ea1c5ec323621de387fccd425056"
+  },
+  "programmel": {
+    "measure_seat.py": "42966f19d42441f9f6d2a543f7653b24cd724a0fb4c5e666fe161ecf4aef2560",
+    "kandidat.py": "93eb04d7c0e04dcc75bd73f475874e710dbb5725d1b68d7a7941cd3d7047567e",
+    "search_3d.py": "053b939e29b47fb4e198de92d62fb18f5800cf8b2812978b88b0fd434155caf4",
+    "search_female.py": "b18950ccc9a69a285d373f9322ee53b6010e3506af5b8b35a4370ac9e9ce3e87",
+    "b3d_model.py": "a2e48dfc25dde75e3de69cb6e96126e8be3ac4c7e4ac2ccb620716aa9be7a03c"
+  }
+}
