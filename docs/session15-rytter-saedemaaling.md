@@ -74,4 +74,4 @@ De tidligere værdier `−0,265846` og `+0,077433` blokke er derfor ikke bevis f
 
 ## Næste handling
 
-Kandidatsøgningen og den funktionelle motorvalidering er dokumenteret i [Session15s kandidatstatus](session15-rytter-kandidat-status.md). Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har accepteret den afgrænsede synlige kontakt, og produktionsforskydningen er ændret til `(−0,5, −1,25, −3,6)`. Installationsarkivet fastlåses separat. De numeriske halekollisioner og destinationsvalideringen forbliver åbne krav.
+Kandidatsøgningen og den funktionelle motorvalidering er dokumenteret i [Session15s kandidatstatus](session15-rytter-kandidat-status.md). Det [andet visuelle checkpoint](session15-rytter-kandidat2-status.md) har accepteret den afgrænsede synlige kontakt, og produktionsforskydningen er ændret til `(−0,5, −1,25, −3,6)`. Installationsarkivet er fastlåst til produktionscommit `e53c3d5a7215452fcda37f5ff7c20e0f819aeef3`. De numeriske halekollisioner og destinationsvalideringen forbliver åbne krav.

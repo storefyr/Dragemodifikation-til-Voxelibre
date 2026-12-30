@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=f13b5a2fc26de9217661ddbb3e3330962a3443eb
+MOD_SHA=e53c3d5a7215452fcda37f5ff7c20e0f819aeef3
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"

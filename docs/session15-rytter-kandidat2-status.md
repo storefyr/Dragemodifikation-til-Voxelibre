@@ -8,8 +8,9 @@ Accepten er ikke et bevis for kollisionsfrihed. Små billedpunktsforskelle kan i
 
 ## Proveniens
 
-- Udgangspunktet er PR16 commit `def33b0a871cc0266e8e8722f95113ba74fabccb`.
+- Det visuelle udgangspunkt var PR16 commit `def33b0a871cc0266e8e8722f95113ba74fabccb`.
 - Den midlertidige modkopi ændrede kun `RIDE_ANCHOR_OFFSET` fra `(0, 0, −3,6)` til `(−0,5, −1,25, −3,6)`.
+- Produktionscommit er `e53c3d5a7215452fcda37f5ff7c20e0f819aeef3`. Installationsarkivet har SHA-256 `eed34b22834b9f62dc8a0f41cbdf3cde9d9c6023e8a835b43be41c4078a38fb5`, og installationsfilerne matcher arbejdstræet.
 - VoxeLibre commit er `4492ce6ff8d856daa4567abe2ea689f4e7a39842` med arkiv-SHA-256 `3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98`.
 - Luanti AppImage er `Luanti-5.18.1-3-anylinux-x86_64.AppImage` med SHA-256 `fe03cd804578c6b4de348b88e6241df5e130909929c527f40fc1e652a8d85553`.
 - Bevis-ID er `dragemod-visuel2-fgg0sF/evidence`. Originaler og logge har filadgang 600 og mappeadgang 700. Adgangskoder er ikke kopieret.
@@ -47,4 +48,4 @@ Begge detaljer bruger originalkoordinat `(288, 192)` og størrelse 384×384 uden
 
 ## Næste handling
 
-Enhedsafprøvningerne kontrollerer nu kandidatens fulde XYZ-tupel. Installationsarkivet skal fastlåses til den nye produktionsrevision i et separat commit efter arkivets SHA-256 og installationsfiler er verificeret. Derefter resterer destinationsvalidering samt separate serier for halekollisioner, vinger og terrestriske stillinger.
+Enhedsafprøvningerne kontrollerer kandidatens fulde XYZ-tupel. Installationsarkivet er fastlåst til produktionscommit `e53c3d5a7215452fcda37f5ff7c20e0f819aeef3` efter verifikation af arkivets SHA-256 og installationsfiler. Derefter resterer destinationsvalidering samt separate serier for halekollisioner, vinger og terrestriske stillinger.
