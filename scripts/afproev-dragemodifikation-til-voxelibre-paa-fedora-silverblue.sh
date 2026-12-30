@@ -2,11 +2,12 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=e53c3d5a7215452fcda37f5ff7c20e0f819aeef3
-MOD_ARCHIVE_SHA256=eed34b22834b9f62dc8a0f41cbdf3cde9d9c6023e8a835b43be41c4078a38fb5
+MOD_VERSION=session15-rytter-v1
+MOD_SHA=f5b7ab65274aa72c47f79c0b9124bd001d19905d
+MOD_ARCHIVE_SHA256=a30d6832070f85edfa2a2ce30df8066f20671801909e96381e0511417c577bd3
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
-BILLEDANALYSE_SHA=1177cff9986f127a0f2e638cfdceea4d24e203d2
+BILLEDANALYSE_SHA=$MOD_SHA
 BILLEDANALYSE_SHA256=c0d88857ad7b247f956893e2c61f21b82007bd13ba96195e0ad3046be87599a3
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
 WORLDS_DIR="$USER_PATH/worlds"
@@ -164,6 +165,7 @@ set_world_setting load_mod_dragemod_testkreativ true
 
 download "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/$BILLEDANALYSE_SHA/scripts/billedanalyse.py" "$WORK/billedanalyse.py" "$BILLEDANALYSE_SHA256"
 
+printf 'Dragemodversion %s (%s) er installeret og aktiveret\n' "$MOD_VERSION" "$MOD_SHA"
 printf 'Dragemod, kreativ testtilstand og klart vejr er installeret og aktiveret i %s\n' "$WORLD"
 cat <<'__destination_instructions__'
 Validering i Luanti:

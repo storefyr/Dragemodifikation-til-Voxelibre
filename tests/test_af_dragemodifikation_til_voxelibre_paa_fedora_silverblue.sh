@@ -4,7 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=e53c3d5a7215452fcda37f5ff7c20e0f819aeef3
+MOD_VERSION=session15-rytter-v1
+MOD_SHA=f5b7ab65274aa72c47f79c0b9124bd001d19905d
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -200,6 +201,7 @@ VALIDATION=$(find "$USER_PATH" -maxdepth 1 -type d -name 'dragemod-validering-*'
 test -n "$VALIDATION"
 test -f "$VALIDATION/kontaktark/kontaktark.png"
 test -f "$VALIDATION/kontaktark/manifest.json"
+grep -q "Dragemodversion $MOD_VERSION ($MOD_SHA) er installeret og aktiveret" "$WORK/billedvalidering.log"
 grep -q 'Kontaktark: ' "$WORK/billedvalidering.log"
 grep -q 'Manifest: ' "$WORK/billedvalidering.log"
 test "$(stat -c '%a' "$USER_PATH/screenshots")" = "700"
