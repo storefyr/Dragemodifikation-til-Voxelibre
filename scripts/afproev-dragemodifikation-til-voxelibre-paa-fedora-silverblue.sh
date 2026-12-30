@@ -6,6 +6,8 @@ MOD_SHA=e53c3d5a7215452fcda37f5ff7c20e0f819aeef3
 MOD_ARCHIVE_SHA256=eed34b22834b9f62dc8a0f41cbdf3cde9d9c6023e8a835b43be41c4078a38fb5
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
+BILLEDANALYSE_SHA=1177cff9986f127a0f2e638cfdceea4d24e203d2
+BILLEDANALYSE_SHA256=c0d88857ad7b247f956893e2c61f21b82007bd13ba96195e0ad3046be87599a3
 USER_PATH="$HOME/.var/app/$APP_ID/.minetest"
 WORLDS_DIR="$USER_PATH/worlds"
 GAMES_DIR="$USER_PATH/games"
@@ -20,7 +22,7 @@ if [ "$#" -gt 1 ]; then
 	exit 2
 fi
 
-for command in flatpak curl tar sha256sum; do
+for command in flatpak curl tar sha256sum python3; do
 	command -v "$command" >/dev/null 2>&1 || fail "Kommandoen $command mangler"
 done
 
@@ -160,7 +162,62 @@ set_world_setting creative_mode true
 set_world_setting load_mod_dragemod true
 set_world_setting load_mod_dragemod_testkreativ true
 
+download "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/$BILLEDANALYSE_SHA/scripts/billedanalyse.py" "$WORK/billedanalyse.py" "$BILLEDANALYSE_SHA256"
+
 printf 'Dragemod, kreativ testtilstand og klart vejr er installeret og aktiveret i %s\n' "$WORLD"
-trap - EXIT
-rm -rf "$WORK"
+cat <<'__destination_instructions__'
+Validering i Luanti:
+1. Find den tæmmede og sadlede startdrage nær startpositionen, og højreklik med tom hånd for at montere.
+2. Brug C for tredjepersonskamera. Tag første F12-skærmbillede under gang.
+3. Gå og drej, og tag andet F12-skærmbillede af den terrestriske stilling.
+4. Brug E for flyvning, mellemrum for at stige og venstre Shift for at synke. Tag tredje og fjerde F12-skærmbillede ved forskellige højder.
+5. Tag højst fire skærmbilleder, og afslut Luanti. Kontaktark og manifest oprettes derefter automatisk.
+Kontrollér rytterkontakt, kameraafstand, vinger og terrestriske stillinger. Originalerne kopieres ikke.
+__destination_instructions__
+CAPTURE_MARKER="$WORK/skærmbillede-start"
+touch "$CAPTURE_MARKER"
 flatpak run "$APP_ID" --world "$WORLD" --go
+python3 - "$WORK" "$USER_PATH" <<'__destination_python__'
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+work = Path(sys.argv[1])
+user_path = Path(sys.argv[2])
+marker = work / "skærmbillede-start"
+screen_dir = user_path / "screenshots"
+screens = sorted(
+    (path for path in screen_dir.glob("*.png") if path.stat().st_mtime_ns > marker.stat().st_mtime_ns),
+    key=lambda path: path.stat().st_mtime_ns,
+)
+if not screens:
+    print("Ingen nye skærmbilleder blev fundet. Kontaktark er ikke oprettet.")
+    raise SystemExit(0)
+selected = screens[-4:]
+if len(screens) > len(selected):
+    print(f"Kun de seneste {len(selected)} af {len(screens)} nye skærmbilleder bruges.")
+output = Path(tempfile.mkdtemp(prefix="dragemod-validering-", dir=user_path))
+os.chmod(output, 0o700)
+subprocess.run(
+    [
+        sys.executable,
+        str(work / "billedanalyse.py"),
+        "kontaktark",
+        "--uddata",
+        str(output / "kontaktark"),
+        *(str(path) for path in selected),
+    ],
+    check=True,
+)
+os.chmod(screen_dir, 0o700)
+for path in selected:
+    path.chmod(0o600)
+for path in [output] + list(output.rglob("*")):
+    path.chmod(0o700 if path.is_dir() else 0o600)
+print(f"Kontaktark: {output / 'kontaktark' / 'kontaktark.png'}")
+print(f"Manifest: {output / 'kontaktark' / 'manifest.json'}")
+for path in selected:
+    print(f"Original: {path}")
+__destination_python__

@@ -27,12 +27,40 @@ printf 'title = VoxeLibre\n' > "$WORK/voxelibre-fixture/$VOXELIBRE_ROOT_NAME/gam
 VOXELIBRE_FIXTURE="$WORK/voxelibre.tar.gz"
 tar -czf "$VOXELIBRE_FIXTURE" -C "$WORK/voxelibre-fixture" "$VOXELIBRE_ROOT_NAME"
 
+BILLEDANALYSE_FIXTURE="$WORK/billedanalyse.py"
+cp "$ROOT/scripts/billedanalyse.py" "$BILLEDANALYSE_FIXTURE"
+FIXTURE_SCREENSHOTS="$WORK/screenshots-fixture"
+mkdir -p "$FIXTURE_SCREENSHOTS"
+python3 - "$FIXTURE_SCREENSHOTS" <<'__TEST_PNG__'
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+
+def write_png(path, value):
+    raw = b"".join(b"\x00" + bytes((value, value, value)) * 2 for _ in range(2))
+    data = b"\x89PNG\r\n\x1a\n"
+    data += chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
+    data += chunk(b"IDAT", zlib.compress(raw))
+    data += chunk(b"IEND", b"")
+    path.write_bytes(data)
+
+root = Path(sys.argv[1])
+for index, value in enumerate((40, 80, 120, 160), 1):
+    write_png(root / f"{index:02d}.png", value)
+__TEST_PNG__
+
 SCRIPT="$WORK/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
 cp "$ROOT/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
 MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
 VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
+BILLEDANALYSE_SUM=$(sha256sum "$BILLEDANALYSE_FIXTURE" | awk '{print $1}')
 sed -i "s/^MOD_ARCHIVE_SHA256=.*/MOD_ARCHIVE_SHA256=$MOD_SUM/" "$SCRIPT"
 sed -i "s/^VOXELIBRE_ARCHIVE_SHA256=.*/VOXELIBRE_ARCHIVE_SHA256=$VOXELIBRE_SUM/" "$SCRIPT"
+sed -i "s/^BILLEDANALYSE_SHA256=.*/BILLEDANALYSE_SHA256=$BILLEDANALYSE_SUM/" "$SCRIPT"
 
 cat > "$MOCK_BIN/curl" <<'__MOCK_CURL__'
 #!/bin/sh
@@ -56,6 +84,7 @@ while [ "$#" -gt 0 ]; do
 done
 printf 'curl %s\n' "$URL" >> "$COMMAND_LOG"
 case "$URL" in
+	*billedanalyse.py) cp "$BILLEDANALYSE_FIXTURE" "$DESTINATION" ;;
 	*storefyr*) cp "$MOD_FIXTURE" "$DESTINATION" ;;
 	*VoxeLibre*) cp "$VOXELIBRE_FIXTURE" "$DESTINATION" ;;
 	*) exit 1 ;;
@@ -83,6 +112,11 @@ case "$1" in
 		exit 0
 		;;
 	run)
+		if [ "${FLATPAK_CAPTURE:-0}" = "1" ]; then
+			SCREENSHOTS="$HOME/.var/app/org.luanti.luanti/.minetest/screenshots"
+			mkdir -p "$SCREENSHOTS"
+			cp "$FIXTURE_SCREENSHOTS/"*.png "$SCREENSHOTS/"
+		fi
 		exit 0
 		;;
 	*)
@@ -97,7 +131,7 @@ __MOCK_SLEEP__
 chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/flatpak" "$MOCK_BIN/sleep"
 
 run_script() {
-	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" VOXELIBRE_FIXTURE="$VOXELIBRE_FIXTURE" sh "$SCRIPT" "$@"
+	HOME="$HOME_DIR" PATH="$MOCK_BIN:$PATH" COMMAND_LOG="$COMMAND_LOG" MOD_FIXTURE="$MOD_FIXTURE" VOXELIBRE_FIXTURE="$VOXELIBRE_FIXTURE" BILLEDANALYSE_FIXTURE="$BILLEDANALYSE_FIXTURE" FIXTURE_SCREENSHOTS="$FIXTURE_SCREENSHOTS" sh "$SCRIPT" "$@"
 }
 
 cd "$WORK"
@@ -158,5 +192,35 @@ unset FLATPAK_RUNNING FLATPAK_STAYS_RUNNING
 test "$STATUS" -eq 1
 grep -q 'Luanti kunne ikke lukkes automatisk inden for 10 sekunder' "$WORK/lukningstidsgrænse.log"
 grep -q '^creative_mode = false$' "$WORLD/world.mt"
+
+export FLATPAK_CAPTURE=1
+run_script "$WORLD" > "$WORK/billedvalidering.log" 2>&1
+unset FLATPAK_CAPTURE
+VALIDATION=$(find "$USER_PATH" -maxdepth 1 -type d -name 'dragemod-validering-*' | head -1)
+test -n "$VALIDATION"
+test -f "$VALIDATION/kontaktark/kontaktark.png"
+test -f "$VALIDATION/kontaktark/manifest.json"
+grep -q 'Kontaktark: ' "$WORK/billedvalidering.log"
+grep -q 'Manifest: ' "$WORK/billedvalidering.log"
+test "$(stat -c '%a' "$USER_PATH/screenshots")" = "700"
+test "$(stat -c '%a' "$VALIDATION")" = "700"
+test "$(stat -c '%a' "$VALIDATION/kontaktark/kontaktark.png")" = "600"
+python3 - "$USER_PATH" "$VALIDATION" <<'__TEST_VALIDATION__'
+from pathlib import Path
+import hashlib
+import json
+import sys
+
+user_path = Path(sys.argv[1])
+validation = Path(sys.argv[2])
+manifest = json.loads((validation / "kontaktark" / "manifest.json").read_text())
+assert len(manifest["kilder"]) == 4
+for source in manifest["kilder"]:
+    original = user_path / "screenshots" / source["fil"]
+    assert original.stat().st_mode & 0o777 == 0o600
+    assert hashlib.sha256(original.read_bytes()).hexdigest() == source["sha256"]
+result = validation / "kontaktark" / "kontaktark.png"
+assert hashlib.sha256(result.read_bytes()).hexdigest() == manifest["resultat"]["sha256"]
+__TEST_VALIDATION__
 
 printf 'Test af dragemodifikation til VoxeLibre på Fedora Silverblue bestod alle mock-afprøvninger\n'
