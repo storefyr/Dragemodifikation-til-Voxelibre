@@ -2,24 +2,24 @@
 
 ## Status og versionsstop
 
-- Modcommit for C/D med monteringsrettelse og sadelmarkering: `631670c68fb60e8bf105701a4930335069d81418`.
-- Modarkivets SHA-256: `2ba0b25d6d5d28368c9992251ccecdbb3934de475e8ea09111f91476a73b5a12`. To uafhængige codeload-hentninger gav identiske arkiver.
-- Destinationsscriptets revision: `803a4fe0994823a2a49bc545f8c290ae31b5fd10`.
-- Destinationsscriptets SHA-256: `b9394ef06246cdacc26f3d05bd02e56953f12d4f18af3d7c5539a5a33b315fd4`.
-- Det automatiske syntetisatorscript på samme revision har SHA-256 `4fcfaa04a970f8f9da6d9c9141904d5fc00b4e6c63a233185ec91e6d72e482f6` og bruger samme modcommit og arkivsum.
+- Modcommit for C/D med monteringsrettelse, sadelmarkering og halsbåndsskalering: `663493ac3fe6e55739b896849e6a2938f996f88b`.
+- Modarkivets SHA-256: `38da2e2f3a04cdc1671d2f1f47b7eeaaef929ddf2fd909ac0fb5d3efe2cc177e`. To uafhængige codeload-hentninger gav identiske arkiver.
+- Destinationsscriptets revision: `3e0af44409c2db7be5acf8db9b21584604556b1a`.
+- Destinationsscriptets SHA-256: `524d46fd6d22861e23ac7324f14f634a9492d242db66c700731bd0d385100450`.
+- Det automatiske syntetisatorscript på samme revision har SHA-256 `2c76ffcf56e1bb07e0f5a2ad49641fb4a7cca1062ff10c504bbe2a749bf3d263` og bruger samme modcommit og arkivsum.
 - `session15-rytter-v2` på `d8fb226457c4bb7d6792dda4ec7a3b37799058ee` er stadig den seneste fastlåste udgivelse, men dens script må ikke bruges til at validere C/D. `session15-rytter-v1` er tilbagetrukket. Der er ikke oprettet et nyt versionsmærke.
-- Den første destinationskørsel rapporterede godkendte foldede vinger og manglende montering. Efter monteringsrettelsen rapporterer den nonstokastiske instans, at en sadlet drage fungerer, men at sadlede og usadlede drager ikke kunne skelnes, og at de aerielle vingerødder virker løsrevne. Årsag og rettelse er dokumenteret i [monteringscheckpointet](session16-monteringsrettelse.md), mens farvemarkering og vingemålinger er dokumenteret i [checkpointet for sadel og vinger](session16-sadel-og-vinger.md). Den endelige revision er lokalt valideret, men en fornyet destinationskørsel er ikke udført. Lokal validering og CI er ikke en destinationsgodkendelse.
+- Den første destinationskørsel rapporterede godkendte foldede vinger og manglende montering. Efter monteringsrettelsen rapporterer den nonstokastiske instans, at en sadlet drage fungerer, men at sadlede og usadlede drager ikke kunne skelnes, og at de aerielle vingerødder virker løsrevne. En senere observation rapporterer en smal ringstribe gennem ryggen. Årsag og rettelse er dokumenteret i [monteringscheckpointet](session16-monteringsrettelse.md), [checkpointet for sadel og vinger](session16-sadel-og-vinger.md) og [halsbåndcheckpointet](session16-halsbaand-skalering.md). Den endelige revision er lokalt valideret, men en fornyet destinationskørsel er ikke udført. Lokal validering og CI er ikke en destinationsgodkendelse.
 
 ## Kør på destinationsmaskinellen
 
 Standardforløbet bruger én offerbar testverden og opretter ingen sikkerhedskopi. Brug ikke standardforløbet for en værdifuld verden. Tilvalget `--sikkerhedskopi` hører til et separat forløb, hvor hele verdenen skal bevares.
 
-Når CI for den endelige gren med scriptrevision `803a4fe0994823a2a49bc545f8c290ae31b5fd10` er bestået, køres følgende samlede kommando i en terminal. Den opretter en entydig midlertidig fil, henter scriptet med fuld commit-SHA, kontrollerer scriptets SHA-256 og starter forløbet:
+Når CI for den endelige gren med scriptrevision `3e0af44409c2db7be5acf8db9b21584604556b1a` er bestået, køres følgende samlede kommando i en terminal. Den opretter en entydig midlertidig fil, henter scriptet med fuld commit-SHA, kontrollerer scriptets SHA-256 og starter forløbet:
 
 ```sh
 SCRIPT=$(mktemp /tmp/dragemod-destination-XXXXXX.sh) &&
-curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/803a4fe0994823a2a49bc545f8c290ae31b5fd10/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
-printf '%s  %s\n' 'b9394ef06246cdacc26f3d05bd02e56953f12d4f18af3d7c5539a5a33b315fd4' "$SCRIPT" | sha256sum -c - &&
+curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/3e0af44409c2db7be5acf8db9b21584604556b1a/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
+printf '%s  %s\n' '524d46fd6d22861e23ac7324f14f634a9492d242db66c700731bd0d385100450' "$SCRIPT" | sha256sum -c - &&
 sh "$SCRIPT"
 ```
 
@@ -39,9 +39,9 @@ Før Luanti starter, skal terminaluddata indeholde disse linjer:
 
 ```text
 Installerede programfiler og moddata matcher det verificerede arkiv.
-Dragemod-version: 631670c68fb60e8bf105701a4930335069d81418
-Dragemod-arkiv SHA-256: 2ba0b25d6d5d28368c9992251ccecdbb3934de475e8ea09111f91476a73b5a12
-Luanti startes nu med dragemod-version 631670c68fb60e8bf105701a4930335069d81418...
+Dragemod-version: 663493ac3fe6e55739b896849e6a2938f996f88b
+Dragemod-arkiv SHA-256: 38da2e2f3a04cdc1671d2f1f47b7eeaaef929ddf2fd909ac0fb5d3efe2cc177e
+Luanti startes nu med dragemod-version 663493ac3fe6e55739b896849e6a2938f996f88b...
 ```
 
 Scriptet sammenligner `init.lua`, `movement.lua`, `gait.lua`, `mod.conf`, `README.md`, `LICENSE`, `locale`, `textures`, `models` og den kreative testudvidelse med det downloadede arkiv før start.
@@ -97,6 +97,6 @@ Manifestet registrerer originalernes filnavne, dimensioner og SHA-256 samt resul
 
 - Modarkivets kontrolsum er bekræftet ved to identiske hentninger.
 - Skalsyntaks, destinationsattrap, automatisk scriptattrap og `git diff --check` er bestået for scriptpinnet.
-- Modcommit `631670c68fb60e8bf105701a4930335069d81418` med monteringsrettelse og sadelmarkering har bestået lokale kontroller af enheder, model, integration og visuelle forhold. CI for den endelige gren med scriptrevision `803a4fe0994823a2a49bc545f8c290ae31b5fd10` skal være bestået før kommandoen ovenfor køres.
-- Den første destinationskørsel godkendte foldede vinger, men montering fejlede. En senere observation bekræftede ridning med sadel. Den endelige revisions montering på vinge og krop, afstigning, entitetsantal, farveforskel mellem rød og guld, rytterkontakt, kameraafstand, aerielle vingerødder, terrestriske stillinger og visuelle haleobservation skal valideres på destinationsmaskinellen.
+- Modcommit `663493ac3fe6e55739b896849e6a2938f996f88b` med monteringsrettelse, sadelmarkering og halsbåndsskalering har bestået lokale kontroller af enheder, model, integration og visuelle forhold. CI for den endelige gren med scriptrevision `3e0af44409c2db7be5acf8db9b21584604556b1a` skal være bestået før kommandoen ovenfor køres.
+- Den første destinationskørsel godkendte foldede vinger, men montering fejlede. En senere observation bekræftede ridning med sadel. Den endelige revisions montering på vinge og krop, afstigning, entitetsantal, farveforskel mellem rød og guld, halsbåndets kontakt med ryggen, rytterkontakt, kameraafstand, aerielle vingerødder, terrestriske stillinger og visuelle haleobservation skal valideres på destinationsmaskinellen.
 - Ingen destinationslukning eller nyt versionsmærke må registreres, før de nye afledte billeder og manifester er vurderet.
