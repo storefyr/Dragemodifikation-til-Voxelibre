@@ -53,7 +53,7 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
         path.write_text(content, encoding="utf-8")
         path.chmod(0o755)
 
-    def run_wrapper(self, *arguments, start_status=0, verify_status=0, cwd=None):
+    def run_wrapper(self, *arguments, start_status=0, verify_status=0, cwd=None, extra_env=None):
         env = os.environ.copy()
         env.update(
             {
@@ -67,6 +67,8 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
                 "MOCK_VERIFY_STATUS": str(verify_status),
             }
         )
+        if extra_env:
+            env.update(extra_env)
         return subprocess.run(
             [str(self.script), *arguments],
             cwd=cwd or self.server,
@@ -100,6 +102,45 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
         self.assertEqual(len(logs), 1)
         self.assertEqual(logs[0].stat().st_mode & 0o777, 0o600)
         self.assertIn("SESSION_ID=", logs[0].read_text(encoding="utf-8"))
+
+    def test_appdir_bruges_når_launchmappen_er_forkert(self):
+        appdir = self.work / "appdir"
+        server_dir = appdir / "resources" / "bin" / "vibe-app-server"
+        server_dir.mkdir(parents=True)
+        shutil.copy2(self.server / "vibe-app-server", server_dir / "vibe-app-server")
+        result = self.run_wrapper(cwd=self.repo, extra_env={"APPDIR": str(appdir)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.server_cwd_log.read_text(encoding="utf-8").strip(),
+            str(server_dir),
+        )
+        log = next((self.state / "vibe-preflight").glob("*.log"))
+        self.assertIn(f"SERVER_DIR={server_dir}", log.read_text(encoding="utf-8"))
+
+    def test_nyeste_montering_bruges_som_fallback(self):
+        mount = self.work / "mount"
+        server_dir = mount / "resources" / "bin" / "vibe-app-server"
+        server_dir.mkdir(parents=True)
+        shutil.copy2(self.server / "vibe-app-server", server_dir / "vibe-app-server")
+        self.write_executable(
+            self.bin / "ls",
+            """#!/bin/sh
+if [ "${1:-}" = "-dt" ]; then
+  printf '%s\\n' "$FAKE_MOUNT"
+else
+  exec /usr/bin/ls "$@"
+fi
+""",
+        )
+        result = self.run_wrapper(
+            cwd=self.repo,
+            extra_env={"APPDIR": "", "FAKE_MOUNT": str(mount)},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.server_cwd_log.read_text(encoding="utf-8").strip(),
+            str(server_dir),
+        )
 
     def test_startfejl_starter_ikke_serveren(self):
         result = self.run_wrapper(start_status=1)

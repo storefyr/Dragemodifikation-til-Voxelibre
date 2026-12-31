@@ -2,7 +2,7 @@
 set -eu
 
 REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-SERVER_DIR=$PWD
+SERVER_DIR=${VIBE_APP_SERVER_DIR:-$PWD}
 PATH="$HOME/.local/bin:$HOME/bin:/usr/local/bin:/usr/bin:/bin${PATH:+:$PATH}"
 export PATH
 PREFLIGHT_ONLY=0
@@ -41,6 +41,20 @@ fail() {
 	printf 'Vibe-preflight mislykkedes: %s\nSe %s\n' "$*" "$LOG" >&2
 	exit 1
 }
+
+if [ "$PREFLIGHT_ONLY" -eq 0 ]; then
+	if [ -z "${VIBE_APP_SERVER_DIR:-}" ] && [ -n "${APPDIR:-}" ]; then
+		SERVER_DIR="$APPDIR/resources/bin/vibe-app-server"
+	fi
+	if [ ! -x "$SERVER_DIR/vibe-app-server" ]; then
+		MOUNT=$(ls -dt /tmp/.mount_vibe.* 2>/dev/null | head -1)
+		if [ -n "$MOUNT" ]; then
+			SERVER_DIR="$MOUNT/resources/bin/vibe-app-server"
+		fi
+	fi
+	[ -x "$SERVER_DIR/vibe-app-server" ] || fail "vibe-app-server blev ikke fundet; servermappe: $SERVER_DIR"
+	printf 'SERVER_DIR=%s\n' "$SERVER_DIR" >> "$LOG"
+fi
 
 for COMMAND in python3 git gh; do
 	command -v "$COMMAND" >/dev/null 2>&1 || fail "Kommandoen $COMMAND mangler"

@@ -71,7 +71,7 @@ Angiv derefter dette script med absolut sti som **App-server launch command** un
 /var/home/cric/Dragemodifikation-til-Voxelibre/scripts/vibe_app_server_preflight.sh
 ```
 
-Tilføj ikke `--multiplex`. Wrapperen kører preflight med output til `~/.local/state/vibe-preflight` og erstatter derefter sig selv med `./vibe-app-server` fra den bundled mappe. JSON-RPC på stdout og app-serverens argumenter bevares.
+Tilføj ikke `--multiplex`. Wrapperen finder servermappen via `VIBE_APP_SERVER_DIR`, `APPDIR` eller den nyeste `/tmp/.mount_vibe.*`-montering og kontrollerer binaryen før preflight. Den kører derefter preflight med output til `~/.local/state/vibe-preflight` og erstatter sig selv med `./vibe-app-server` fra den fundne mappe. JSON-RPC på stdout og app-serverens argumenter bevares. Den fundne `SERVER_DIR` skrives til loggen.
 
 Luk Vibe helt, kontrollér at den gamle `vibe-app-server` er stoppet, og start AppImage igen. En eksisterende server må ikke genbruges under aktiveringen. Hver efterfølgende app-serverstart opretter et nyt sessions-ID, en ny `vibe/app-server-…`-gren og en ny attestation.
 
