@@ -126,6 +126,8 @@ Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
 python3 tests/test_billedanalyse.py
+python3 tests/test_genoptagelse.py
+python3 scripts/genoptagelse.py --offline
 sh tests/model/run.sh
 sh tests/install_test.sh
 sh tests/integration/run.sh
@@ -148,6 +150,10 @@ Med `DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh` optag
 Med `DRAGEMOD_VISUAL_YAW=1 sh tests/visual/run.sh` optages fire faste stillinger ved 0°, 90°, 180° og 270°. Validatoren kontrollerer controllerens yaw, faste positioner, PNG-integritet og en billedforskel på over 2 % RMSE fra 0° ved hver drejet stilling. Standardcontrolleren `mesh_empty` svarer til produktion, mens `DRAGEMOD_VISUAL_CONTROLLER_MODE=sprite` kan genskabe den tidligere rotationsfejl. Klientens meshindlæsningsfejl afviser hele serien.
 
 Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller på dragen og optages i tredjeperson bagfra. `DRAGEMOD_VISUAL_CAMERA_MODE=third_front` vælger frontvisning. Validatoren kontrollerer billedintegritet, kameratilstand samt alle tre øjenoffsets og forventer `(0,0,-5)` for både tredjeperson bagfra og front. `DRAGEMOD_VISUAL_CAMERA_Z` kan vælge et afvigende offset til diagnostik, mens `DRAGEMOD_VISUAL_EXPECT_CAMERA_Z` angiver den forventede værdi. `DRAGEMOD_VISUAL_CAMERA_MODE=first` vælger førsteperson, og `DRAGEMOD_VISUAL_FOV_MULTIPLIER` sætter en diagnostisk FOV-multiplikator, som validatoren kontrollerer gennem spillerens faktiske returværdi. `DRAGEMOD_VISUAL_EXPECT_FOV_MULTIPLIER` angiver den forventede værdi og har standard 0. FOV-diagnostikken bruges ikke i produktion.
+
+## Genoptagelse efter sessionsterminering
+
+Før nye ændringer køres `python3 scripts/genoptagelse.py`. Kontrollen standser ved manglende PR-forfædre, flyttede registrerede PR-heads, uregistrerede åbne PR'er og tilbagetrukne heads. `docs/projekt-checkpoint.json` fastlægger det integrerede udgangspunkt, mens [docs/genoptagelse.md](docs/genoptagelse.md) beskriver vedligeholdelse og offline CI-kontrol. En checkpointredigering må ikke bruges til at omgå en versionsfejl.
 
 ## Resurselet billedanalyse
 

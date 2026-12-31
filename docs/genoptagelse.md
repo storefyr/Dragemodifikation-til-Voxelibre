@@ -1,0 +1,43 @@
+# Resilient genoptagelse efter sessionsterminering
+
+## Bekræftet fejlårsag
+
+`main` ved `e9a0264a0283f8bf586860ba180a8734e2966e09` er kun det fælles udgangspunkt, ikke et fuldstændigt genoptagelsesgrundlag. `session15-rytter-v1` på `f5b7ab65274aa72c47f79c0b9124bd001d19905d` udelod åbne rettelser fra PR #14 og #15. Session17 gentog fejlformen med halsbåndsheads `bba1bc07e43e335b97172ed9ced5fe489e929a4d` og `56e8fed8a98f1d2ed3420be622e7a7a06ba8bd0c`, som også byggede på `main` uden det integrerede arbejde.
+
+PR #16 integrerer PR #14 og #15 og fortsætter med C/D, montering, sadel og Session16-checkpoints. Dets registrerede genoptagelseshead er `81e6f09eb13ebb8ef004ac142be71ca97105844f`. Mergecommit `2e194c8` bevarer både Session17- og PR16-historikken, men har præcist samme resultattræ som PR16-head. De afvigende Session17-halsbåndsfiler er derfor ikke en del af det aktuelle resultat.
+
+## Obligatorisk kontrol før nye ændringer
+
+Kør fra depotroden:
+
+```sh
+python3 scripts/genoptagelse.py
+```
+
+Kontrollen henter `main` og de registrerede PR-grene, spørger GitHub om alle åbne PR'er og standser ved:
+
+- manglende forfader fra en registreret PR
+- en registreret PR, hvis head er flyttet siden checkpointet
+- en åben PR, som ikke findes i checkpointet og ikke er den aktuelle PR
+- en HEAD, som præcist svarer til en tilbagetrukket head
+
+En fejl må ikke omgås ved blot at redigere SHA-værdierne. Den nye eller flyttede PR skal først vurderes og integreres udtrykkeligt. Derefter opdateres `docs/projekt-checkpoint.json`, og test samt kontrol køres igen.
+
+Offline kontrollen bruger kun checkpointets registrerede poster og kræver hverken `gh` eller netværk:
+
+```sh
+python3 scripts/genoptagelse.py --offline
+```
+
+CI kører denne offline kontrol, så en senere omskrivning ikke stille kan fjerne de integrerede rettelser. Online kontrollen er stadig nødvendig før genoptagelse, fordi offline tilstand ikke kan opdage nye åbne PR'er.
+
+## Checkpointvedligeholdelse
+
+Hver arbejdsgang skal afsluttes med:
+
+1. En beskrivende git-indskrivning med ændring, verifikation og næste trin.
+2. Opdatering af `docs/projekt-checkpoint.json`, når base, aktuel PR eller tilbagetrukne heads ændres.
+3. `python3 tests/test_genoptagelse.py` og `python3 scripts/genoptagelse.py` før overførsel.
+4. Bevarelse af tidligere commits som proveniens. Tilbagetrækning ændrer ikke historikken og sletter ingen grene eller mærker.
+
+Feltet `aktuel_pr` undtager den igangværende PR fra reglen om uregistrerede åbne PR'er, men kun når dens head allerede er en forfader. En anden gren, som mangler den aktuelle PR's head, standses derfor også. `base_pr` skal pege på den PR, hvis integrerede tilstand danner udgangspunktet. `tilbagetrukne_heads` kontrolleres kun mod præcis HEAD, så en senere mergecommit kan bevare gammel historik uden at genaktivere den tilbagetrukne tilstand.
