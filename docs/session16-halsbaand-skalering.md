@@ -1,5 +1,7 @@
 # Session16: Halsbåndets skalering
 
+> **Tilbagetrukket visuel konklusion:** Session18 har forkastet accepten af egen skala 3 efter nye destinationsobservationer og direkte kandidatmålinger. De historiske målinger bevares uændret nedenfor, men beskrivelsen af den daværende `init.lua` er ikke længere aktuel. Brug [Session18s checkpoint](session18-halsbaand-skalering.md) for den nuværende kandidat.
+
 ## Observation og afgrænsning
 
 Den nonstokastiske instans rapporterer en smal stribe af halsringen, som stikker synligt op gennem dragens ryg. Det uploadede billede `Halsbånd gennem drageryg.jpg` er på 27.036 bytes med SHA-256 `4114fdf473499d6a007dd230410109f743abd7fc1394269755fabf67666941f0`. Billedet viser en guld stribe ved overgangen mellem hals og ryg.

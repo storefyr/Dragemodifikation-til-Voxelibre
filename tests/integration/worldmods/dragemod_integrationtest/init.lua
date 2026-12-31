@@ -400,6 +400,10 @@ local function execute_player_checks(player, attempts)
 			local start_collar_entity = start_entity._collar:get_luaentity()
 			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(start_collar_entity, 0)
 			assert(start_entity._collar:get_properties().textures[1] == "dragemod_sadel.png", "Startdragens sadelmarkering mangler")
+			local collar_scale = start_entity._collar:get_properties().visual_size
+			local visual_scale = start_entity._visual:get_properties().visual_size
+			assert(collar_scale.x == 1.25 and collar_scale.y == 1.25 and collar_scale.z == 1.25, "Startdragens halsbånd har forkert egen skalering")
+			assert(visual_scale.x == 3 and collar_scale.x * visual_scale.x == 3.75, "Startdragens halsbånd har forkert effektiv skalering")
 			execute_visual_click_check(player, player_name)
 		end
 		if phase == 0 then

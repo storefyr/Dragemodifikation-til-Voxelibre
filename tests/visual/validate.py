@@ -34,6 +34,10 @@ MARKER_PATTERN = re.compile(
     r"(DRAGEMOD_VISUAL_(?:(?:FRONT|THREEQUARTER|REAR)_)?(?:NEUTRAL|PHASE_\d+)) "
     r"spiller=(\S+) controller=(\S+) visual=(\S+)"
 )
+COLLAR_MARKER_PATTERN = re.compile(
+    r"DRAGEMOD_VISUAL_COLLAR_(\d+) spiller=(\S+) controller=(\S+) visual=(\S+) "
+    r"egen=([0-9.]+) parent=([0-9.]+) effektiv=([0-9.]+)"
+)
 MOTION_MARKER_PATTERN = re.compile(
     r"DRAGEMOD_MOTION_FRAME_(\d{2}) spiller=(\S+) controller=(\S+) visual=(\S+) "
     r"time=([0-9.]+) phase=([0-9.]+)"
@@ -432,6 +436,60 @@ def parse_phases(value):
     return phases
 
 
+def parse_collar_scales(value):
+    words = [word for word in re.split(r"[,\s]+", value.strip()) if word]
+    require(1 <= len(words) <= 4, "Halsbåndsserien kræver fra én til fire skalaer")
+    try:
+        scales = tuple(float(word) for word in words)
+    except ValueError:
+        raise ValueError("Halsbåndsserien indeholder en ugyldig skala") from None
+    require(
+        all(math.isfinite(scale) and scale > 0 for scale in scales),
+        "Halsbåndsskalaer skal være endelige og positive",
+    )
+    require(len(scales) == len(set(scales)), "Halsbåndsskalaer må ikke gentages")
+    return tuple(words)
+
+
+def validate_collar_scales(log_path, scales, views):
+    require(len(views) == 1, "Halsbåndsserien kræver præcist ét kamera")
+    view_name, view = next(iter(views.items()))
+    expected_player = view[2]
+    text = log_path.read_text(errors="replace")
+    observations = {}
+    for match in COLLAR_MARKER_PATTERN.findall(text):
+        index, player, controller, visual, own, parent, effective = match
+        index = int(index)
+        value = (player, controller, visual, float(own), float(parent), float(effective))
+        require(
+            index not in observations or observations[index] == value,
+            f"Halsbåndsskala {index}: modstridende markører",
+        )
+        observations[index] = value
+    require(
+        set(observations) == set(range(1, len(scales) + 1)),
+        "Halsbåndsserien mangler eller har uventede markører",
+    )
+    for index, scale_text in enumerate(scales, 1):
+        player, controller, visual, own, parent, effective = observations[index]
+        expected = float(scale_text)
+        require(player == expected_player, f"Halsbånd {scale_text}: kameraet flyttede sig")
+        require(
+            controller == "(0,80,0)" and visual == "(0,80,0)",
+            f"Halsbånd {scale_text}: uventede modelpositioner",
+        )
+        require(abs(own - expected) < 0.0005, f"Halsbånd {scale_text}: forkert egen skala {own}")
+        require(abs(parent - 3.0) < 0.0005, f"Halsbånd {scale_text}: forkert parentskala {parent}")
+        require(
+            abs(effective - expected * parent) < 0.001,
+            f"Halsbånd {scale_text}: forkert effektiv skala {effective}",
+        )
+        print(
+            f"Halsbånd {scale_text}: egen={own:.3f}, parent={parent:.3f}, "
+            f"effektiv={effective:.3f}, fast {view_name}-kamera"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
@@ -439,6 +497,7 @@ def main():
     parser.add_argument("--yaw", action="store_true")
     parser.add_argument("--ride", action="store_true")
     parser.add_argument("--ride-flight", action="store_true")
+    parser.add_argument("--collar-scales")
     parser.add_argument("--camera-mode", choices=("first", "third", "third_front"), default="third")
     parser.add_argument("--camera-z", type=float, default=-5.0)
     parser.add_argument("--camera-y", type=float, default=0.0)
@@ -449,13 +508,31 @@ def main():
     parser.add_argument("server_log", type=pathlib.Path)
     args = parser.parse_args()
     require(
-        sum(bool(selected) for selected in (args.motion, args.flight, args.yaw, args.ride, args.ride_flight)) <= 1,
+        sum(
+            bool(selected)
+            for selected in (
+                args.motion,
+                args.flight,
+                args.yaw,
+                args.ride,
+                args.ride_flight,
+                args.collar_scales,
+            )
+        )
+        <= 1,
         "Kun én visuel serie kan vælges",
     )
     ground_views = parse_views(args.views)
     ground_phases = parse_phases(args.phases)
+    collar_scales = (
+        parse_collar_scales(args.collar_scales) if args.collar_scales is not None else None
+    )
     expected_files = set()
-    if args.yaw:
+    if collar_scales is not None:
+        expected_files = {
+            f"collar-{index}-{scale}" for index, scale in enumerate(collar_scales, 1)
+        }
+    elif args.yaw:
         expected_files = {f"yaw-{angle:03d}" for angle in YAW_ANGLES}
     elif args.ride_flight:
         expected_files = {f"ride-flight-{frame:02d}" for frame in FLIGHT_FRAMES}
@@ -478,7 +555,9 @@ def main():
     for name in sorted(expected_files):
         validate_png(args.output / f"{name}.png")
     print(f"PNG: {len(expected_files)} komplette 960x720-filer med gyldige CRC og IEND")
-    if args.yaw:
+    if collar_scales is not None:
+        validate_collar_scales(args.server_log, collar_scales, ground_views)
+    elif args.yaw:
         validate_yaw(args.output, args.server_log)
     elif args.ride_flight:
         validate_ride_flight_positions(args.server_log)

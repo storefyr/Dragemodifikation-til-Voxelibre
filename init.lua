@@ -354,7 +354,7 @@ minetest.register_entity(COLLAR_NAME, {
 		static_save = false,
 		visual = "mesh",
 		mesh = "dragemod_halsbaand.obj",
-		visual_size = {x = 3, y = 3, z = 3},
+		visual_size = {x = 1.25, y = 1.25, z = 1.25},
 		textures = {"dragemod_halsbaand.png"},
 		backface_culling = false,
 		glow = 0,

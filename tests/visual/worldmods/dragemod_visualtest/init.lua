@@ -4,6 +4,7 @@ local sequence_started = false
 local visual_entity = nil
 local controller_entity = nil
 local controller_object = nil
+local collar_object = nil
 local visual_player = nil
 local DRAGON_POSITION = {x = 0, y = 80, z = 0}
 local VIEW_POSITIONS = {
@@ -54,6 +55,16 @@ for _, word in ipairs(words(minetest.settings:get("dragemod_visual_phases") or "
 	assert(phase and phase >= 0 and phase <= 127 and phase % 1 == 0, "Ugyldig visuel gangfase: " .. word)
 	table.insert(PHASE_NUMBERS, phase)
 end
+local COLLAR_SCALE_VALUES = {}
+local COLLAR_SCALE_SEEN = {}
+for _, word in ipairs(words(minetest.settings:get("dragemod_visual_collar_scales") or "")) do
+	local scale = tonumber(word)
+	assert(scale and scale > 0, "Ugyldig halsbåndsskala: " .. word)
+	assert(not COLLAR_SCALE_SEEN[scale], "Halsbåndsskalaer må ikke gentages: " .. word)
+	COLLAR_SCALE_SEEN[scale] = true
+	table.insert(COLLAR_SCALE_VALUES, scale)
+end
+assert(#COLLAR_SCALE_VALUES <= 4, "Halsbåndsserien tillader højst fire skalaer")
 local WING_PAIR = minetest.settings:get("dragemod_visual_wing_pair") or ""
 local WING_CANDIDATES = {
 	A = {first = {-2.83532, -5.71907, 114.70081}, second = {85.71068, -153.30936, 154.03973}},
@@ -181,12 +192,13 @@ local function build_scene()
 	entity._flight_timer = 1000
 	entity.state = "stand"
 	entity.do_custom(entity, 0)
-	local collar_entity = entity._collar:get_luaentity()
+	collar_object = entity._collar
+	local collar_entity = collar_object:get_luaentity()
 	minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
 	local saddle_marker = string.format(
 		"DRAGEMOD_VISUAL_SADDLE enabled=%s texture=%s",
 		tostring(SADDLE_ENABLED),
-		entity._collar:get_properties().textures[1]
+		collar_object:get_properties().textures[1]
 	)
 	minetest.log("action", saddle_marker)
 	print(saddle_marker)
@@ -323,7 +335,7 @@ local function emit_ride_marker(player_name)
 	minetest.chat_send_player(player_name, marker)
 end
 
-local function set_pose(player_name, phase, strength, marker, view)
+local function set_pose(player_name, phase, strength, marker, view, details)
 	if not visual_entity then
 		return false, "Scenen er ikke klar"
 	end
@@ -339,11 +351,12 @@ local function set_pose(player_name, phase, strength, marker, view)
 	local controller_position = controller_object and controller_object:get_pos()
 	local visual_position = visual_entity.object:get_pos()
 	local position_marker = string.format(
-		"%s spiller=%s controller=%s visual=%s",
+		"%s spiller=%s controller=%s visual=%s%s",
 		marker,
 		player_position and minetest.pos_to_string(player_position) or "mangler",
 		controller_position and minetest.pos_to_string(controller_position) or "mangler",
-		visual_position and minetest.pos_to_string(visual_position) or "mangler"
+		visual_position and minetest.pos_to_string(visual_position) or "mangler",
+		details or ""
 	)
 	minetest.log("action", position_marker)
 	print(position_marker)
@@ -388,6 +401,32 @@ local function schedule_view(player_name, view, start_delay)
 	for index, phase in ipairs(PHASE_NUMBERS) do
 		schedule_pose(player_name, view, phase / 128, 1, "PHASE_" .. phase, start_delay + index * 5)
 	end
+end
+
+local function set_collar_scale(player_name, index, scale)
+	assert(collar_object and collar_object:get_pos(), "Halsbåndet er ikke aktivt")
+	assert(visual_entity and visual_entity.object:get_pos(), "Den synlige model er ikke aktiv")
+	collar_object:set_properties({visual_size = {x = scale, y = scale, z = scale}})
+	local own = collar_object:get_properties().visual_size
+	local parent = visual_entity.object:get_properties().visual_size
+	local parent_z = parent.z or parent.x
+	assert(own.x == own.y and own.x == own.z, "Halsbåndets skalakser er ikke ens")
+	assert(parent.x == parent.y and parent.x == parent_z, "Dragemodellens skalakser er ikke ens")
+	local details = string.format(
+		" egen=%.3f parent=%.3f effektiv=%.3f",
+		own.x,
+		parent.x,
+		own.x * parent.x
+	)
+	local view = VIEW_NAMES[1]
+	assert(view and #VIEW_NAMES == 1, "Halsbåndsserien kræver præcist ét kamera")
+	return set_pose(player_name, 0, 0, "DRAGEMOD_VISUAL_COLLAR_" .. index, view, details)
+end
+
+local function schedule_collar_scale(player_name, index, scale, delay)
+	minetest.after(delay, function()
+		set_collar_scale(player_name, index, scale)
+	end)
 end
 
 local function set_flight_frame(player_name, view, frame)
@@ -513,6 +552,12 @@ local function start_motion_sequence()
 end
 
 local function start_visual_sequence(player_name)
+	if #COLLAR_SCALE_VALUES > 0 then
+		for index, scale in ipairs(COLLAR_SCALE_VALUES) do
+			schedule_collar_scale(player_name, index, scale, 5 + (index - 1) * 5)
+		end
+		return
+	end
 	if YAW_ENABLED then
 		for index, degrees in ipairs({0, 90, 180, 270}) do
 			schedule_controller_yaw(player_name, degrees, 5 + (index - 1) * 5)

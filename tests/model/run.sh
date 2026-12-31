@@ -19,6 +19,7 @@ python3 "$ROOT/tests/model/b3d_model.py" "$MODEL"
 printf '%s  %s\n' "$PRODUCTION_MODEL_SHA256" "$ROOT/models/dragemod_drage.b3d" | sha256sum -c -
 python3 "$ROOT/tests/model/wing_geometry.py" "$ROOT/models/dragemod_drage.b3d"
 python3 "$ROOT/tests/model/selection_geometry.py" "$ROOT/models/dragemod_drage.b3d" "$ROOT/gait.lua" "$ROOT/init.lua"
+python3 "$ROOT/tests/model/collar_geometry.py" "$ROOT/models/dragemod_drage.b3d" "$ROOT/models/dragemod_halsbaand.obj" "$ROOT/init.lua"
 WING_CANDIDATE=${DRAGEMOD_WING_CANDIDATE:-C/D}
 python3 "$ROOT/tests/model/generate_gait.py" "$MODEL" \
 	--stride 2.0 --lift 0.5 --ground-extra 0.1 --rider-offset 2.8 --passes 2 \

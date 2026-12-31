@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-visual-XXXXXX)
@@ -70,11 +71,14 @@ CONTROLLER_MODE=${DRAGEMOD_VISUAL_CONTROLLER_MODE:-mesh_empty}
 VIEWS=${DRAGEMOD_VISUAL_VIEWS:-side front threequarter}
 PHASES=${DRAGEMOD_VISUAL_PHASES-0 16 32 48 64 80 96 112}
 WING_PAIR=${DRAGEMOD_VISUAL_WING_PAIR:-}
+COLLAR_SCALES=${DRAGEMOD_VISUAL_COLLAR_SCALES:-}
 if [ -z "$VIEWS" ]; then
 	printf 'DRAGEMOD_VISUAL_VIEWS skal angive mindst ét kamera\n' >&2
 	exit 2
 fi
+VIEW_COUNT=0
 for VIEW in $VIEWS; do
+	VIEW_COUNT=$((VIEW_COUNT + 1))
 	case "$VIEW" in
 	side|front|threequarter|rear) ;;
 	*)
@@ -102,6 +106,30 @@ case "$WING_PAIR" in
 	exit 2
 	;;
 esac
+if [ -n "$COLLAR_SCALES" ]; then
+	if [ "$MOTION" = "1" ] || [ "$FLIGHT" = "1" ] || [ "$YAW" = "1" ] || [ "$RIDE" = "1" ] || [ "$RIDE_FLIGHT" = "1" ] || [ "$VIEW_COUNT" -ne 1 ] || [ -n "$PHASES" ]; then
+		printf 'Halsbåndsserien kræver præcist ét kamera uden gangfaser eller andre visuelle serier\n' >&2
+		exit 2
+	fi
+	SCALE_COUNT=0
+	for SCALE in $COLLAR_SCALES; do
+		SCALE_COUNT=$((SCALE_COUNT + 1))
+		case "$SCALE" in
+		''|*[!0-9.]*|*.*.*)
+			printf 'Ugyldig halsbåndsskala: %s\n' "$SCALE" >&2
+			exit 2
+			;;
+		esac
+		if ! python3 -c 'import math, sys; value = float(sys.argv[1]); sys.exit(0 if math.isfinite(value) and value > 0 else 1)' "$SCALE" >/dev/null 2>&1; then
+			printf 'Ugyldig halsbåndsskala: %s\n' "$SCALE" >&2
+			exit 2
+		fi
+	done
+	if [ "$SCALE_COUNT" -gt 4 ]; then
+		printf 'Halsbåndsserien tillader højst fire skalaer\n' >&2
+		exit 2
+	fi
+fi
 case "$LIGHT_MODE" in
 	full|unshaded|glow|production|glow[0-9]|glow1[0-4]|unshaded[0-9]|unshaded1[0-4]) ;;
 	*)
@@ -235,6 +263,9 @@ printf 'dragemod_visual_views = %s\n' "$VIEWS" >> "$CONFIG"
 printf 'dragemod_visual_phases = %s\n' "$PHASES" >> "$CONFIG"
 if [ -n "$WING_PAIR" ]; then
 	printf 'dragemod_visual_wing_pair = %s\n' "$WING_PAIR" >> "$CONFIG"
+fi
+if [ -n "$COLLAR_SCALES" ]; then
+	printf 'dragemod_visual_collar_scales = %s\n' "$COLLAR_SCALES" >> "$CONFIG"
 fi
 
 PASSWORD_FILE="$WORK/client-password"
@@ -393,7 +424,14 @@ capture_flight_view() {
 	done
 }
 
-if [ "$YAW" = "1" ]; then
+if [ -n "$COLLAR_SCALES" ]; then
+	INDEX=1
+	for SCALE in $COLLAR_SCALES; do
+		wait_for_marker "DRAGEMOD_VISUAL_COLLAR_$INDEX"
+		capture "collar-$INDEX-$SCALE"
+		INDEX=$((INDEX + 1))
+	done
+elif [ "$YAW" = "1" ]; then
 	for ANGLE in 000 090 180 270; do
 		wait_for_marker "DRAGEMOD_VISUAL_YAW_$ANGLE"
 		capture "yaw-$ANGLE"
@@ -449,7 +487,7 @@ if [ "$READY" -ne 1 ]; then
 	exit 1
 fi
 
-export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT YAW RIDE RIDE_FLIGHT CAMERA_MODE VIEWS PHASES
+export WORK VISUAL_HOME="$WORK/home" LUANTI PORT PASSWORD_FILE CLIENT_CONFIG OUTPUT MOTION FLIGHT YAW RIDE RIDE_FLIGHT CAMERA_MODE VIEWS PHASES COLLAR_SCALES
 set +e
 timeout 480 xvfb-run -a -s '-screen 0 960x720x24 -nolisten tcp' "$WORK/client.sh"
 CLIENT_STATUS=$?
@@ -476,7 +514,9 @@ if ! grep -q "$SADDLE_MARKER" "$WORK/server-output.log"; then
 	grep 'DRAGEMOD_VISUAL_SADDLE' "$WORK/server-output.log" >&2 || true
 	exit 1
 fi
-if [ "$YAW" = "1" ]; then
+if [ -n "$COLLAR_SCALES" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --collar-scales "$COLLAR_SCALES" --views "$VIEWS" --phases "$PHASES" "$OUTPUT" "$WORK/server-output.log"
+elif [ "$YAW" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --yaw "$OUTPUT" "$WORK/server-output.log"
 elif [ "$RIDE_FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --ride-flight "$OUTPUT" "$WORK/server-output.log"
