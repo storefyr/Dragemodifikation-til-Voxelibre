@@ -47,7 +47,7 @@ LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 
 ## Fedora Silverblue med Flatpak
 
-Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). **Scriptet afprøves på en offerbar testverden.** Det forbereder verdenen, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. De automatiske kontroller udføres ikke på maskinellet, men af syntetisatoren i sandkassen eller CI. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Kør:
+Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). **Scriptet afprøves på en offerbar testverden.** Det forbereder verdenen, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. De automatiske kontroller udføres ikke på maskinellet, men af syntetisatoren i sandkassen eller CI. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Til C/D skal [Session16s destinationsvejledning](docs/session16-destination-validering.md) bruges; den fastlåser scriptrevision, modcommit og kontrolsummer. Den ældre Session15-vejledning tester v2 og må ikke bruges til C/D. Den generiske form nedenfor viser kun det lokale scriptkald:
 
 ```sh
 sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh
