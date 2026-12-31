@@ -1,0 +1,29 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 417690,
+      "fil": "ride-flight-05.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "sha256": "4c31291518e88ae069a9ca7e2d6ec2c10cbd54771afafdf76abd00ec7d6bf070"
+    }
+  ],
+  "operation": "udsnit",
+  "resultat": {
+    "bredde": 512,
+    "bytes": 105547,
+    "fil": "udsnit.png",
+    "format": "RGBA",
+    "hoejde": 512,
+    "sha256": "c806a9f83e37faf21c8e1ae9a31711555bfd55f5548284dd7947db6d4fecaa9d"
+  },
+  "transformation": {
+    "bredde": 512,
+    "hoejde": 512,
+    "skalering": "ingen",
+    "x": 224,
+    "y": 104
+  },
+  "version": 1
+}

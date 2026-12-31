@@ -1,0 +1,199 @@
+{
+  "commit": "bacbe0a60f139f1251ab59d48b3887e0ce151a26",
+  "kandidater": {
+    "B/D": {
+      "body": {
+        "max": 78,
+        "mean": 78.0,
+        "min": 78
+      },
+      "legs": {
+        "max": 284,
+        "mean": 261.75875486381324,
+        "min": 208
+      },
+      "neck_head": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "rear": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "tail": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "wing_wing": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      }
+    },
+    "C/A": {
+      "body": {
+        "max": 38,
+        "mean": 38.0,
+        "min": 38
+      },
+      "legs": {
+        "max": 268,
+        "mean": 226.8326848249027,
+        "min": 208
+      },
+      "neck_head": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "rear": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "tail": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "wing_wing": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      }
+    },
+    "C/D": {
+      "body": {
+        "max": 38,
+        "mean": 38.0,
+        "min": 38
+      },
+      "legs": {
+        "max": 164,
+        "mean": 139.50194552529183,
+        "min": 124
+      },
+      "neck_head": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "rear": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "tail": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "wing_wing": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      }
+    },
+    "E/E": {
+      "body": {
+        "max": 186,
+        "mean": 186.0,
+        "min": 186
+      },
+      "legs": {
+        "max": 202,
+        "mean": 191.03501945525292,
+        "min": 176
+      },
+      "neck_head": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "rear": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2
+      },
+      "tail": {
+        "max": 0,
+        "mean": 0.0,
+        "min": 0
+      },
+      "wing_wing": {
+        "max": 72,
+        "mean": 72.0,
+        "min": 72
+      }
+    }
+  },
+  "metode": {
+    "bagregion": "abs(x) < 0.25 og z < -6.0 i modelenheder",
+    "begrænsning": "Geometriske kontaktpar er ikke i sig selv bevis for synlig gennemtrængning",
+    "gangnøgler": 128,
+    "grundlag": "Samme deterministiske gangnøgler for alle kandidater på produktionsmodellen",
+    "stillinger": 257,
+    "trekanttolerance": 1e-07
+  },
+  "model_sha256": "23b50e5da87f87c4e5e7c921c784b6f344709c592107ee1c1b12e27debf8c6a6",
+  "sammenligning_med_E": {
+    "B/D": {
+      "body": {
+        "BD_lig_E": 0,
+        "BD_over_E": 0,
+        "BD_under_E": 257,
+        "max_difference": -108,
+        "mean_difference": -108.0,
+        "min_difference": -108
+      },
+      "legs": {
+        "BD_lig_E": 0,
+        "BD_over_E": 257,
+        "BD_under_E": 0,
+        "max_difference": 104,
+        "mean_difference": 70.72373540856032,
+        "min_difference": 20
+      }
+    },
+    "C/A": {
+      "body": {
+        "lig_E": 0,
+        "max_difference": -148,
+        "mean_difference": -148.0,
+        "min_difference": -148,
+        "over_E": 0,
+        "under_E": 257
+      },
+      "legs": {
+        "lig_E": 0,
+        "max_difference": 88,
+        "mean_difference": 35.797665369649806,
+        "min_difference": 10,
+        "over_E": 257,
+        "under_E": 0
+      }
+    },
+    "C/D": {
+      "body": {
+        "lig_E": 0,
+        "max_difference": -148,
+        "mean_difference": -148.0,
+        "min_difference": -148,
+        "over_E": 0,
+        "under_E": 257
+      },
+      "legs": {
+        "lig_E": 0,
+        "max_difference": -20,
+        "mean_difference": -51.53307392996109,
+        "min_difference": -78,
+        "over_E": 0,
+        "under_E": 257
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,6 +1,7 @@
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local COLLAR_NAME = "dragemod:drage_halsbaand"
+local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 
@@ -42,6 +43,12 @@ local function new_object(pos)
 		bone_overrides = {},
 		yaw = 0,
 		controls = {},
+		attach_calls = 0,
+		eye_offset_calls = 0,
+		fov_calls = 0,
+		fov = 0,
+		fov_is_multiplier = false,
+		fov_transition = 0,
 	}
 
 function object:get_pos()
@@ -115,6 +122,7 @@ function object:get_pos()
 	end
 
 	function object:set_attach(parent, bone, offset, rotation)
+		self.attach_calls = self.attach_calls + 1
 		if self.attached_to and self.attached_to ~= parent then
 			for index, child in ipairs(self.attached_to.children) do
 				if child == self then
@@ -219,9 +227,22 @@ function object:get_pos()
 		self.wielded = item
 	end
 
-	function object:set_eye_offset(first, second)
+	function object:set_eye_offset(first, third_back, third_front)
+		self.eye_offset_calls = self.eye_offset_calls + 1
 		self.eye_offset = copy(first)
-		self.eye_offset_second = copy(second)
+		self.eye_offset_third = copy(third_back)
+		self.eye_offset_third_front = copy(third_front or third_back)
+	end
+
+	function object:set_fov(value, is_multiplier, transition_time)
+		self.fov_calls = self.fov_calls + 1
+		self.fov = value
+		self.fov_is_multiplier = is_multiplier or false
+		self.fov_transition = transition_time or 0
+	end
+
+	function object:get_fov()
+		return self.fov, self.fov_is_multiplier, self.fov_transition
 	end
 
 	return object
@@ -243,12 +264,18 @@ local start_grounds = {}
 local start_spawn_fails = false
 local spawn_calls = {}
 local start_objects = {}
+local forceload_calls = {}
+local forceload_free_calls = {}
+local forceload_result = true
+local emerge_action = nil
 local node_changes = {}
 local join_player_callback = nil
 local logs = {}
 
 minetest = {
 	LIGHT_MAX = 14,
+	EMERGE_CANCELLED = 1,
+	EMERGE_ERRORED = 2,
 	registered_entities = {},
 	registered_nodes = {
 		air = {walkable = false},
@@ -317,8 +344,21 @@ function minetest.register_on_joinplayer(callback)
 	join_player_callback = callback
 end
 
+function minetest.forceload_block(pos, transient)
+	forceload_calls[#forceload_calls + 1] = {pos = copy(pos), transient = transient}
+	return forceload_result
+end
+
+function minetest.forceload_free_block(pos, transient)
+	forceload_free_calls[#forceload_free_calls + 1] = {pos = copy(pos), transient = transient}
+end
+
+function minetest.after(_, callback)
+	callback()
+end
+
 function minetest.emerge_area(_, _, callback)
-	callback(nil, nil, 0)
+	callback(nil, emerge_action, 0)
 end
 
 function minetest.get_objects_inside_radius(center, radius)
@@ -548,6 +588,7 @@ math.random = function(minimum, maximum)
 end
 
 local movement = dofile("movement.lua")
+local gait = dofile("gait.lua")
 dofile("init.lua")
 
 local function make_item(name, count)
@@ -589,7 +630,6 @@ local function make_dragon()
 		name = DRAGON_NAME,
 		object = object,
 		initial_properties = mob_definition.initial_properties,
-		animation = mob_definition.animation,
 		health = mob_definition.initial_properties.hp_max,
 		state = "stand",
 		rotate = 0,
@@ -597,28 +637,12 @@ local function make_dragon()
 		tamed = false,
 	}
 
-	function entity:set_animation(name)
-		self._current_animation = name
-	end
-
 	function entity:set_yaw(yaw)
 		self.object:set_yaw(yaw)
 	end
 
 	function entity:turn_by(angle)
 		self.object:set_yaw(self.object:get_yaw() + angle)
-	end
-
-	function entity:get_animation_speed(name)
-		local speed = self.animation[name .. "_speed"] or 15
-		if name == "walk" or name == "run" or name == "fly" then
-			local velocity = self.object:get_velocity()
-			local horizontal_speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
-			if horizontal_speed > 0.05 then
-				speed = speed * (horizontal_speed / math.max(1, self.run_velocity or 1))
-			end
-		end
-		return speed
 	end
 
 	setmetatable(entity, {__index = mob_definition})
@@ -639,6 +663,44 @@ local function assert_near(actual, expected)
 	end
 end
 
+local function assert_bone_angles(overrides, bone, angles)
+	local override = overrides[bone]
+	assert_equal(override ~= nil, true)
+	for _, axis in ipairs({"x", "y", "z"}) do
+		assert_near(override.rotation.vec[axis], math.rad(angles[axis]))
+	end
+end
+
+local function assert_gait_pose(overrides, phase, strength)
+	local key_count = #gait.keys
+	local scaled_phase = phase * key_count
+	local first_index = math.floor(scaled_phase) % key_count + 1
+	local second_index = first_index % key_count + 1
+	local fraction = scaled_phase - math.floor(scaled_phase)
+	for bone, neutral in pairs(gait.neutral) do
+		local first = gait.keys[first_index][bone]
+		local second = gait.keys[second_index][bone]
+		local expected = {}
+		for _, axis in ipairs({"x", "y", "z"}) do
+			local angle = first[axis] + (second[axis] - first[axis]) * fraction
+			expected[axis] = neutral[axis] + (angle - neutral[axis]) * strength
+		end
+		assert_bone_angles(overrides, bone, expected)
+	end
+	for bone, angles in pairs(gait.static) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+end
+
+local function assert_neutral_pose(overrides)
+	for bone, angles in pairs(gait.neutral) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+	for bone, angles in pairs(gait.static) do
+		assert_bone_angles(overrides, bone, angles)
+	end
+end
+
 local passed = 0
 local failed = 0
 
@@ -656,6 +718,10 @@ local function test(name, callback)
 	start_spawn_fails = false
 	spawn_calls = {}
 	start_objects = {}
+	forceload_calls = {}
+	forceload_free_calls = {}
+	forceload_result = true
+	emerge_action = nil
 	node_changes = {}
 	logs = {}
 	local ok, err = xpcall(callback, debug.traceback)
@@ -672,7 +738,13 @@ test("registrerer drage, model og gydeæg", function()
 	assert_equal(mob_definition.type, "animal")
 	assert_equal(mob_definition.spawn_class, "passive")
 	assert_equal(mob_definition.fall_damage, 0)
+	assert_equal(mob_definition.visual, "mesh")
+	assert_equal(mob_definition.mesh, "dragemod_usynlig.obj")
+	assert_equal(mob_definition.visual_size.z, 1)
+	assert_equal(mob_definition.animation, nil)
+	assert_equal(type(mob_definition.get_animation_speed), "function")
 	assert_equal(minetest.registered_entities[VISUAL_NAME] ~= nil, true)
+	assert_equal(minetest.registered_entities[VISUAL_NAME].initial_properties.visual, "mesh")
 	assert_equal(egg_definition.name, DRAGON_NAME)
 	assert_equal(spawn_definition.name, DRAGON_NAME)
 	assert_equal(type(join_player_callback), "function")
@@ -758,6 +830,19 @@ test("ældre verden uden startdrage får en erstatning", function()
 	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
 end)
 
+test("ældre positionsdata uden identitet erstattes ikke", function()
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = "3.5,64.01,0.5"
+	mod_storage_data.start_dragon_id = ""
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_position, "3.5,64.01,0.5")
+	assert_equal(mod_storage_data.start_dragon_id, "")
+	assert_equal(#forceload_free_calls, 1)
+end)
+
 test("ældre verden med startdrage dubleres ikke", function()
 	local object = mcl_mobs.spawn({x = 3.5, y = 64.01, z = 0.5}, DRAGON_NAME, {force = true})
 	object:get_luaentity()._start_dragon = true
@@ -765,6 +850,61 @@ test("ældre verden med startdrage dubleres ikke", function()
 	join_player_callback(make_player("spiller"))
 	assert_equal(#spawn_calls, 1)
 	assert_equal(mod_storage_data.start_dragon_position ~= "", true)
+end)
+
+test("login aktiverer og frigiver den gemte startdrageblok", function()
+	local position = {x = 100.5, y = 64.01, z = 100.5}
+	local object = mcl_mobs.spawn(position, DRAGON_NAME, {force = true})
+	local entity = object:get_luaentity()
+	entity._start_dragon = true
+	entity._start_dragon_id = "7"
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = minetest.pos_to_string(position)
+	mod_storage_data.start_dragon_id = "7"
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 1)
+	assert_equal(#forceload_calls, 1)
+	assert_equal(forceload_calls[1].pos.x, position.x)
+	assert_equal(forceload_calls[1].pos.y, position.y)
+	assert_equal(forceload_calls[1].pos.z, position.z)
+	assert_equal(forceload_calls[1].transient, true)
+	assert_equal(#forceload_free_calls, 1)
+	assert_equal(forceload_free_calls[1].transient, true)
+end)
+
+test("emerge-fejl erstatter ikke startdragen og kan prøves igen", function()
+	mod_storage_data.start_dragon_spawned = 1
+	mod_storage_data.start_dragon_position = "3.5,64.01,0.5"
+	mod_storage_data.start_dragon_id = "7"
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	emerge_action = minetest.EMERGE_ERRORED
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_id, "7")
+	assert_equal(#forceload_free_calls, 1)
+	emerge_action = nil
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(mod_storage_data.start_dragon_id, "7")
+	assert_equal(#forceload_calls, 2)
+end)
+
+test("en startdracedublet fjernes uden at rydde originalen", function()
+	local original = make_dragon()
+	original._start_dragon = true
+	mob_definition.after_activate(original)
+	local stored_id = mod_storage_data.start_dragon_id
+	assert_equal(stored_id ~= "", true)
+	local duplicate = make_dragon()
+	duplicate._start_dragon = true
+	mob_definition.after_activate(duplicate)
+	assert_equal(duplicate._start_dragon, false)
+	assert_equal(duplicate.object.removed, true)
+	assert_equal(mod_storage_data.start_dragon_id, stored_id)
+	assert_equal(mod_storage_data.start_dragon_spawned, 1)
+	assert_equal(original.object.removed ~= true, true)
 end)
 
 test("startdrage kan deaktiveres", function()
@@ -817,7 +957,7 @@ test("initialiserer gang og ridningsparametre", function()
 	assert_equal(dragon._flying, false)
 	assert_equal(dragon._landing, false)
 	assert_equal(dragon.max_speed_forward, 6)
-	assert_equal(dragon.driver_attach_at.y, 45)
+	assert_equal(dragon._ride_pose, "ground")
 	assert_equal(dragon.driver_eye_offset.y, 20)
 	assert_equal(dragon.driver_scale.x, 1)
 	assert_near(movement.ground_distance(dragon), 0)
@@ -959,21 +1099,116 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	assert_equal(dragon.driver, player)
 	local anchor = dragon._ride_anchor
 	assert_equal(anchor ~= nil, true)
-	local anchor_parent, _, anchor_position = anchor:get_attach()
-	assert_equal(anchor_parent, dragon.object)
-	assert_near(anchor_position.y, 35)
+	assert_equal(dragon._visual ~= nil, true)
+	local anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+	assert_equal(anchor_parent, dragon._visual)
+	assert_equal(anchor_bone, "body")
+	assert_near(anchor_position.y, gait.rider_offset)
+	assert_near(anchor_rotation.x, -90)
 	local parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, 10)
-	assert_near(anchor_position.y + position.y, dragon.driver_attach_at.y)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 20)
+	assert_near(player.eye_offset_third.z, -5)
+	assert_near(player.eye_offset_third_front.z, -5)
 	assert_equal(anchor:get_luaentity().driver, player)
+	minetest.registered_entities[RIDE_ANCHOR_NAME].on_step(anchor:get_luaentity())
+	assert_equal(anchor.removed ~= true, true)
 	mob_definition.on_rightclick(dragon, player)
 	assert_equal(dragon.driver, nil)
 	assert_equal(player:get_attach(), nil)
 	assert_near(player.eye_offset.y, 0)
+	assert_near(player.eye_offset_third.z, 0)
+	assert_near(player.eye_offset_third_front.z, 0)
 	assert_equal(anchor:get_luaentity().driver, nil)
 	assert_equal(dragon._ride_anchor, anchor)
+	mob_definition.on_rightclick(dragon, player)
+	assert_equal(dragon.driver, player)
+	assert_near(player.eye_offset_third.z, -5)
+	assert_near(player.eye_offset_third_front.z, -5)
+end)
+
+test("synlig model videresender ét højreklik til dragen", function()
+	local definition = minetest.registered_entities[VISUAL_NAME]
+	local properties = definition.initial_properties
+	assert_equal(properties.pointable, true)
+	assert_equal(properties.selectionbox.rotate, true)
+	local expected = {-7.406, 0.693, -9.231, 7.406, 6.967, 6.933}
+	for index, value in ipairs(expected) do
+		assert_near(properties.selectionbox[index], value)
+	end
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	dragon.do_custom(dragon, 0)
+	local player = make_player("spiller")
+	local calls = 0
+	dragon.object.right_click = function(_, clicker)
+		calls = calls + 1
+		mob_definition.on_rightclick(dragon, clicker)
+	end
+	local visual_entity = dragon._visual:get_luaentity()
+	definition.on_rightclick(visual_entity, player)
+	assert_equal(calls, 1)
+	assert_equal(dragon.driver, player)
+	definition.on_rightclick(visual_entity, player)
+	assert_equal(calls, 2)
+	assert_equal(dragon.driver, nil)
+	assert_equal(player:get_attach(), nil)
+end)
+
+test("ridning ændrer ikke spillerens FOV", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	player:set_fov(1.2, true, 0.4)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 1.2)
+	assert_equal(player.fov_is_multiplier, true)
+	assert_near(player.fov_transition, 0.4)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 1.2)
+	assert_equal(player.fov_is_multiplier, true)
+	assert_near(player.fov_transition, 0.4)
+	player:set_fov(0)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 0)
+	mob_definition.on_rightclick(dragon, player)
+	assert_near(player.fov, 0)
+	assert_equal(player.fov_is_multiplier, false)
+	assert_near(player.fov_transition, 0)
+end)
+
+test("rytteranker genvedhæftes til body uden gentagne spilleropdateringer", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	local player = make_player("spiller")
+	mob_definition.on_rightclick(dragon, player)
+	local anchor = dragon._ride_anchor
+	anchor:set_attach(dragon.object, "", {x = 0, y = 35, z = 0}, vector.zero())
+	player:set_attach(anchor, "", {x = 0, y = 10, z = 0}, vector.zero())
+	anchor:get_luaentity()._configured_ride_pose = dragon._ride_pose
+	mob_definition.do_custom(dragon, 0.1)
+	local parent, bone, offset, rotation = anchor:get_attach()
+	assert_equal(parent, dragon._visual)
+	assert_equal(bone, "body")
+	assert_near(offset.y, gait.rider_offset)
+	assert_near(rotation.x, -90)
+	local player_parent, _, player_offset = player:get_attach()
+	assert_equal(player_parent, anchor)
+	assert_near(player_offset.y, 0)
+	local player_attach_calls = player.attach_calls
+	local player_eye_offset_calls = player.eye_offset_calls
+	local anchor_attach_calls = anchor.attach_calls
+	mob_definition.do_custom(dragon, 0.1)
+	assert_equal(player.attach_calls, player_attach_calls)
+	assert_equal(player.eye_offset_calls, player_eye_offset_calls)
+	assert_equal(anchor.attach_calls, anchor_attach_calls)
 end)
 
 test("højreklik med tom hånd stiger af uden entitetsklik", function()
@@ -1048,7 +1283,7 @@ test("den synlige model følger væsenets flyveanimation", function()
 	local visual = dragon._visual
 	assert_equal(visual ~= nil, true)
 	assert_equal(visual:get_attach(), dragon.object)
-	assert_equal(visual.attach_offset.y, 24)
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
 	dragon._flying = true
 	dragon._current_animation = "fly"
 	local entity = visual:get_luaentity()
@@ -1079,38 +1314,68 @@ test("flyveanimationen loftes ved vandret topfart men ikke ved lavere hastighed"
 	assert_equal(visual.animation_speed, 18)
 end)
 
-test("jordstilling løfter kroppen og går med diagonale bensving og stille vinger", function()
+test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
 	local entity = visual:get_luaentity()
 	dragon._current_animation = "walk"
-	dragon.object:set_velocity(vector.new(0, 0, 2.4))
+	dragon.object:set_velocity(vector.new(0, 0, 2.5))
 	for _ = 1, 5 do
 		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	end
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 0)
 	assert_equal(visual.animation_speed, 0)
-	assert_equal(visual.attach_offset.y, 24)
-	local overrides = visual.bone_overrides
-	assert_near(overrides["body"].rotation.vec.x, math.rad(30))
-	assert_near(overrides["tail1"].rotation.vec.x, math.rad(-90))
-	local left_leg = overrides["leg.upper.left"].rotation.vec.x
-	local right_leg = overrides["leg.upper.right"].rotation.vec.x
-	local left_arm = overrides["arm.upper.left"].rotation.vec.x
-	local right_arm = overrides["arm.upper.right"].rotation.vec.x
-	assert_near(left_leg, -right_leg)
-	assert_near(left_arm, -right_arm)
-	assert_near(left_leg, right_arm)
-	assert_near(left_arm, right_leg)
-	assert_equal(math.abs(left_leg) > 0.01, true)
-	assert_equal(overrides["wingbone1left"].rotation.absolute, false)
-	assert_near(overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
-	assert_near(overrides["wingbone1right"].rotation.vec.y, math.rad(-25))
-	local wing_angle = overrides["wingbone2left"].rotation.vec.y
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
+	assert_near(entity._walk_phase, 5 / 12)
+	assert_near(entity._walk_strength, 1)
+	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
+	local wing_angle = visual.bone_overrides["wingbone2left"].rotation.vec.y
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
+end)
+
+test("gangfasen følger den effektive skridtlængde uden loft", function()
+	local cases = {
+		{speed = 0.6, expected = 0.24},
+		{speed = 1.2, expected = 0.24},
+		{speed = 2.4, expected = 0.24},
+		{speed = 6, expected = 0.6},
+	}
+	for _, case in ipairs(cases) do
+		local dragon = make_dragon()
+		mob_definition.after_activate(dragon)
+		local entity = dragon._visual:get_luaentity()
+		dragon._current_animation = "stand"
+		dragon.object:set_velocity(vector.zero())
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+		entity._walk_phase = 0
+		entity._walk_strength = math.min(1, case.speed / 2.4)
+		dragon._current_animation = "walk"
+		dragon.object:set_velocity(vector.new(0, 0, case.speed))
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+		assert_near(entity._walk_phase, case.expected)
+	end
+end)
+
+test("gang og neutralstilling blendes efter hastighed", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_neutral_pose(visual.bone_overrides)
+	entity._walk_strength = 0.5
+	dragon.object:set_velocity(vector.new(0, 0, 1.2))
+	local dtime = 0.25 / (1.2 * gait.stance_fraction / (gait.stride_blocks * 0.5))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, dtime)
+	assert_near(entity._walk_phase, 0.25)
+	assert_near(entity._walk_strength, 0.5)
+	assert_gait_pose(visual.bone_overrides, 0.25, 0.5)
+	dragon.object:set_velocity(vector.zero())
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	assert_neutral_pose(visual.bone_overrides)
 end)
 
 test("overgang til flyvning rydder jordstilling og genoptager loftede flyveframes", function()
@@ -1133,7 +1398,7 @@ test("overgang til flyvning rydder jordstilling og genoptager loftede flyveframe
 	end
 end)
 
-test("landing genaktiverer jordstilling efter flyvning", function()
+test("landing genaktiverer neutralstilling og gang efter flyvning", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1150,20 +1415,17 @@ test("landing genaktiverer jordstilling efter flyvning", function()
 	assert_equal(visual.animation_range.x, 0)
 	assert_equal(visual.animation_range.y, 0)
 	assert_equal(visual.animation_speed, 0)
-	assert_equal(visual.attach_offset.y, 24)
-	assert_near(visual.bone_overrides["body"].rotation.vec.x, math.rad(30))
-	assert_near(visual.bone_overrides["tail1"].rotation.vec.x, math.rad(-90))
-	assert_near(visual.bone_overrides["leg.upper.left"].rotation.vec.x, 0)
-	assert_near(visual.bone_overrides["leg.upper.right"].rotation.vec.x, 0)
-	assert_near(visual.bone_overrides["wingbone1left"].rotation.vec.x, math.rad(-35))
-	dragon.object:set_velocity(vector.new(0, 0, 2.4))
+	assert_equal(visual.attach_offset.y, gait.ground_offset)
+	assert_neutral_pose(visual.bone_overrides)
+	dragon.object:set_velocity(vector.new(0, 0, 2.5))
 	for _ = 1, 5 do
 		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	end
-	assert_equal(math.abs(visual.bone_overrides["leg.upper.left"].rotation.vec.x) > 0.01, true)
+	assert_near(entity._walk_phase, 5 / 12)
+	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
 end)
 
-test("den synlige model beholder farver inde i blokke og genoptager normal belysning", function()
+test("den synlige model beholder farver inde i blokke og genoptager minimum belysning", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1176,7 +1438,7 @@ test("den synlige model beholder farver inde i blokke og genoptager normal belys
 	visual:set_pos({x = 0, y = ground_y + 1, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	properties = visual:get_properties()
-	assert_equal(properties.glow, 0)
+	assert_equal(properties.glow, 12)
 	assert_equal(properties.shaded, true)
 end)
 
@@ -1255,7 +1517,7 @@ test("ryttergang bevarer seks blokke pr. sekund efter væsenmotorens dæmpning",
 	assert_equal(dragon._swimming, false)
 end)
 
-test("rytter og kamera skifter offset mellem gang og flyvning", function()
+test("rytter og kamera følger bodyknoglen mellem gang og flyvning", function()
 	local dragon = make_dragon()
 	dragon.tamed = true
 	dragon.owner = "spiller"
@@ -1265,15 +1527,23 @@ test("rytter og kamera skifter offset mellem gang og flyvning", function()
 	local anchor = dragon._ride_anchor
 	local parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, 10)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 20)
+	assert_near(player.eye_offset_third.z, -5)
+	assert_near(player.eye_offset_third_front.z, -5)
 	dragon._flying = true
 	mob_definition.do_custom(dragon, 0.1)
 	parent, _, position = player:get_attach()
 	assert_equal(parent, anchor)
-	assert_near(position.y, -13.5)
-	assert_near(position.y + 35, 21.5)
+	assert_near(position.y, 0)
 	assert_near(player.eye_offset.y, 10)
+	assert_near(player.eye_offset_third.z, -5)
+	assert_near(player.eye_offset_third_front.z, -5)
+	local anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+	assert_equal(anchor_parent, dragon._visual)
+	assert_equal(anchor_bone, "body")
+	assert_near(anchor_position.y, gait.rider_offset)
+	assert_near(anchor_rotation.x, -90)
 end)
 
 test("rytter svømmer med direkte hastighed og oprindelige frames", function()
@@ -1296,7 +1566,7 @@ test("rytter svømmer med direkte hastighed og oprindelige frames", function()
 	assert_equal(dragon.fly, false)
 	assert_near(dragon.object:get_velocity().z, 6)
 	assert_near(dragon.object:get_velocity().y, 3)
-	assert_equal(dragon.driver_attach_at.y, 21.5)
+	assert_equal(dragon._ride_pose, "flight")
 	assert_equal(dragon.driver_eye_offset.y, 10)
 	minetest.registered_entities[VISUAL_NAME].on_step(visual_entity, 0.1)
 	assert_equal(visual.attach_offset.y, -30)
@@ -1339,16 +1609,11 @@ test("tæmmet drage får et oplyst halsbånd om neck1 og mister det som vild", f
 	assert_equal(parent, dragon._visual)
 	assert_equal(bone, "neck1")
 	assert_equal(collar:get_properties().mesh, "dragemod_halsbaand.obj")
+	local collar_scale = collar:get_properties().visual_size
+	assert_equal(collar_scale.x, 3)
+	assert_equal(collar_scale.y, 3)
+	assert_equal(collar_scale.z, 3)
 	local visual = dragon._visual
-	local collar_size = collar:get_properties().visual_size
-	local visual_size = visual:get_properties().visual_size
-	assert_equal(collar_size.x, 1)
-	assert_equal(collar_size.y, 1)
-	assert_equal(collar_size.z, 1)
-	assert_equal(visual_size.x, 3)
-	assert_equal(visual_size.y, 3)
-	assert_equal(collar_size.x * visual_size.x, 3)
-	assert_equal(collar_size.y * visual_size.y, 3)
 	visual:set_pos({x = 0, y = ground_y, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(visual:get_luaentity(), 0.1)
 	local collar_entity = collar:get_luaentity()
@@ -1358,12 +1623,31 @@ test("tæmmet drage får et oplyst halsbånd om neck1 og mister det som vild", f
 	visual:set_pos({x = 0, y = ground_y + 1, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(visual:get_luaentity(), 0.1)
 	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
-	assert_equal(collar:get_properties().glow, 0)
+	assert_equal(collar:get_properties().glow, 12)
 	assert_equal(collar:get_properties().shaded, true)
 	dragon.tamed = false
 	mob_definition.do_custom(dragon, 0)
 	assert_equal(collar.removed, true)
 	assert_equal(dragon._collar, nil)
+end)
+
+test("sadel skifter halsbåndet mellem rød og guld", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	mob_definition.do_custom(dragon, 0)
+	local collar = dragon._collar
+	assert_equal(collar ~= nil, true)
+	local collar_entity = collar:get_luaentity()
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
+	dragon._saddle = true
+	mob_definition.do_custom(dragon, 0)
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_sadel.png")
+	dragon._saddle = false
+	mob_definition.do_custom(dragon, 0)
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
 end)
 
 print(string.format("%d afprøvninger bestået, %d fejlede", passed, failed))

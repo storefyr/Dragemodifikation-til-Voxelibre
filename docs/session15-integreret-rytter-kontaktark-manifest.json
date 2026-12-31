@@ -1,0 +1,80 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 367293,
+      "felt": 1,
+      "fil": "ride-flight-00.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "674737cfab7ae156a620053db3ba9634be8de6f144db5a4520b21406c2c172ec"
+    },
+    {
+      "bredde": 960,
+      "bytes": 411680,
+      "felt": 2,
+      "fil": "ride-flight-05.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 0
+      },
+      "sha256": "1e7f980f4f9ebd13d5cc236c0ef9f65c45e88958d401e846333d057123f409c2"
+    },
+    {
+      "bredde": 960,
+      "bytes": 395653,
+      "felt": 3,
+      "fil": "ride-flight-10.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 240
+      },
+      "sha256": "1b854200c973d870a46b784949cb8be405bc42056158036d1a8a81db16e99c80"
+    },
+    {
+      "bredde": 960,
+      "bytes": 374624,
+      "felt": 4,
+      "fil": "ride-flight-15.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 240
+      },
+      "sha256": "c98c25c1e31e8e18a730f0d9c1c94106394b3638fd19ad6877471bf13166ffe9"
+    }
+  ],
+  "operation": "kontaktark",
+  "resultat": {
+    "bredde": 640,
+    "bytes": 152972,
+    "fil": "kontaktark.png",
+    "format": "RGBA",
+    "hoejde": 480,
+    "sha256": "98b705b9503d0f885d97f0c3d79fb932298361e0c2d14c0182a9fded3246cf5c"
+  },
+  "transformation": {
+    "feltbredde": 320,
+    "felthoejde": 240,
+    "laeseretning": "venstre mod højre, derefter næste række",
+    "skalering": "nærmeste nabo, kun nedskalering"
+  },
+  "version": 1
+}

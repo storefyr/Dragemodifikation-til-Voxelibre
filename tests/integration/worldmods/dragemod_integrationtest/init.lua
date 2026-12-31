@@ -1,6 +1,10 @@
 local client_enabled = minetest.settings:get_bool("dragemod_test_client", false)
+local gait = dofile(minetest.get_modpath("dragemod") .. "/gait.lua")
+local movement = dofile(minetest.get_modpath("dragemod") .. "/movement.lua")
+local relogin_distance = tonumber(minetest.settings:get("dragemod_test_relogin_distance")) or 0
 local finished = false
 local server_checked = false
+local test_storage = minetest.get_mod_storage()
 
 local function assert_clear_weather()
 	assert(mcl_weather.get_weather() == "none", "Testverdenen har ikke klart vejr")
@@ -64,6 +68,20 @@ local function execute_server_checks()
 		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")
 		assert(minetest.registered_items["dragemod:drage"], "Gydeægget mangler")
 		assert(minetest.registered_entities["dragemod:drage_visual"], "Modelentiteten mangler")
+		local controller_properties = minetest.registered_entities["dragemod:drage"].initial_properties
+		assert(controller_properties.visual == "mesh", "Styreentiteten bruger ikke mesh")
+		assert(controller_properties.mesh == "dragemod_usynlig.obj", "Styreentiteten bruger ikke den usynlige rotationsmesh")
+		assert(controller_properties.visual_size.z == 1, "Styreentitetens skala ændrer de vedhæftede modeller")
+		assert(entity.animation and next(entity.animation) == nil, "Styreentiteten har aktive animationsdata")
+		assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.visual == "mesh", "Den synlige model bruger ikke mesh")
+		local expected_mesh = minetest.settings:get("dragemod_test_expected_mesh")
+		if expected_mesh and expected_mesh ~= "" then
+			assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.mesh == expected_mesh, "Den synlige model bruger ikke dragemeshen")
+		end
+		local expected_texture = minetest.settings:get("dragemod_test_expected_texture")
+		if expected_texture and expected_texture ~= "" then
+			assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.textures[1] == expected_texture, "Den synlige model bruger ikke den rettede tekstur")
+		end
 		assert(minetest.registered_entities["dragemod:drage_halsbaand"], "Halsbåndsentiteten mangler")
 		local sheep_definition = minetest.registered_entities["mobs_mc:sheep"]
 		assert(sheep_definition and sheep_definition.can_despawn == false, "Fårs aflastning er ændret")
@@ -77,7 +95,7 @@ local function execute_server_checks()
 		assert(visual_entity and visual_entity.name == "dragemod:drage_visual", "Forkert modelentitet")
 		local parent, _, position = visual:get_attach()
 		assert(parent == object, "Modellen er ikke vedhæftet dragen")
-		assert(position.y == 24, "Modellens ganghøjdeoffset er forkert")
+		assert(math.abs(position.y - gait.ground_offset) < 0.0001, "Modellens ganghøjdeoffset er forkert")
 		local visual_pos = visual:get_pos()
 		minetest.set_node(visual_pos, {name = "mcl_core:stone"})
 		visual_entity.on_step(visual_entity, 0)
@@ -87,13 +105,17 @@ local function execute_server_checks()
 		minetest.set_node(visual_pos, {name = "air"})
 		visual_entity.on_step(visual_entity, 0)
 		visual_properties = visual:get_properties()
-		assert(visual_properties.glow == 0, "Modellens almindelige lys blev ikke genoprettet")
+		assert(visual_properties.glow == 12, "Modellens minimumsbelysning blev ikke genoprettet")
 		assert(visual_properties.shaded == true, "Modellens almindelige skygge blev ikke genoprettet")
 
 		object:set_pos(spawn_pos)
-		object:set_velocity(vector.new(0, 0, 2.4))
+		object:set_velocity(vector.zero())
 		entity._flying = false
 		entity._landing = false
+		visual_entity.on_step(visual_entity, 0)
+		visual_entity._walk_phase = 0
+		visual_entity._walk_strength = 1
+		object:set_velocity(vector.new(0, 0, 2.5))
 		for _ = 1, 5 do
 			visual_entity.on_step(visual_entity, 0.1)
 		end
@@ -101,21 +123,31 @@ local function execute_server_checks()
 		assert(ground_range.x == 0 and ground_range.y == 0, "Jordmodellens frameområde er ikke frosset")
 		assert(ground_speed == 0, "Jordmodellens flyveframes afspilles stadig")
 		local ground_overrides = visual:get_bone_overrides()
-		assert(math.abs(ground_overrides["body"].rotation.vec.x - math.rad(30)) < 0.0001, "Kroppens gangvinkel mangler")
-		assert(math.abs(ground_overrides["tail1"].rotation.vec.x - math.rad(-90)) < 0.0001, "Halens gangvinkel mangler")
 		local _, _, ground_position = visual:get_attach()
-		assert(ground_position.y == 24, "Gangoffset blev ikke genaktiveret")
-		local left_leg = ground_overrides["leg.upper.left"]
-		local right_leg = ground_overrides["leg.upper.right"]
-		assert(left_leg and right_leg, "Gangcyklussens benoverstyringer mangler")
-		assert(math.abs(left_leg.rotation.vec.x + right_leg.rotation.vec.x) < 0.0001, "Benene svinger ikke modsat")
-		assert(math.abs(left_leg.rotation.vec.x) > 0.01, "Gangcyklussen bevæger ikke benene")
-		local wing_override = ground_overrides["wingbone1left"]
-		assert(wing_override and wing_override.rotation.absolute == false, "Vingernes jordstilling mangler")
-		local wing_angle = wing_override.rotation.vec.y
+		assert(math.abs(ground_position.y - gait.ground_offset) < 0.0001, "Gangoffset blev ikke genaktiveret")
+		assert(math.abs(visual_entity._walk_phase - 0.25) < 0.0001, "Gangfasen er forkert")
+		assert(math.abs(visual_entity._walk_strength - 1) < 0.0001, "Gangstyrken er forkert")
+		for bone, angles in pairs(gait.keys[33]) do
+			local override = ground_overrides[bone]
+			assert(override, "Gangnøglens knogleoverstyring mangler: " .. bone)
+			for _, axis in ipairs({"x", "y", "z"}) do
+				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Gangnøglens vinkel er forkert: " .. bone)
+			end
+		end
+		for bone, angles in pairs(gait.static) do
+			local override = ground_overrides[bone]
+			assert(override and override.rotation.absolute == false, "Jordstillingens knogle mangler: " .. bone)
+			for _, axis in ipairs({"x", "y", "z"}) do
+				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Jordstillingens vinkel er forkert: " .. bone)
+			end
+		end
+		local wing_angle = ground_overrides["wingbone1left"].rotation.vec.y
 		visual_entity.on_step(visual_entity, 0.1)
 		ground_overrides = visual:get_bone_overrides()
 		assert(math.abs(ground_overrides["wingbone1left"].rotation.vec.y - wing_angle) < 0.0001, "Vingerne bevæger sig under gang")
+		object:set_velocity(vector.new(0, 0, 6))
+		visual_entity.on_step(visual_entity, 0.1)
+		assert(math.abs(visual_entity._walk_phase - 0.1) < 0.0001, "Gangfasen loftes ved ridningshastighed")
 
 		entity._flying = true
 		entity._current_animation = "fly"
@@ -127,7 +159,14 @@ local function execute_server_checks()
 		local _, _, flight_position = visual:get_attach()
 		assert(flight_position.y == -30, "Flyveoffset blev ikke genaktiveret")
 		local cleared_overrides = visual:get_bone_overrides()
-		for _, bone in ipairs({"body", "tail1", "wingbone1left", "wingbone1right", "leg.upper.left", "leg.upper.right"}) do
+		local cleared_bones = {}
+		for bone in pairs(gait.static) do
+			cleared_bones[bone] = true
+		end
+		for bone in pairs(gait.neutral) do
+			cleared_bones[bone] = true
+		end
+		for bone in pairs(cleared_bones) do
 			local override = cleared_overrides[bone]
 			assert(override, "Knogleposten mangler efter flyveovergangen: " .. bone)
 			assert(override.rotation.vec.x == 0 and override.rotation.vec.y == 0 and override.rotation.vec.z == 0, "Knoglerotationen blev ikke nulstillet: " .. bone)
@@ -155,7 +194,7 @@ local function execute_server_checks()
 		assert(entity._swimming == false, "Dragen forblev i svømmetilstand på land")
 		visual_entity.on_step(visual_entity, 0.1)
 		local _, _, landed_position = visual:get_attach()
-		assert(landed_position.y == 24, "Gangoffset blev ikke genoprettet efter svømning")
+		assert(math.abs(landed_position.y - gait.ground_offset) < 0.0001, "Gangoffset blev ikke genoprettet efter svømning")
 
 		object:set_pos(spawn_pos)
 		object:set_velocity(vector.zero())
@@ -251,20 +290,90 @@ local function execute_server_checks()
 	end
 end
 
-local function find_start_dragon(player)
-	for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 40)) do
+local function find_start_dragons(player)
+	local objects = {}
+	for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 80)) do
 		local entity = object:get_luaentity()
-		if entity and entity._start_dragon and entity._visual and entity._visual:get_pos() then
+		if entity and entity._start_dragon then
+			table.insert(objects, object)
+		end
+	end
+	return objects
+end
+
+local function find_start_dragon(player)
+	for _, object in ipairs(find_start_dragons(player)) do
+		local entity = object:get_luaentity()
+		if entity._visual and entity._visual:get_pos() then
 			return object, entity
 		end
 	end
 	return nil, nil
 end
 
+local function execute_visual_click_check(player, player_name)
+	local player_pos = player:get_pos()
+	local regression_center = {
+		x = math.floor(player_pos.x) + 20,
+		y = math.floor(player_pos.y),
+		z = math.floor(player_pos.z) + 20,
+	}
+	local regression_object, regression_entity = spawn_dragon(regression_center)
+	regression_entity.tamed = true
+	regression_entity.owner = player_name
+	regression_entity._saddle = true
+	regression_object:set_yaw(0)
+	player:set_wielded_item(ItemStack(""))
+	local visual_pos = regression_entity._visual:get_pos()
+	local wing_target = {x = visual_pos.x - 3, y = visual_pos.y + 4.5, z = visual_pos.z}
+	local ray = minetest.raycast(
+		{x = wing_target.x, y = wing_target.y, z = wing_target.z + 12},
+		wing_target,
+		true,
+		false
+	)
+	local hit = nil
+	for pointed in ray do
+		if pointed.type == "object" then
+			hit = pointed.ref
+			break
+		end
+	end
+	assert(hit == regression_entity._visual, "Vingepunktet ramte ikke den synlige dragemodel")
+	regression_entity._visual:right_click(player)
+	assert(regression_entity.driver == player, "Højreklik på den synlige model monterede ikke spilleren")
+	regression_entity._visual:right_click(player)
+	assert(regression_entity.driver == nil, "Højreklik på den synlige model afmonterede ikke spilleren")
+	assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet efter afstigning fra modellen")
+	regression_object:remove()
+end
+
 local function execute_player_checks(player, attempts)
 	attempts = attempts or 0
+	local phase = test_storage:get_int("genindlogging_fase")
+	if phase == 1 and attempts == 0 and relogin_distance > 0 then
+		local original = minetest.string_to_pos(test_storage:get_string("genindlogging_original"))
+		if original then
+			local prepared, prepare_err = xpcall(function()
+				local replacements = find_start_dragons(player)
+				test_storage:set_int("genindlogging_erstatninger", #replacements)
+				local center = {x = math.floor(original.x), y = math.floor(original.y), z = math.floor(original.z)}
+				make_platform(center)
+				player:set_pos({x = original.x, y = center.y, z = original.z})
+			end, debug.traceback)
+			if not prepared then
+				finish(false, prepare_err)
+				return
+			end
+			minetest.after(1, function()
+				execute_player_checks(player, 1)
+			end)
+			return
+		end
+	end
+	local start_objects = find_start_dragons(player)
 	local start_object, start_entity = find_start_dragon(player)
-	if not start_object and attempts < 20 then
+	if (#start_objects == 0 or not start_object) and attempts < 20 then
 		minetest.after(0.5, function()
 			execute_player_checks(player, attempts + 1)
 		end)
@@ -272,10 +381,12 @@ local function execute_player_checks(player, attempts)
 	end
 	local ok, err = xpcall(function()
 		local player_name = player:get_player_name()
+		local current_model = minetest.settings:get("dragemod_test_expected_mesh") == "dragemod_drage.b3d"
 		assert_clear_weather()
 		assert(minetest.settings:get_bool("creative_mode", false), "Testverdenen er ikke i kreativtilstand")
 		assert(minetest.is_creative_enabled(player_name), "Testspilleren er ikke i kreativtilstand")
 		assert(start_object, "Startdragen med synlig model fremkom ikke nær spilleren")
+		assert(#start_objects == 1, "Startdragen findes ikke præcis én gang nær spilleren: " .. #start_objects)
 		assert(start_entity.tamed == true, "Startdragen er ikke tæmmet")
 		assert(start_entity.owner == player_name, "Startdragen fik forkert ejer")
 		assert(start_entity._saddle == true, "Startdragen har ingen sadel")
@@ -283,12 +394,22 @@ local function execute_player_checks(player, attempts)
 		assert(start_entity._collar, "Startdragen har intet halsbånd")
 		local collar_parent, collar_bone = start_entity._collar:get_attach()
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
-		local collar_size = start_entity._collar:get_properties().visual_size
-		local visual_size = start_entity._visual:get_properties().visual_size
-		assert(collar_size.x == 1 and collar_size.y == 1 and collar_size.z == 1, "Halsbåndets egen skalering skal være 1")
-		assert(visual_size.x == 3 and visual_size.y == 3, "Dragemodellens skalering er ændret")
-		assert(collar_size.x * visual_size.x == 3, "Halsbåndets effektive skalering skal være 3")
-		start_object:remove()
+		assert(not start_entity.driver, "Startdragen har en fastlåst rytter før montering")
+		assert(player:get_attach() == nil, "Spilleren er vedhæftet før montering")
+		if current_model then
+			local start_collar_entity = start_entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(start_collar_entity, 0)
+			assert(start_entity._collar:get_properties().textures[1] == "dragemod_sadel.png", "Startdragens sadelmarkering mangler")
+			execute_visual_click_check(player, player_name)
+		end
+		if phase == 0 then
+			start_entity._genindlogging_test_id = "bevaret-startdrage"
+		elseif phase == 1 then
+			assert(start_entity._genindlogging_test_id == "bevaret-startdrage", "Den oprindelige startdrage blev ikke genbrugt efter genindlogging")
+			assert(type(start_entity._start_dragon_id) == "string" and start_entity._start_dragon_id ~= "", "Den migrerede startdrage mangler en entydig identitet")
+		else
+			error("Ukendt genindlogningsfase: " .. phase)
+		end
 
 		local player_pos = player:get_pos()
 		local center = {
@@ -308,43 +429,141 @@ local function execute_player_checks(player, attempts)
 		assert(entity._collar, "Tæmningen oprettede ikke halsbåndet")
 		local tamed_collar_parent, tamed_collar_bone = entity._collar:get_attach()
 		assert(tamed_collar_parent == entity._visual and tamed_collar_bone == "neck1", "Halsbåndet blev ikke vedhæftet neck1")
+		if current_model then
+			local collar_entity = entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
+			assert(entity._collar:get_properties().textures[1] == "dragemod_halsbaand.png", "Tæmmet drage uden sadel har ikke rød markering")
+		end
 
 		player:set_wielded_item(ItemStack("mcl_mobitems:saddle 1"))
 		object:right_click(player)
 		assert(entity._saddle == true, "Sadlen blev ikke monteret")
+		if current_model then
+			local collar_entity = entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
+			assert(entity._collar:get_properties().textures[1] == "dragemod_sadel.png", "Sadlen ændrede ikke markeringen til guld")
+		end
 
 		player:set_wielded_item(ItemStack(""))
+		player:set_fov(1.2, true, 0.25)
 		object:right_click(player)
 		assert(entity.driver == player, "Spilleren steg ikke op")
+		local fov, fov_multiplier, fov_transition = player:get_fov()
+		assert(math.abs(fov - 1.2) < 0.0001 and fov_multiplier == true and math.abs(fov_transition - 0.25) < 0.0001, "Ridning ændrede spillerens FOV")
 		local anchor = entity._ride_anchor
 		assert(anchor, "Rytterankeret mangler")
-		local anchor_parent, _, anchor_position = anchor:get_attach()
-		assert(anchor_parent == object, "Rytterankeret er ikke vedhæftet dragen")
-		assert(anchor_position.y == 35, "Rytterankerets højdeoffset er forkert")
+		local anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+		assert(anchor_parent == entity._visual, "Rytterankeret er ikke vedhæftet den synlige model")
+		assert(anchor_bone == "body", "Rytterankeret er ikke vedhæftet bodyknoglen")
+		assert(math.abs(anchor_position.y - gait.rider_offset) < 0.0001, "Rytterankerets højdeoffset er forkert")
+		assert(anchor_rotation.x == -90, "Rytterankerets modrotation er forkert")
 		local parent, _, position = player:get_attach()
 		assert(parent == anchor, "Spilleren er ikke vedhæftet rytterankeret")
-		assert(position.y == 10, "Rytterens gangoffset er forkert")
-		assert(anchor_position.y + position.y == 45, "Rytterens samlede ganghøjde er forkert")
-		local eye_offset = player:get_eye_offset()
+		assert(position.y == 0, "Rytterens gangoffset er forkert")
+		local eye_offset, third_back, third_front = player:get_eye_offset()
 		assert(eye_offset.y == 20, "Kameraets gangoffset er forkert")
+		assert(third_back.z == -5 and third_front.z == -5, "Kameraets tredjepersons gangoffset er forkert")
 		entity._flying = true
 		entity.do_custom(entity, 0.1)
 		parent, _, position = player:get_attach()
 		assert(parent == anchor, "Spilleren slap rytterankeret ved let")
-		assert(position.y == -13.5, "Rytterens flyveoffset er forkert")
-		assert(anchor_position.y + position.y == 21.5, "Rytterens samlede flyvehøjde er forkert")
-		eye_offset = player:get_eye_offset()
+		assert(position.y == 0, "Rytterens flyveoffset er forkert")
+		eye_offset, third_back, third_front = player:get_eye_offset()
 		assert(eye_offset.y == 10, "Kameraets flyveoffset er forkert")
+		assert(third_back.z == -5 and third_front.z == -5, "Kameraets tredjepersons flyveoffset er forkert")
+		anchor_parent, anchor_bone, anchor_position, anchor_rotation = anchor:get_attach()
+		assert(anchor_parent == entity._visual and anchor_bone == "body", "Rytterankeret slap bodyknoglen ved let")
+		assert(math.abs(anchor_position.y - gait.rider_offset) < 0.0001, "Rytterankerets flyveoffset er forkert")
+		assert(anchor_rotation.x == -90, "Rytterankerets flyverotation er forkert")
 
 		object:right_click(player)
 		assert(entity.driver == nil, "Spilleren steg ikke ned")
 		assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet")
-		eye_offset = player:get_eye_offset()
+		eye_offset, third_back, third_front = player:get_eye_offset()
 		assert(eye_offset.y == 0, "Kameraoffset blev ikke nulstillet ved afstigning")
+		assert(third_back.z == 0 and third_front.z == 0, "Tredjepersonsoffset blev ikke nulstillet ved afstigning")
+		fov, fov_multiplier, fov_transition = player:get_fov()
+		assert(math.abs(fov - 1.2) < 0.0001 and fov_multiplier == true and math.abs(fov_transition - 0.25) < 0.0001, "Spillerens FOV blev ikke bevaret ved afstigning")
+		player:set_fov(0)
+		object:remove()
+		if phase == 1 then
+			local start_pos = start_object:get_pos()
+			local ground_center = {x = math.floor(start_pos.x), y = math.floor(start_pos.y), z = math.floor(start_pos.z)}
+			make_platform(ground_center)
+			start_object:set_pos({x = start_pos.x, y = ground_center.y + 0.01, z = start_pos.z})
+			start_object:set_velocity(vector.zero())
+			local ground = movement.ground_distance(start_entity)
+			assert(ground and ground <= 0.45, "Den genindlæste startdrage står ikke på fast grund før montering")
+			player:set_wielded_item(ItemStack(""))
+			player:set_fov(1.2, true, 0.25)
+			start_object:right_click(player)
+			assert(start_entity.driver == player, "Den genindlæste startdrage kunne ikke monteres")
+			local start_anchor = start_entity._ride_anchor
+			assert(start_anchor, "Den genindlæste startdrages rytteranker mangler")
+			local start_parent, start_bone, start_position, start_rotation = start_anchor:get_attach()
+			assert(start_parent == start_entity._visual, "Det genindlæste rytteranker er ikke vedhæftet den synlige model")
+			assert(start_bone == "body", "Det genindlæste rytteranker er ikke vedhæftet bodyknoglen")
+			assert(math.abs(start_position.y - gait.rider_offset) < 0.0001, "Det genindlæste rytterankers højdeoffset er forkert")
+			assert(start_rotation.x == -90, "Det genindlæste rytterankers modrotation er forkert")
+			local anchor_count = 0
+			for _, object in ipairs(minetest.get_objects_inside_radius(player:get_pos(), 80)) do
+				local anchor_entity = object:get_luaentity()
+				if anchor_entity and anchor_entity.name == "dragemod:drage_rytter" then
+					local parent = object:get_attach()
+					if parent == start_entity._visual then
+						anchor_count = anchor_count + 1
+					end
+				end
+			end
+			assert(anchor_count == 1, "Den genindlæste model har ikke præcis ét rytteranker: " .. anchor_count)
+			local rider_parent, _, rider_position = player:get_attach()
+			assert(rider_parent == start_anchor, "Spilleren er ikke vedhæftet det genindlæste rytteranker")
+			assert(rider_position.y == 0, "Rytterens offset efter genindlogging er forkert")
+			local start_eye, start_back, start_front = player:get_eye_offset()
+			assert(start_eye.y == 20, "Kameraets gangoffset efter genindlogging er forkert: øje=" .. tostring(start_eye.y) .. ", pose=" .. tostring(start_entity._ride_pose) .. ", drageoffset=" .. tostring(start_entity.driver_eye_offset and start_entity.driver_eye_offset.y) .. ", flyver=" .. tostring(start_entity._flying) .. ", lander=" .. tostring(start_entity._landing) .. ", svømmer=" .. tostring(start_entity._swimming))
+			assert(start_back.z == -5 and start_front.z == -5, "Tredjepersonsoffset efter genindlogging er forkert")
+			local start_fov, start_multiplier, start_transition = player:get_fov()
+			assert(math.abs(start_fov - 1.2) < 0.0001 and start_multiplier == true and math.abs(start_transition - 0.25) < 0.0001, "Montering efter genindlogging ændrede FOV")
+			start_object:right_click(player)
+			assert(start_entity.driver == nil, "Spilleren steg ikke ned fra den genindlæste startdrage")
+			assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet efter genindlogging og afstigning")
+			start_eye, start_back, start_front = player:get_eye_offset()
+			assert(start_eye.y == 0 and start_back.z == 0 and start_front.z == 0, "Kameraoffset blev ikke nulstillet efter genindlogging og afstigning")
+			start_fov, start_multiplier, start_transition = player:get_fov()
+			assert(math.abs(start_fov - 1.2) < 0.0001 and start_multiplier == true and math.abs(start_transition - 0.25) < 0.0001, "FOV blev ikke bevaret efter genindlogging og afstigning")
+			player:set_fov(0)
+			test_storage:set_int("genindlogging_fase", 2)
+		else
+			test_storage:set_int("genindlogging_fase", 1)
+		end
+		local remaining = find_start_dragons(player)
+		assert(#remaining == 1 and remaining[1] == start_object, "Startdragen blev dubleret eller udskiftet under testen")
+		if phase == 1 then
+			local replacements = test_storage:get_int("genindlogging_erstatninger")
+			assert(replacements == 0, "Genindlogging spawnede " .. replacements .. " erstatning(er), efter at originalen var genfundet og monteret")
+		end
+		if phase == 0 then
+			local original = start_object:get_pos()
+			local ground_center = {x = math.floor(original.x), y = math.floor(original.y), z = math.floor(original.z)}
+			make_platform(ground_center)
+			start_object:set_pos({x = original.x, y = ground_center.y + 0.01, z = original.z})
+			start_object:set_velocity(vector.zero())
+			start_object:set_acceleration(vector.zero())
+			start_entity.do_custom = function()
+				return true
+			end
+			original = start_object:get_pos()
+			test_storage:set_string("genindlogging_original", minetest.pos_to_string(original))
+			if relogin_distance > 0 then
+				local distant = {x = math.floor(original.x) + relogin_distance, y = math.floor(original.y) + 10, z = math.floor(original.z) + relogin_distance}
+				make_platform(distant)
+				player:set_pos({x = distant.x + 0.5, y = distant.y, z = distant.z + 0.5})
+			end
+		end
 		mcl_gamemode.set_gamemode(player, "survival")
 		assert(not minetest.is_creative_enabled(player_name), "Overlevelsestilstanden til genbrugstesten blev ikke gemt")
 		set_rain_for_reuse()
-		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning, kreativ genbrug og klart vejr")
+		finish(true, "opstart, startdrage, model, let, landing, tæmning, sadel, rytteranker, ridning, afstigning, genindlogging, kreativ genbrug og klart vejr")
 	end, debug.traceback)
 	if not ok then
 		finish(false, err)
@@ -370,7 +589,8 @@ minetest.register_on_joinplayer(function(player)
 	if not client_enabled then
 		return
 	end
-	minetest.after(2, function()
+	local delay = test_storage:get_int("genindlogging_fase") == 1 and relogin_distance > 0 and 6 or 2
+	minetest.after(delay, function()
 		execute_player_checks(player)
 	end)
 end)
