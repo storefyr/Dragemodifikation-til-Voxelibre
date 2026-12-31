@@ -59,14 +59,14 @@ fi
 for COMMAND in python3 git gh; do
 	command -v "$COMMAND" >/dev/null 2>&1 || fail "Kommandoen $COMMAND mangler"
 done
-gh auth status >> "$LOG" 2>&1 || fail "gh er ikke godkendt mod GitHub"
+gh auth status >> "$LOG" 2>&1 < /dev/null || fail "gh er ikke godkendt mod GitHub"
 [ -f "$REPO/scripts/pr_grundleje_kontrol.py" ] || fail "PR-grundlejekontrollen mangler i $REPO"
 cd "$REPO" || fail "Kunne ikke skifte til $REPO"
 
-if ! python3 "$REPO/scripts/pr_grundleje_kontrol.py" --start "$SESSION_ID" --branch "$BRANCH" >> "$LOG" 2>&1; then
+if ! python3 "$REPO/scripts/pr_grundleje_kontrol.py" --start "$SESSION_ID" --branch "$BRANCH" >> "$LOG" 2>&1 < /dev/null; then
 	fail "PR-grundlejekontrollens start blev afvist"
 fi
-if ! python3 "$REPO/scripts/pr_grundleje_kontrol.py" --verify-start "$SESSION_ID" >> "$LOG" 2>&1; then
+if ! python3 "$REPO/scripts/pr_grundleje_kontrol.py" --verify-start "$SESSION_ID" >> "$LOG" 2>&1 < /dev/null; then
 	fail "PR-grundlejekontrollens verifikation blev afvist"
 fi
 

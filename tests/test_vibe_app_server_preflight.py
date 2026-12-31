@@ -27,6 +27,8 @@ class VibeAppServerPreflightTest(unittest.TestCase):
         self.call_log = self.work / "calls.log"
         self.server_cwd_log = self.work / "server-cwd.log"
         self.server_args_log = self.work / "server-args.log"
+        self.server_stdin_log = self.work / "server-stdin.log"
+        self.stdin_consumed_log = self.work / "stdin-consumed.log"
         self.write_executable(
             self.bin / "python3",
             """#!/bin/sh
@@ -53,7 +55,7 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
         path.write_text(content, encoding="utf-8")
         path.chmod(0o755)
 
-    def run_wrapper(self, *arguments, start_status=0, verify_status=0, cwd=None, extra_env=None):
+    def run_wrapper(self, *arguments, start_status=0, verify_status=0, cwd=None, extra_env=None, input_text=None):
         env = os.environ.copy()
         env.update(
             {
@@ -63,6 +65,8 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
                 "CALL_LOG": str(self.call_log),
                 "SERVER_CWD_LOG": str(self.server_cwd_log),
                 "SERVER_ARGS_LOG": str(self.server_args_log),
+                "SERVER_STDIN_LOG": str(self.server_stdin_log),
+                "STDIN_CONSUMED_LOG": str(self.stdin_consumed_log),
                 "MOCK_START_STATUS": str(start_status),
                 "MOCK_VERIFY_STATUS": str(verify_status),
             }
@@ -76,6 +80,7 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            input=input_text,
             check=False,
         )
 
@@ -141,6 +146,29 @@ fi
             self.server_cwd_log.read_text(encoding="utf-8").strip(),
             str(server_dir),
         )
+
+    def test_preflight_forbruger_ikke_jsonrpc_stdin(self):
+        self.write_executable(
+            self.bin / "python3",
+            """#!/bin/sh
+dd bs=1 count=1 2>/dev/null >> "$STDIN_CONSUMED_LOG"
+printf '%s\n' "$*" >> "$CALL_LOG"
+exit 0
+""",
+        )
+        self.write_executable(
+            self.server / "vibe-app-server",
+            """#!/bin/sh
+IFS= read -r line
+printf '%s\n' "$line" > "$SERVER_STDIN_LOG"
+printf '{"jsonrpc":"2.0","method":"test"}\n'
+""",
+        )
+        payload = '{"jsonrpc":"2.0","method":"test"}\n'
+        result = self.run_wrapper(input_text=payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.server_stdin_log.read_text(encoding="utf-8"), payload)
+        self.assertEqual(self.stdin_consumed_log.read_text(encoding="utf-8"), "")
 
     def test_startfejl_starter_ikke_serveren(self):
         result = self.run_wrapper(start_status=1)
