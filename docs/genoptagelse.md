@@ -48,7 +48,16 @@ Lag 2 er den uafhængige online CI-kontrol. Den køres med `GH_TOKEN` og må ikk
 
 ## Vibe AppImage-aktivering
 
-`scripts/vibe_app_server_preflight.sh` er den eksterne sessionstarter for Vibe AppImage. Den kræver `python3`, `git` og en godkendt `gh`. Før aktivering kontrolleres den med:
+`scripts/vibe_app_server_preflight.sh` er den eksterne sessionstarter for Vibe AppImage. Den kræver `python3`, `git` og en godkendt `gh`. Wrapperen medtager selv `$HOME/.local/bin` og `$HOME/bin` i `PATH`.
+
+Hvis `gh` kun findes i Toolbx, kan en værtswrapper i `$HOME/.local/bin/gh` videresende kald med absolutte stier, så der ikke opstår rekursion:
+
+```sh
+#!/bin/sh
+exec /usr/bin/toolbox run --container fedora-toolbox-44 /usr/bin/gh "$@"
+```
+
+Containernavnet skal svare til den installation, hvor `gh` er godkendt. Før aktivering kontrolleres wrapperen med:
 
 ```sh
 /var/home/cric/Dragemodifikation-til-Voxelibre/scripts/vibe_app_server_preflight.sh --preflight-only

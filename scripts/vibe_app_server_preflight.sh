@@ -3,6 +3,8 @@ set -eu
 
 REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 SERVER_DIR=$PWD
+PATH="$HOME/.local/bin:$HOME/bin:/usr/local/bin:/usr/bin:/bin${PATH:+:$PATH}"
+export PATH
 PREFLIGHT_ONLY=0
 
 show_purpose() {

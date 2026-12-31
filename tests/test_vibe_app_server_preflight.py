@@ -16,11 +16,11 @@ class VibeAppServerPreflightTest(unittest.TestCase):
         self.work = pathlib.Path(self.temp.name)
         self.repo = self.work / "repo"
         self.server = self.work / "server"
-        self.bin = self.work / "bin"
         self.home = self.work / "home"
+        self.bin = self.home / ".local" / "bin"
         self.state = self.work / "state"
         for directory in (self.repo / "scripts", self.server, self.bin, self.home, self.state):
-            directory.mkdir(parents=True)
+            directory.mkdir(parents=True, exist_ok=True)
         self.script = self.repo / "scripts" / SCRIPT.name
         shutil.copy2(SCRIPT, self.script)
         (self.repo / "scripts" / "pr_grundleje_kontrol.py").write_text("", encoding="utf-8")
@@ -57,7 +57,7 @@ printf '{"jsonrpc":"2.0","method":"test"}\n'
         env = os.environ.copy()
         env.update(
             {
-                "PATH": str(self.bin) + os.pathsep + env["PATH"],
+                "PATH": "/usr/bin:/bin",
                 "HOME": str(self.home),
                 "XDG_STATE_HOME": str(self.state),
                 "CALL_LOG": str(self.call_log),
