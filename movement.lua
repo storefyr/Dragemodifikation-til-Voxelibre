@@ -13,8 +13,6 @@ local FLY_SPEED = tonumber(minetest.settings:get("movement_speed_fast")) or 20
 local FLY_ACCELERATION = tonumber(minetest.settings:get("movement_acceleration_fast")) or 10
 local AUTONOMOUS_SPEED = 4.5
 local AUTONOMOUS_SWIM_SPEED = 3
-local GROUND_DRIVER_ATTACH_AT = {x = 0, y = 45, z = 0}
-local FLIGHT_DRIVER_ATTACH_AT = {x = 0, y = 21.5, z = 0}
 local GROUND_DRIVER_EYE_OFFSET = {x = 0, y = 20, z = 0}
 local FLIGHT_DRIVER_EYE_OFFSET = {x = 0, y = 10, z = 0}
 
@@ -46,10 +44,8 @@ function movement.update_ride_offsets(self)
 	end
 	self._ride_pose = pose
 	if pose == "flight" then
-		self.driver_attach_at = FLIGHT_DRIVER_ATTACH_AT
 		self.driver_eye_offset = FLIGHT_DRIVER_EYE_OFFSET
 	else
-		self.driver_attach_at = GROUND_DRIVER_ATTACH_AT
 		self.driver_eye_offset = GROUND_DRIVER_EYE_OFFSET
 	end
 end

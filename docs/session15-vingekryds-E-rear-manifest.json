@@ -1,0 +1,25 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 367030,
+      "fil": "rear-neutral.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "sha256": "6bb9567c4763a4fc0cd6a3fff0c8880ca0c5d0f2de0e76e2c77d222d55f3aa6a"
+    }
+  ],
+  "operation": "nativt_billede",
+  "resultat": {
+    "bredde": 960,
+    "bytes": 367030,
+    "fil": "session15-vingekryds-E-rear.png",
+    "format": "RGB",
+    "hoejde": 720,
+    "sha256": "6bb9567c4763a4fc0cd6a3fff0c8880ca0c5d0f2de0e76e2c77d222d55f3aa6a"
+  },
+  "transformation": {
+    "skalering": "ingen"
+  },
+  "version": 1
+}

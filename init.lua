@@ -1,36 +1,76 @@
 local S = minetest.get_translator("dragemod")
 local mod_path = minetest.get_modpath("dragemod")
 local movement = dofile(mod_path .. "/movement.lua")
+local gait = dofile(mod_path .. "/gait.lua")
 
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
 local COLLAR_NAME = "dragemod:drage_halsbaand"
 local RIDE_ANCHOR_NAME = "dragemod:drage_rytter"
-local CAMERA_ANCHOR_OFFSET = {x = 0, y = 35, z = 0}
+local RIDE_ANCHOR_OFFSET = {x = 0, y = gait.rider_offset, z = 0}
+local RIDE_ANCHOR_ROTATION = {x = -90, y = 0, z = 0}
+local RIDE_THIRD_PERSON_EYE_OFFSET = {x = 0, y = 0, z = -5}
 local FOOD = "mcl_mobitems:beef"
 local SADDLE = "mcl_mobitems:saddle"
 local FLIGHT_VISUAL_OFFSET = {x = 0, y = -30, z = 0}
-local GROUND_VISUAL_OFFSET = {x = 0, y = 24, z = 0}
+local GROUND_VISUAL_OFFSET = {x = 0, y = gait.ground_offset, z = 0}
 local TAME_FOOD_COUNT = 4
 local START_SETTING = "dragemod_startdrage"
 local START_STORAGE_KEY = "start_dragon_spawned"
 local START_POSITION_KEY = "start_dragon_position"
+local START_ID_KEY = "start_dragon_id"
+local START_NEXT_ID_KEY = "start_dragon_next_id"
 local MAX_FLY_ANIMATION_SPEED = 20
+local MINIMUM_MODEL_GLOW = 12
+local DRAGON_ANIMATION = {
+	stand_speed = 4,
+	stand_start = 0,
+	stand_end = 20,
+	walk_speed = 8,
+	walk_start = 0,
+	walk_end = 20,
+	run_speed = 12,
+	run_start = 0,
+	run_end = 20,
+	fly_speed = 18,
+	fly_start = 0,
+	fly_end = 20,
+}
+local GAIT_BONES = {
+	"arm.upper.left",
+	"arm.middle.left",
+	"hand.left",
+	"arm.upper.right",
+	"arm.middle.right",
+	"hand.right",
+	"leg.upper.left",
+	"leg.middle.left",
+	"foot.left",
+	"leg.upper.right",
+	"leg.middle.right",
+	"foot.right",
+}
 local GROUND_BONES = {
 	"body",
+	"neck1",
+	"head",
 	"tail1",
 	"wingbone1left",
 	"wingbone1right",
 	"wingbone2left",
 	"wingbone2right",
 	"arm.upper.left",
-	"arm.upper.right",
 	"arm.middle.left",
+	"hand.left",
+	"arm.upper.right",
 	"arm.middle.right",
+	"hand.right",
 	"leg.upper.left",
-	"leg.upper.right",
 	"leg.middle.left",
+	"foot.left",
+	"leg.upper.right",
 	"leg.middle.right",
+	"foot.right",
 }
 local mod_storage = minetest.get_mod_storage()
 
@@ -45,6 +85,30 @@ end
 local function clear_start_dragon()
 	mod_storage:set_int(START_STORAGE_KEY, 0)
 	mod_storage:set_string(START_POSITION_KEY, "")
+	mod_storage:set_string(START_ID_KEY, "")
+end
+
+local function next_start_dragon_id()
+	local id = mod_storage:get_int(START_NEXT_ID_KEY) + 1
+	mod_storage:set_int(START_NEXT_ID_KEY, id)
+	return tostring(id)
+end
+
+local function claim_start_dragon(self)
+	local stored_id = mod_storage:get_string(START_ID_KEY)
+	local entity_id = self._start_dragon_id
+	if stored_id == "" then
+		entity_id = entity_id or next_start_dragon_id()
+		self._start_dragon_id = entity_id
+		mod_storage:set_string(START_ID_KEY, entity_id)
+		return true
+	end
+	if entity_id == stored_id then
+		return true
+	end
+	self._start_dragon = false
+	self.object:remove()
+	return false
 end
 
 local function remove_collar(self)
@@ -120,6 +184,19 @@ local function rotate_bone(self, bone, x, y, z)
 	})
 end
 
+local function rotate_bone_degrees(self, bone, angles)
+	rotate_bone(self, bone, math.rad(angles.x), math.rad(angles.y), math.rad(angles.z))
+end
+
+local function blended_gait_angles(neutral, first, second, fraction, strength)
+	local result = {}
+	for _, axis in ipairs({"x", "y", "z"}) do
+		local angle = first[axis] + (second[axis] - first[axis]) * fraction
+		result[axis] = neutral[axis] + (angle - neutral[axis]) * strength
+	end
+	return result
+end
+
 local function clear_ground_pose(self)
 	if not self._ground_pose then
 		return
@@ -149,38 +226,41 @@ local function update_ground_pose(self, mob, dtime)
 		-dtime * 6,
 		math.min(dtime * 6, strength_difference)
 	)
-	if speed > 0.05 then
-		self._walk_phase = (self._walk_phase + dtime * (3.5 + speed * 1.25)) % (2 * math.pi)
+	local frequency = 0
+	if speed > 0.05 and self._walk_strength > 0 then
+		frequency = speed * gait.stance_fraction / (gait.stride_blocks * self._walk_strength)
+		self._walk_phase = (self._walk_phase + dtime * frequency) % 1
 	end
 	self._pose_timer = (self._pose_timer or 0) + dtime
-	if self._pose_timer < 0.08 then
+	local update_interval = 0.08
+	if frequency > 0 then
+		update_interval = math.max(0.04, math.min(0.08, 0.25 / frequency))
+	end
+	if self._pose_timer < update_interval then
 		return
 	end
 	self._pose_timer = 0
-	local swing = math.sin(self._walk_phase) * 0.42 * self._walk_strength
-	local left_arm = swing
-	local right_arm = -swing
-	local left_leg = -swing
-	local right_leg = swing
-	rotate_bone(self, "body", math.rad(30), 0, 0)
-	rotate_bone(self, "tail1", math.rad(-90), 0, 0)
-	rotate_bone(self, "wingbone1left", math.rad(-35), math.rad(25), 0)
-	rotate_bone(self, "wingbone1right", math.rad(-35), math.rad(-25), 0)
-	rotate_bone(self, "wingbone2left", math.rad(-45), math.rad(55), 0)
-	rotate_bone(self, "wingbone2right", math.rad(-45), math.rad(-55), 0)
-	rotate_bone(self, "arm.upper.left", left_arm, 0, 0)
-	rotate_bone(self, "arm.upper.right", right_arm, 0, 0)
-	rotate_bone(self, "leg.upper.left", left_leg, 0, 0)
-	rotate_bone(self, "leg.upper.right", right_leg, 0, 0)
-	rotate_bone(self, "arm.middle.left", math.max(0, -left_arm) * 0.65, 0, 0)
-	rotate_bone(self, "arm.middle.right", math.max(0, -right_arm) * 0.65, 0, 0)
-	rotate_bone(self, "leg.middle.left", math.max(0, -left_leg) * 0.65, 0, 0)
-	rotate_bone(self, "leg.middle.right", math.max(0, -right_leg) * 0.65, 0, 0)
+	for bone, angles in pairs(gait.static) do
+		rotate_bone_degrees(self, bone, angles)
+	end
+	local key_count = #gait.keys
+	local phase = self._walk_phase * key_count
+	local first_index = math.floor(phase) % key_count + 1
+	local second_index = first_index % key_count + 1
+	local fraction = phase - math.floor(phase)
+	local first = gait.keys[first_index]
+	local second = gait.keys[second_index]
+	for _, bone in ipairs(GAIT_BONES) do
+		local angles = blended_gait_angles(
+			gait.neutral[bone], first[bone], second[bone], fraction, self._walk_strength
+		)
+		rotate_bone_degrees(self, bone, angles)
+	end
 end
 
 local function update_frame_animation(self, mob, animation_name)
 	clear_ground_pose(self)
-	local animations = mob.animation or {}
+	local animations = DRAGON_ANIMATION
 	local first = animations[animation_name .. "_start"] or animations.stand_start
 	local last = animations[animation_name .. "_end"] or animations.stand_end
 	if not first or not last then
@@ -211,16 +291,23 @@ minetest.register_entity(VISUAL_NAME, {
 	initial_properties = {
 		physical = false,
 		collide_with_objects = false,
-		pointable = false,
+		pointable = true,
 		static_save = false,
 		visual = "mesh",
-		mesh = "mobs_mc_dragon.b3d",
+		mesh = "dragemod_drage.b3d",
 		visual_size = {x = 3, y = 3},
-		textures = {"mobs_mc_dragon.png"},
+		textures = {"dragemod_drage.png"},
 		use_texture_alpha = true,
 		collisionbox = {0, 0, 0, 0, 0, 0},
-		selectionbox = {0, 0, 0, 0, 0, 0},
+		selectionbox = {-7.406, 0.693, -9.231, 7.406, 6.967, 6.933, rotate = true},
 	},
+	on_rightclick = function(self, clicker)
+		local parent = self.object:get_attach()
+		local dragon = parent and parent:get_luaentity()
+		if dragon and dragon.name == DRAGON_NAME then
+			parent:right_click(clicker)
+		end
+	end,
 	on_step = function(self, dtime)
 		local parent = self.object:get_attach()
 		if not parent then
@@ -245,7 +332,10 @@ minetest.register_entity(VISUAL_NAME, {
 		local clipped = definition ~= nil and definition.walkable == true
 		if self._light_clipped ~= clipped then
 			self._light_clipped = clipped
-			self.object:set_properties({glow = clipped and minetest.LIGHT_MAX or 0, shaded = not clipped})
+			self.object:set_properties({
+				glow = clipped and minetest.LIGHT_MAX or MINIMUM_MODEL_GLOW,
+				shaded = not clipped,
+			})
 		end
 		if not mob._flying and not mob._landing and not mob._swimming then
 			update_ground_pose(self, mob, dtime or 0)
@@ -264,7 +354,7 @@ minetest.register_entity(COLLAR_NAME, {
 		static_save = false,
 		visual = "mesh",
 		mesh = "dragemod_halsbaand.obj",
-		visual_size = {x = 1, y = 1, z = 1},
+		visual_size = {x = 1.25, y = 1.25, z = 1.25},
 		textures = {"dragemod_halsbaand.png"},
 		backface_culling = false,
 		glow = 0,
@@ -285,6 +375,11 @@ minetest.register_entity(COLLAR_NAME, {
 			return
 		end
 		self._dragon = dragon
+		local texture = dragon._saddle and "dragemod_sadel.png" or "dragemod_halsbaand.png"
+		if self._texture ~= texture then
+			self._texture = texture
+			self.object:set_properties({textures = {texture}})
+		end
 		local properties = parent:get_properties()
 		if self._glow ~= properties.glow or self._shaded ~= properties.shaded then
 			self._glow = properties.glow
@@ -332,6 +427,14 @@ local function ensure_collar(self)
 	end
 end
 
+local function set_ride_eye_offset(player, first_person)
+	player:set_eye_offset(
+		first_person,
+		RIDE_THIRD_PERSON_EYE_OFFSET,
+		RIDE_THIRD_PERSON_EYE_OFFSET
+	)
+end
+
 local function configure_ride_anchor(self, object)
 	local entity = object:get_luaentity()
 	if entity._configured_ride_pose == self._ride_pose then
@@ -340,34 +443,58 @@ local function configure_ride_anchor(self, object)
 	entity._configured_ride_pose = self._ride_pose
 	entity._dragon = self
 	entity.player_rotation = vector.zero()
-	entity.driver_attach_at = {
-		x = self.driver_attach_at.x - CAMERA_ANCHOR_OFFSET.x,
-		y = self.driver_attach_at.y - CAMERA_ANCHOR_OFFSET.y,
-		z = self.driver_attach_at.z - CAMERA_ANCHOR_OFFSET.z,
-	}
+	entity.driver_attach_at = vector.zero()
 	entity.driver_eye_offset = self.driver_eye_offset
 	entity.driver_scale = {x = 1, y = 1}
 	if entity.driver then
 		entity.driver:set_attach(object, "", entity.driver_attach_at, entity.player_rotation)
-		entity.driver:set_eye_offset(entity.driver_eye_offset, vector.zero())
+		set_ride_eye_offset(entity.driver, entity.driver_eye_offset)
 	end
 	return entity
 end
 
-local function ensure_ride_anchor(self)
-	if self._ride_anchor and self._ride_anchor:get_pos() then
-		return self._ride_anchor
+local function attach_ride_anchor(self, object)
+	ensure_visual(self)
+	if not self._visual then
+		return nil
 	end
-	if self.object.get_children then
-		local children = self.object:get_children() or {}
-		for _, object in ipairs(children) do
-			local entity = object:get_luaentity()
-			if entity and entity.name == RIDE_ANCHOR_NAME then
-				self._ride_anchor = object
-				configure_ride_anchor(self, object)
-				return object
+	local entity = object:get_luaentity()
+	local parent, bone = object:get_attach()
+	if parent ~= self._visual or bone ~= "body" then
+		object:set_attach(self._visual, "body", RIDE_ANCHOR_OFFSET, RIDE_ANCHOR_ROTATION)
+		entity._configured_ride_pose = nil
+	end
+	entity._dragon = self
+	self._ride_anchor = object
+	return object
+end
+
+local function ensure_ride_anchor(self, create)
+	if self._ride_anchor and self._ride_anchor:get_pos() then
+		local object = attach_ride_anchor(self, self._ride_anchor)
+		if object then
+			configure_ride_anchor(self, object)
+		end
+		return object
+	end
+	self._ride_anchor = nil
+	for _, parent in ipairs({self.object, self._visual}) do
+		if parent and parent.get_children then
+			local children = parent:get_children() or {}
+			for _, object in ipairs(children) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == RIDE_ANCHOR_NAME then
+					local attached = attach_ride_anchor(self, object)
+					if attached then
+						configure_ride_anchor(self, attached)
+					end
+					return attached
+				end
 			end
 		end
+	end
+	if create == false then
+		return nil
 	end
 	local pos = self.object:get_pos()
 	if not pos then
@@ -377,10 +504,13 @@ local function ensure_ride_anchor(self)
 	if not object then
 		return nil
 	end
-	self._ride_anchor = object
-	configure_ride_anchor(self, object)
-	object:set_attach(self.object, "", CAMERA_ANCHOR_OFFSET, vector.zero())
-	return object
+	local attached = attach_ride_anchor(self, object)
+	if not attached then
+		object:remove()
+		return nil
+	end
+	configure_ride_anchor(self, attached)
+	return attached
 end
 
 local function remove_ride_anchor(self)
@@ -409,7 +539,13 @@ minetest.register_entity(RIDE_ANCHOR_NAME, {
 			self.object:remove()
 			return
 		end
-		local dragon = parent:get_luaentity()
+		local parent_entity = parent:get_luaentity()
+		local dragon = nil
+		if parent_entity and parent_entity.name == DRAGON_NAME then
+			dragon = parent_entity
+		elseif parent_entity and parent_entity.name == VISUAL_NAME then
+			dragon = parent_entity._dragon
+		end
 		if not dragon or dragon.name ~= DRAGON_NAME then
 			self.object:remove()
 			return
@@ -521,6 +657,7 @@ local function on_rightclick(self, clicker)
 		return
 	end
 	mcl_mobs.attach(anchor_entity, clicker)
+	set_ride_eye_offset(clicker, anchor_entity.driver_eye_offset)
 	self.driver = clicker
 	clicker:set_look_horizontal(self.object:get_yaw())
 	send_message(clicker, S("Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning."))
@@ -535,6 +672,7 @@ local function on_detach_child(self, child)
 	end
 	if child == self._ride_anchor or (entity and entity.name == RIDE_ANCHOR_NAME) then
 		self._ride_anchor = nil
+		return true
 	end
 	self._aux1_held = false
 	if self._flying then
@@ -550,8 +688,8 @@ local function on_die(self, pos)
 	if self._saddle then
 		minetest.add_item(pos, SADDLE)
 	end
-	remove_visual(self)
 	remove_ride_anchor(self)
+	remove_visual(self)
 end
 
 local function do_custom(self, dtime)
@@ -573,8 +711,8 @@ local function do_custom(self, dtime)
 	end
 	self._rmb_held = rmb_held
 	local skip, event = movement.update(self, dtime)
-	if self._ride_anchor then
-		configure_ride_anchor(self, self._ride_anchor)
+	if self._ride_anchor or self.driver then
+		ensure_ride_anchor(self, false)
 	end
 	if event and self.driver then
 		if event == "takeoff" then
@@ -600,9 +738,9 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	passive = true,
 	physical = true,
 	visual = "mesh",
-	mesh = "mobs_mc_dragon.b3d",
-	visual_size = {x = 1, y = 1},
-	textures = {{"dragemod_usynlig.png"}},
+	mesh = "dragemod_usynlig.obj",
+	visual_size = {x = 1, y = 1, z = 1},
+	textures = {"dragemod_usynlig.png"},
 	use_texture_alpha = true,
 	initial_properties = {
 		hp_min = 40,
@@ -611,20 +749,6 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 		collisionbox = {-1.5, 0, -1.5, 1.5, 2, 1.5},
 		selectionbox = {-1.5, 0, -1.5, 1.5, 2, 1.5},
 		stepheight = 1.1,
-	},
-	animation = {
-		stand_speed = 4,
-		stand_start = 0,
-		stand_end = 20,
-		walk_speed = 8,
-		walk_start = 0,
-		walk_end = 20,
-		run_speed = 12,
-		run_start = 0,
-		run_end = 20,
-		fly_speed = 18,
-		fly_start = 0,
-		fly_end = 20,
 	},
 	walk_velocity = 2.4,
 	run_velocity = 4,
@@ -668,6 +792,9 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 		return true
 	end,
 	after_activate = function(self)
+		if self._start_dragon and not claim_start_dragon(self) then
+			return
+		end
 		movement.initialize(self)
 		self.can_despawn = false
 		if self._start_dragon then
@@ -675,6 +802,7 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 			store_start_dragon(self.object)
 		end
 		ensure_visual(self)
+		ensure_ride_anchor(self, false)
 		ensure_collar(self)
 	end,
 	do_custom = do_custom,
@@ -682,10 +810,41 @@ mcl_mobs.register_mob(DRAGON_NAME, {
 	detach_child = on_detach_child,
 	on_die = on_die,
 	on_corpse_remove = function(self)
-		remove_visual(self)
 		remove_ride_anchor(self)
+		remove_visual(self)
 	end,
 })
+
+minetest.registered_entities[DRAGON_NAME].get_animation_speed = function(self, animation_name)
+	animation_name = animation_name or self._current_animation
+	local speed = animation_name and DRAGON_ANIMATION[animation_name .. "_speed"]
+		or DRAGON_ANIMATION.speed_normal
+		or 15
+	if self.frame_speed_multiplier then
+		speed = speed * self.frame_speed_multiplier
+	end
+	if animation_name == "walk" or animation_name == "run" or animation_name == "fly" then
+		local velocity = self.object:get_velocity()
+		local horizontal_speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+		if horizontal_speed > 0.05 then
+			speed = speed * (horizontal_speed / math.max(1, self.run_velocity or 1))
+		end
+	end
+	return speed
+end
+
+minetest.registered_entities[DRAGON_NAME].set_animation = function(self, animation_name)
+	if not animation_name or (self.state ~= "die" and self.anim_locked) then
+		return
+	end
+	if self.state == "die" and animation_name ~= "die" and animation_name ~= "stand" then
+		return
+	end
+	if self.fly and self:flight_check() and animation_name == "walk" then
+		animation_name = "fly"
+	end
+	self._current_animation = animation_name
+end
 
 minetest.registered_entities[DRAGON_NAME].flight_check = function(self)
 	return self.fly == true
@@ -693,6 +852,10 @@ end
 
 minetest.registered_entities[DRAGON_NAME].on_deactivate = function(self, removal)
 	if not self._start_dragon then
+		return
+	end
+	local stored_id = mod_storage:get_string(START_ID_KEY)
+	if stored_id ~= "" and self._start_dragon_id ~= stored_id then
 		return
 	end
 	if removal then
@@ -834,6 +997,8 @@ local function spawn_start_dragon_near(player)
 						entity.owner = player_name
 						entity._saddle = true
 						entity.persistent = true
+						entity._start_dragon_id = next_start_dragon_id()
+						mod_storage:set_string(START_ID_KEY, entity._start_dragon_id)
 						entity._start_dragon = true
 						store_start_dragon(object)
 						send_message(player, S("En tæmmet og sadlet startdrage er fremkommet i nærheden."))
@@ -852,9 +1017,11 @@ local function spawn_start_dragon_near(player)
 end
 
 local function find_start_dragon(center, radius)
+	local stored_id = mod_storage:get_string(START_ID_KEY)
 	for _, object in ipairs(minetest.get_objects_inside_radius(center, radius) or {}) do
 		local entity = object:get_luaentity()
-		if entity and entity._start_dragon then
+		if entity and entity._start_dragon
+			and (stored_id == "" or entity._start_dragon_id == stored_id) then
 			return object
 		end
 	end
@@ -877,28 +1044,47 @@ local function spawn_start_dragon(player)
 	local stored_pos = minetest.string_to_pos(mod_storage:get_string(START_POSITION_KEY))
 	local center = stored_pos or player_pos
 	local radius = stored_pos and 24 or 32
-	minetest.emerge_area(
-		{x = center.x - radius, y = center.y - radius, z = center.z - radius},
-		{x = center.x + radius, y = center.y + radius, z = center.z + radius},
-		function(_, _, calls_remaining)
-			if calls_remaining and calls_remaining > 0 then
+	if not minetest.forceload_block(center, true) then
+		start_dragon_pending = false
+		return
+	end
+	minetest.emerge_area(center, center, function(_, action, calls_remaining)
+		if calls_remaining and calls_remaining > 0 then
+			return
+		end
+		if action and (action == minetest.EMERGE_CANCELLED or action == minetest.EMERGE_ERRORED) then
+			minetest.forceload_free_block(center, true)
+			start_dragon_pending = false
+			return
+		end
+		local attempts = 0
+		local function finish_search()
+			attempts = attempts + 1
+			local object = nil
+			if minetest.settings:get_bool(START_SETTING, true) then
+				object = find_start_dragon(center, radius)
+			end
+			if not object and attempts < 20 and minetest.settings:get_bool(START_SETTING, true) then
+				minetest.after(0.1, finish_search)
 				return
 			end
-			if not minetest.settings:get_bool(START_SETTING, true) then
-				start_dragon_pending = false
-				return
-			end
-			local object = find_start_dragon(center, radius)
 			if object then
 				store_start_dragon(object)
-				start_dragon_pending = false
+			end
+			minetest.forceload_free_block(center, true)
+			start_dragon_pending = false
+			if not minetest.settings:get_bool(START_SETTING, true) or object then
+				return
+			end
+			if mod_storage:get_string(START_ID_KEY) ~= ""
+				or mod_storage:get_string(START_POSITION_KEY) ~= "" then
 				return
 			end
 			clear_start_dragon()
-			start_dragon_pending = false
 			spawn_start_dragon_near(player)
 		end
-	)
+		minetest.after(0.1, finish_search)
+	end)
 end
 
 minetest.register_on_joinplayer(spawn_start_dragon)

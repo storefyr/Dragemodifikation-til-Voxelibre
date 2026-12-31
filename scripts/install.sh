@@ -26,7 +26,7 @@ if [ -f "$DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dr
 fi
 
 mkdir -p "$DESTINATION"
-cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$DESTINATION/"
+cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/gait.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$DESTINATION/"
 rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
 cp -R "$SOURCE/locale" "$SOURCE/textures" "$SOURCE/models" "$DESTINATION/"
 

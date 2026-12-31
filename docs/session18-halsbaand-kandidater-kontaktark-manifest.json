@@ -1,0 +1,80 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 426116,
+      "felt": 1,
+      "fil": "collar-1-1.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "275685f020c0355f6ca66b4194755df8d2028f4552e18dfffa2dcaf46b2d8f49"
+    },
+    {
+      "bredde": 960,
+      "bytes": 472270,
+      "felt": 2,
+      "fil": "collar-1-1.25.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 0
+      },
+      "sha256": "345a46e0d31ea978fdea95e556b90db69eee14d0d5063694b03268ba4effbb99"
+    },
+    {
+      "bredde": 960,
+      "bytes": 469652,
+      "felt": 3,
+      "fil": "collar-2-1.375.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 240
+      },
+      "sha256": "25453c2bb38bce5d848f4d480ad92c95dd7799f7be5287b451b030e64c317de3"
+    },
+    {
+      "bredde": 960,
+      "bytes": 452415,
+      "felt": 4,
+      "fil": "collar-2-1.5.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 240
+      },
+      "sha256": "47a27a764ada70ec54a6a7a8a8b217534609f78b680912b2cffb4eecebeccfbf"
+    }
+  ],
+  "operation": "kontaktark",
+  "resultat": {
+    "bredde": 640,
+    "bytes": 131373,
+    "fil": "kontaktark.png",
+    "format": "RGBA",
+    "hoejde": 480,
+    "sha256": "9cba4addc2fd7f22201db1c6b9012b7c53ba9cc93549a514b5d4bf89a592bee7"
+  },
+  "transformation": {
+    "feltbredde": 320,
+    "felthoejde": 240,
+    "laeseretning": "venstre mod højre, derefter næste række",
+    "skalering": "nærmeste nabo, kun nedskalering"
+  },
+  "version": 1
+}

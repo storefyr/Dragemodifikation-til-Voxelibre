@@ -1,0 +1,80 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 363870,
+      "felt": 1,
+      "fil": "rear-neutral.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "8a9959cfb96f813d985570d4f64c970e31dddc09ca21c1042504d5f318588425"
+    },
+    {
+      "bredde": 960,
+      "bytes": 405702,
+      "felt": 2,
+      "fil": "neutral.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 0
+      },
+      "sha256": "9003f606215175adc504841523dffba0d1e4e0cf2a9d29c2e49621fe92818da6"
+    },
+    {
+      "bredde": 960,
+      "bytes": 377718,
+      "felt": 3,
+      "fil": "phase-32.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 0,
+        "y": 240
+      },
+      "sha256": "7169ad9516d1c5629a0565fe3efee27d9af51c789cc07d77cf50f53db564cc4a"
+    },
+    {
+      "bredde": 960,
+      "bytes": 353260,
+      "felt": 4,
+      "fil": "phase-96.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "placering": {
+        "bredde": 320,
+        "hoejde": 240,
+        "x": 320,
+        "y": 240
+      },
+      "sha256": "2e921296725900a79358bb90419c3bb4917bb548f1a75b7d59c2f1d4d6c3cf02"
+    }
+  ],
+  "operation": "kontaktark",
+  "resultat": {
+    "bredde": 640,
+    "bytes": 135616,
+    "fil": "kontaktark.png",
+    "format": "RGBA",
+    "hoejde": 480,
+    "sha256": "43724b71ad3e192cfdd13a3fef13180b5cf5f96cba59d1f1ab57599bc53f1e7f"
+  },
+  "transformation": {
+    "feltbredde": 320,
+    "felthoejde": 240,
+    "laeseretning": "venstre mod højre, derefter næste række",
+    "skalering": "nærmeste nabo, kun nedskalering"
+  },
+  "version": 1
+}

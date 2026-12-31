@@ -1,0 +1,29 @@
+{
+  "kilder": [
+    {
+      "bredde": 960,
+      "bytes": 342742,
+      "fil": "flight-05.png",
+      "format": "RGB",
+      "hoejde": 720,
+      "sha256": "af9f95e8bc407786b0cd112674f7eb2ad7c785b5b32b7548cdeed1af88441589"
+    }
+  ],
+  "operation": "udsnit",
+  "resultat": {
+    "bredde": 384,
+    "bytes": 73089,
+    "fil": "udsnit.png",
+    "format": "RGBA",
+    "hoejde": 384,
+    "sha256": "c4418863deafb5e5ee889722d26b7cb844a1c9ad298e9498ff5d7ba4215b54d6"
+  },
+  "transformation": {
+    "bredde": 384,
+    "hoejde": 384,
+    "skalering": "ingen",
+    "x": 288,
+    "y": 192
+  },
+  "version": 1
+}

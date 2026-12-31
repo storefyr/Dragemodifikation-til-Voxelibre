@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "depot": "storefyr/Dragemodifikation-til-Voxelibre",
+  "standardgren": "main",
+  "aktuel_pr": 17,
+  "base_pr": 16,
+  "formaal": "Genoptagelse skal bygge på det integrerede PR16-grundlag og ikke stiltiende på main. Nye og flyttede åbne PR'er kræver udtrykkelig vurdering før checkpointet opdateres.",
+  "krævede_pr": [
+    {
+      "pr": 14,
+      "branch": "vibe/drage-gangstilling-9a9f8c",
+      "sha": "f7668b4a02f4a49eeb22b171887d78422878a144",
+      "formaal": "Målt gang, rotationsmesh, startdrageidentitet og rytterkontakt"
+    },
+    {
+      "pr": 15,
+      "branch": "vibe/ret-dragevisuelle-fejl-b41c40",
+      "sha": "7a88aa4711a22fc1d2cc51bc7f7de8a3f283b507",
+      "formaal": "Rettet vingemodel og tekstur"
+    },
+    {
+      "pr": 16,
+      "branch": "vibe/billedanalysemetodik-79dcfb",
+      "sha": "81e6f09eb13ebb8ef004ac142be71ca97105844f",
+      "formaal": "Integreret C/D-grundlag med montering, sadel og Session16-checkpoints"
+    }
+  ],
+  "tilbagetrukne_heads": [
+    {
+      "sha": "f5b7ab65274aa72c47f79c0b9124bd001d19905d",
+      "aarsag": "session15-rytter-v1 blev bygget på main uden PR14 og PR15"
+    },
+    {
+      "sha": "bba1bc07e43e335b97172ed9ced5fe489e929a4d",
+      "aarsag": "Session17s main-baserede halsbåndsanalyse er erstattet af det integrerede PR16-grundlag"
+    },
+    {
+      "sha": "56e8fed8a98f1d2ed3420be622e7a7a06ba8bd0c",
+      "aarsag": "Session17s main-baserede installationspind er erstattet af det integrerede PR16-grundlag"
+    }
+  ]
+}
