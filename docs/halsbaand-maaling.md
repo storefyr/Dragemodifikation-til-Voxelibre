@@ -40,4 +40,6 @@ Et destinationsbillede er kun bevis for den præcise testtilstand, når mindst f
 
 Sammenligninger skal bruge samme commit og samme kameraopstilling. Automatiske billedbeskrivelser er ikke bevis, når de modsiger det synlige billede. Store originaler opbevares adskilt fra samtalen; samtalen modtager kun en nedskaleret eller beskåret kopi og korte måleresultater.
 
-Det ældre guldfarvede billede kan ikke knyttes til depotets aktuelle tilstand: Både `main` ved `e9a0264` og installationspinden `c77645270f359afb976056cacd4f8bf355cd2d18` bruger den røde tekstur med SHA-256 `4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5`. Billedet bruges derfor ikke som bevis for den aktuelle meshes skalering.
+Det ældre guldfarvede billede kan ikke knyttes til depotets aktuelle tilstand: Både `main` ved `e9a0264` og den tidligere installationspind `c77645270f359afb976056cacd4f8bf355cd2d18` bruger den røde tekstur med SHA-256 `4ff6ab670a58c14270e034e2090d9a432caa263a14e0a25785386b0c12f880b5`. Billedet bruges derfor ikke som bevis for den aktuelle meshes skalering.
+
+Installationsscriptet er efterfølgende fastlåst til commit `bba1bc07e43e335b97172ed9ced5fe489e929a4d` med arkiv-SHA-256 `62685dbecb09a113f1f900d583bacc8e137a351d26d335038be83e6709dc9a1d`.
