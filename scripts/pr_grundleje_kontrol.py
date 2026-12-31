@@ -109,9 +109,14 @@ def koer(root, arguments, allow_failure=False):
     return result
 
 
-def hent_grundlag(root, checkpoint):
+def hent_grundlag(root, checkpoint, open_prs):
     branches = {checkpoint["standardgren"]}
     branches.update(item["branch"] for item in checkpoint["krævede_pr"])
+    branches.update(
+        pr["headRefName"]
+        for pr in open_prs
+        if pr["number"] == checkpoint["aktuel_pr"]
+    )
     for branch in sorted(branches):
         koer(root, ["git", "fetch", "origin", branch])
 
@@ -165,9 +170,9 @@ def vis_fejl(errors):
 
 
 def online_state(root, checkpoint, no_fetch):
-    if not no_fetch:
-        hent_grundlag(root, checkpoint)
     open_prs = hent_aabne_pr(root, checkpoint)
+    if not no_fetch:
+        hent_grundlag(root, checkpoint, open_prs)
     head = koer(root, ["git", "rev-parse", "HEAD"]).stdout.strip()
     missing = manglende_forfaedre(root, checkpoint, open_prs)
     return open_prs, head, valider(checkpoint, head, open_prs, missing)

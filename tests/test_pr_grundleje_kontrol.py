@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -90,6 +91,30 @@ class GrundlejeKontrolTest(unittest.TestCase):
         offline = grundleje.offline_pr(self.checkpoint)
         self.assertEqual([pr["number"] for pr in offline], [14, 15, 16])
         errors = grundleje.valider(self.checkpoint, self.head, offline, [])
+        self.assertEqual(errors, [])
+
+    def test_aktuel_pr_gren_hentes_foer_forfaderkontrol(self):
+        open_prs = self.open_prs()
+        calls = []
+
+        def fake_koer(root, arguments, allow_failure=False):
+            calls.append(arguments)
+            if arguments[:2] == ["git", "fetch"]:
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+            if arguments == ["git", "rev-parse", "HEAD"]:
+                return subprocess.CompletedProcess(arguments, 0, self.head + "\n", "")
+            if arguments[:3] == ["git", "merge-base", "--is-ancestor"]:
+                if arguments[3] == self.head:
+                    self.assertIn(["git", "fetch", "origin", "vibe/aktuel"], calls)
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+            raise AssertionError(arguments)
+
+        with mock.patch.object(
+            grundleje, "hent_aabne_pr", return_value=open_prs
+        ), mock.patch.object(grundleje, "koer", side_effect=fake_koer):
+            _, head, errors = grundleje.online_state(ROOT, self.checkpoint, False)
+
+        self.assertEqual(head, self.head)
         self.assertEqual(errors, [])
 
 
