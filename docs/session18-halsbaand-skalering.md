@@ -8,7 +8,8 @@ Produktionskandidaten bruger nu egen `visual_size = {x = 1.25, y = 1.25, z = 1.2
 
 ## Proveniens
 
-- Implementering: `d1898a2443df119bcd000e9b9c3eb29d6f51e891` med codeload-arkiv SHA-256 `1c9a390dcf632578fecd1da5d3663caadf63fba38d0532023060404ec6e11130`.
+- Implementering: `d1898a2443df119bcd000e9b9c3eb29d6f51e891` med arkiv fra codeload og SHA-256 `1c9a390dcf632578fecd1da5d3663caadf63fba38d0532023060404ec6e11130`.
+- Destinationsscript: `a3d3286340b9360b0bae9b8dd4d43f577c13cad9` med SHA-256 `89854e59420b5c538ac9b8bf11d4210258bca797b76eb866af0c208474b89dee`.
 - Grundlag: PR #17-head `8e2b2209aedc26fa56ebc71bc8bafdd55078f584` med de ændringer, som dette checkpoint dokumenterer.
 - Luanti: 5.18.1-3 anylinux x86_64 med arkivkontrolsum kontrolleret af testrammen.
 - VoxeLibre: `4492ce6ff8d856daa4567abe2ea689f4e7a39842` med arkivkontrolsum kontrolleret af testrammen.
@@ -97,7 +98,7 @@ Originalerne ligger uden for depotet under bevisidentifikation `dragemod-session
 - `sh tests/integration/run.sh`: to integrationssessioner med automatisk klient bestået, inklusive startdragens egen og effektive halsbåndsskalering.
 - Lua- og skalsyntaks, Pythonkompilering og `git diff --check` er bestået.
 
-De tre fulde integrationsforløb i CI afventer den endelige overførsel. Implementeringens commitidentifikator og installationsarkivets kontrolsum er fastlåst ovenfor. Destinationsvejledningens scriptrevision registreres i en efterfølgende dokumentationsindskrivning.
+De tre fulde integrationsforløb i CI afventer den endelige overførsel. Implementeringens commitidentifikator, installationsarkivets kontrolsum og destinationsscriptets revision er fastlåst ovenfor. Den samlede kommando og acceptkriterierne findes i [destinationsvejledningen](session18-destination-validering.md).
 
 ## Åben status
 

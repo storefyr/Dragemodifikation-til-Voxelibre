@@ -1,6 +1,6 @@
 # Session16: Destinationsvalidering af C/D
 
-> **Historisk halsbåndsversion:** Guidens fastlåste modcommit `663493ac3fe6e55739b896849e6a2938f996f88b` bruger den i Session18 forkastede halsbåndsskala 3 og må ikke bruges til ny halsbåndsvalidering. Øvrige historiske C/D-observationer bevares. Brug [Session18s checkpoint](session18-halsbaand-skalering.md) for den aktuelle kandidat og dens kommende versionsstop.
+> **Historisk halsbåndsversion:** Guidens fastlåste modcommit `663493ac3fe6e55739b896849e6a2938f996f88b` bruger den i Session18 forkastede halsbåndsskala 3 og må ikke bruges til ny halsbåndsvalidering. Øvrige historiske C/D-observationer bevares. Brug [Session18s destinationsvejledning](session18-destination-validering.md) for den aktuelle kandidat og dens fastlåste versionsstop.
 
 ## Status og versionsstop
 
