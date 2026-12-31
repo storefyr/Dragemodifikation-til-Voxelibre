@@ -98,7 +98,7 @@ Originalerne ligger uden for depotet under bevisidentifikation `dragemod-session
 - `sh tests/integration/run.sh`: to integrationssessioner med automatisk klient bestået, inklusive startdragens egen og effektive halsbåndsskalering.
 - Lua- og skalsyntaks, Pythonkompilering og `git diff --check` er bestået.
 
-De tre fulde integrationsforløb i CI afventer den endelige overførsel. Implementeringens commitidentifikator, installationsarkivets kontrolsum og destinationsscriptets revision er fastlåst ovenfor. Den samlede kommando og acceptkriterierne findes i [destinationsvejledningen](session18-destination-validering.md).
+CI for implementering og destinationsscripts bestod på head `469e09406cf17db8b24d3c8f6dfb7f28ea547445`: [pushkørsel 53045630574](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/53045630574) og [PR-kørsel 53045635163](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/53045635163). Begge omfattede nær, fjern og opgraderet genindlogging. En efterfølgende indskrivning ændrer kun denne status og ingen programmel- eller scriptfiler. Implementeringens commitidentifikator, installationsarkivets kontrolsum og destinationsscriptets revision er fastlåst ovenfor. Den samlede kommando og acceptkriterierne findes i [destinationsvejledningen](session18-destination-validering.md).
 
 ## Åben status
 
