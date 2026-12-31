@@ -2,24 +2,24 @@
 
 ## Status og versionsstop
 
-- Modcommit for C/D med monteringsrettelsen: `b483f2ea8eecb2ced4b88e99249b345acc983f1c`.
-- Modarkivets SHA-256: `8d46ade8b33d661e271e49468c7dcbdf31f0980dcd9338dab5865fcb3d0987aa`. To uafhængige codeload-hentninger gav identiske arkiver.
-- Destinationsscriptets revision: `e8a6f18f14fda924604c43f0ff8518283a25173d`.
-- Destinationsscriptets SHA-256: `2608c252a6273f4c9aab0f78e3a747c95f8085e53a40a222069814318e6b5742`.
-- Det automatiske syntetisatorscript på samme revision har SHA-256 `edf9b5ca8f44ac709a42307565e0634f90df5991da4064adb5f7643815ac9d4a` og bruger samme modcommit og arkivsum.
+- Modcommit for C/D med monteringsrettelse og sadelmarkering: `631670c68fb60e8bf105701a4930335069d81418`.
+- Modarkivets SHA-256: `2ba0b25d6d5d28368c9992251ccecdbb3934de475e8ea09111f91476a73b5a12`. To uafhængige codeload-hentninger gav identiske arkiver.
+- Destinationsscriptets revision: `803a4fe0994823a2a49bc545f8c290ae31b5fd10`.
+- Destinationsscriptets SHA-256: `b9394ef06246cdacc26f3d05bd02e56953f12d4f18af3d7c5539a5a33b315fd4`.
+- Det automatiske syntetisatorscript på samme revision har SHA-256 `4fcfaa04a970f8f9da6d9c9141904d5fc00b4e6c63a233185ec91e6d72e482f6` og bruger samme modcommit og arkivsum.
 - `session15-rytter-v2` på `d8fb226457c4bb7d6792dda4ec7a3b37799058ee` er stadig den seneste fastlåste udgivelse, men dens script må ikke bruges til at validere C/D. `session15-rytter-v1` er tilbagetrukket. Der er ikke oprettet et nyt versionsmærke.
-- Den første destinationskørsel rapporterede godkendte foldede vinger og manglende montering. Årsag og rettelse er dokumenteret i [monteringscheckpointet](session16-monteringsrettelse.md). Rettelsen er lokalt valideret, men en fornyet destinationskørsel er ikke udført. Lokal validering og CI er ikke en destinationsgodkendelse.
+- Den første destinationskørsel rapporterede godkendte foldede vinger og manglende montering. Efter monteringsrettelsen rapporterer den nonstokastiske instans, at en sadlet drage fungerer, men at sadlede og usadlede drager ikke kunne skelnes, og at de aerielle vingerødder virker løsrevne. Årsag og rettelse er dokumenteret i [monteringscheckpointet](session16-monteringsrettelse.md), mens farvemarkering og vingemålinger er dokumenteret i [checkpointet for sadel og vinger](session16-sadel-og-vinger.md). Den endelige revision er lokalt valideret, men en fornyet destinationskørsel er ikke udført. Lokal validering og CI er ikke en destinationsgodkendelse.
 
 ## Kør på destinationsmaskinellen
 
 Standardforløbet bruger én offerbar testverden og opretter ingen sikkerhedskopi. Brug ikke standardforløbet for en værdifuld verden. Tilvalget `--sikkerhedskopi` hører til et separat forløb, hvor hele verdenen skal bevares.
 
-Når CI for den endelige gren med scriptrevision `e8a6f18f14fda924604c43f0ff8518283a25173d` er bestået, køres følgende samlede kommando i en terminal. Den opretter en entydig midlertidig fil, henter scriptet med fuld commit-SHA, kontrollerer scriptets SHA-256 og starter forløbet:
+Når CI for den endelige gren med scriptrevision `803a4fe0994823a2a49bc545f8c290ae31b5fd10` er bestået, køres følgende samlede kommando i en terminal. Den opretter en entydig midlertidig fil, henter scriptet med fuld commit-SHA, kontrollerer scriptets SHA-256 og starter forløbet:
 
 ```sh
 SCRIPT=$(mktemp /tmp/dragemod-destination-XXXXXX.sh) &&
-curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/e8a6f18f14fda924604c43f0ff8518283a25173d/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
-printf '%s  %s\n' '2608c252a6273f4c9aab0f78e3a747c95f8085e53a40a222069814318e6b5742' "$SCRIPT" | sha256sum -c - &&
+curl -fsSL https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/803a4fe0994823a2a49bc545f8c290ae31b5fd10/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh -o "$SCRIPT" &&
+printf '%s  %s\n' 'b9394ef06246cdacc26f3d05bd02e56953f12d4f18af3d7c5539a5a33b315fd4' "$SCRIPT" | sha256sum -c - &&
 sh "$SCRIPT"
 ```
 
@@ -39,9 +39,9 @@ Før Luanti starter, skal terminaluddata indeholde disse linjer:
 
 ```text
 Installerede programfiler og moddata matcher det verificerede arkiv.
-Dragemod-version: b483f2ea8eecb2ced4b88e99249b345acc983f1c
-Dragemod-arkiv SHA-256: 8d46ade8b33d661e271e49468c7dcbdf31f0980dcd9338dab5865fcb3d0987aa
-Luanti startes nu med dragemod-version b483f2ea8eecb2ced4b88e99249b345acc983f1c...
+Dragemod-version: 631670c68fb60e8bf105701a4930335069d81418
+Dragemod-arkiv SHA-256: 2ba0b25d6d5d28368c9992251ccecdbb3934de475e8ea09111f91476a73b5a12
+Luanti startes nu med dragemod-version 631670c68fb60e8bf105701a4930335069d81418...
 ```
 
 Scriptet sammenligner `init.lua`, `movement.lua`, `gait.lua`, `mod.conf`, `README.md`, `LICENSE`, `locale`, `textures`, `models` og den kreative testudvidelse med det downloadede arkiv før start.
@@ -61,14 +61,14 @@ Scriptet udfører følgende trin:
 
 ## Nødvendig visuel handling inden for fire billeder
 
-Følg alle trin i den rækkefølge, som scriptet også viser før start. Luantis standardtaster er verificeret mod commit `d4692a50d06084b2ad422a8c6b050693563225af`. Hvis destinationsmaskinellen bruger ændrede taster, udføres de tilsvarende handlinger med de ændrede taster, og afvigelsen registreres.
+Følg alle trin nedenfor i den angivne rækkefølge. Scriptet viser en kortere oversigt før start. Luantis standardtaster er verificeret mod commit `d4692a50d06084b2ad422a8c6b050693563225af`. Hvis destinationsmaskinellen bruger ændrede taster, udføres de tilsvarende handlinger med de ændrede taster, og afvigelsen registreres.
 
-1. Find den tæmmede og sadlede startdrage nær startpositionen, og notér antallet af startdrager. Hold tom hånd, højreklik på en foldet vinge, og kontrollér at montering sker. Højreklik igen for at stige ned. Højreklik derefter på kroppen, og kontrollér montering igen. Hvis et af forsøgene fejler, stands og registrér forskellen før billeder tages.
-2. Brug `C` for tredjepersonskamera. Stå ved dragen i neutral jordstilling, og tag første skærmbillede med `F12` bagfra. Kontrollér inderste vingespidser, vingernes forbindelse til skulderområdet, et eventuelt X-formet kryds samt hale og hals/hoved.
-3. Gå og drej. Tag andet `F12`-skærmbillede fra siden under gang. Kontrollér benkæder, terrestrisk stilling, eventuel vinge–ben-gennemtrængning og halen i den målte gangfase.
-4. Brug `E` for flyvning, mellemrum for at stige og venstre Shift for at synke. Tag tredje `F12`-skærmbillede i en vingefase med synlig rytter. Kontrollér rytterens kontakt med ryggen, vertikal følge, kameraafstand og vingernes forbindelse til kroppen.
-5. Tag fjerde og sidste `F12`-skærmbillede i en anden vingefase, fortrinsvis hvor vingen tidligere dækkede rytteren. Hvis rytteren stadig er skjult, er observationen uafklaret og ikke accepteret. Notér den synlige vingefase uden at optage ekstra billeder.
-6. Afslut Luanti efter højst fire skærmbilleder. Kontaktark og manifest oprettes derefter automatisk.
+1. Find den tæmmede og sadlede startdrage nær startpositionen, og notér antallet af startdrager før flere drager oprettes. Kontrollér at startdragens halsbånd er guldfarvet. Hold tom hånd, højreklik på en foldet vinge, og kontrollér at montering sker. Højreklik igen for at stige ned. Højreklik derefter på kroppen, kontrollér montering, og stig ned igen. Hvis et af forsøgene fejler, stands og registrér forskellen før billeder tages.
+2. Åbn kreativbeholdningen med `I`, vælg `Drageæg`, og placér én ekstra drage på fast grund et par blokke fra startdragen. Hold ikke snig nede under placering, for det ville frembringe en vild drage. Luk beholdningen med `I` igen. Den ekstra drage skal være tæmmet uden sadel og have rødt halsbånd. Notér det nye totale antal drager.
+3. Brug `C` for tredjepersonskamera. Placér kameraet, så begge halsbånd og dragernes jordstilling kan ses samtidig, og tag første `F12`-skærmbillede. Kontrollér farveforskellen mellem rød og guld, inderste vingespidser, vingernes forbindelse til skulderområdet, et eventuelt X-formet kryds samt hale og hals/hoved. Hvis begge farver ikke kan ses, er farveobservationen uafklaret; tag ikke et ekstra billede.
+4. Montér startdragen med tom hånd, gå og drej, og tag andet `F12`-skærmbillede fra siden under gang. Kontrollér benkæder, terrestrisk stilling, eventuel vinge–ben-gennemtrængning og halen i den målte gangfase.
+5. Brug `E` for flyvning, mellemrum for at stige og venstre Shift for at synke. Tag tredje `F12`-skærmbillede i en vingefase med synlig rytter. Kontrollér rytterens kontakt med ryggen, vertikal følge, kameraafstand og vingernes forbindelse til kroppen. Vurdér det accepterede kompromis mellem åbne vingerødder og vingeender gennem ryggen.
+6. Tag fjerde og sidste `F12`-skærmbillede i en anden vingefase, fortrinsvis hvor vingen tidligere dækkede rytteren. Hvis rytteren stadig er skjult, er observationen uafklaret og ikke accepteret. Notér den synlige vingefase uden at optage ekstra billeder. Afslut Luanti efter højst fire skærmbilleder; kontaktark og manifest oprettes derefter automatisk.
 
 De gamle `Elyra`/`tail1`-observationer stammer fra et andet modelgrundlag. De to jordbilleder skal bruges til at genmåle halen på C/D, før en kollision rapporteres som en resterende destinationsfejl. Numeriske kontaktpar er ikke i sig selv bevis for synlig gennemtrængning.
 
@@ -89,7 +89,7 @@ Det afledte resultat oprettes i en entydig mappe:
 ~/.var/app/org.luanti.luanti/.minetest/dragemod-validering-XXXXXX/kontaktark/manifest.json
 ```
 
-Scriptet udskriver de faktiske stier samt de anvendte originalers stier. Vedlæg kun det afledte `kontaktark.png` og `manifest.json` i tilbagemeldingen til orkestreringen. Tilføj den viste modcommit, destinationsscriptets revision, antallet af observerede startdrager, resultaterne af montering på vinge og krop samt afstigning, de fire vingefaser, haleobservationen og eventuelle uafklarede rytter- eller vingeobservationer. Upload ikke originaler, adgangskoder eller fulde logge.
+Scriptet udskriver de faktiske stier samt de anvendte originalers stier. Vedlæg kun det afledte `kontaktark.png` og `manifest.json` i tilbagemeldingen til orkestreringen. Tilføj den viste modcommit, destinationsscriptets revision, antallet af observerede startdrager før og efter den ekstra drage, resultaterne af montering på vinge og krop samt afstigning, sammenligningen mellem rød og guld, de målte jord- og flyvefaser, haleobservationen, det aerielle vingekompromis og eventuelle uafklarede rytter- eller vingeobservationer. Upload ikke originaler, adgangskoder eller fulde logge.
 
 Manifestet registrerer originalernes filnavne, dimensioner og SHA-256 samt resultatets SHA-256. De afledte filer får filadgang 600, og deres mapper får mappeadgang 700.
 
@@ -97,6 +97,6 @@ Manifestet registrerer originalernes filnavne, dimensioner og SHA-256 samt resul
 
 - Modarkivets kontrolsum er bekræftet ved to identiske hentninger.
 - Skalsyntaks, destinationsattrap, automatisk scriptattrap og `git diff --check` er bestået for scriptpinnet.
-- Monteringsrettelsen `b483f2ea8eecb2ced4b88e99249b345acc983f1c` har bestået lokale enheds-, model- og integrationskontroller. CI for den endelige gren med scriptrevision `e8a6f18f14fda924604c43f0ff8518283a25173d` skal være bestået før kommandoen ovenfor køres.
-- Den første destinationskørsel godkendte foldede vinger, men montering fejlede. Den nye revisions montering på vinge og krop, afstigning, entitetsantal, rytterkontakt, kameraafstand, vinger, terrestriske stillinger og visuelle haleobservation skal valideres på destinationsmaskinellen.
+- Modcommit `631670c68fb60e8bf105701a4930335069d81418` med monteringsrettelse og sadelmarkering har bestået lokale kontroller af enheder, model, integration og visuelle forhold. CI for den endelige gren med scriptrevision `803a4fe0994823a2a49bc545f8c290ae31b5fd10` skal være bestået før kommandoen ovenfor køres.
+- Den første destinationskørsel godkendte foldede vinger, men montering fejlede. En senere observation bekræftede ridning med sadel. Den endelige revisions montering på vinge og krop, afstigning, entitetsantal, farveforskel mellem rød og guld, rytterkontakt, kameraafstand, aerielle vingerødder, terrestriske stillinger og visuelle haleobservation skal valideres på destinationsmaskinellen.
 - Ingen destinationslukning eller nyt versionsmærke må registreres, før de nye afledte billeder og manifester er vurderet.
