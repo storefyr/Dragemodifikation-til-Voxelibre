@@ -2,7 +2,7 @@
 
 ## Status
 
-- Den nonstokastiske instans rapporterer, at montering nu virker, når dragen har sadel. Beskeden om påkrævet sadel blev overset, fordi tydelige blå og grønne pile samtidig var synlige. Pilernes kilde er ikke identificeret.
+- Den nonstokastiske instans rapporterer, at montering nu virker, når dragen har sadel. Beskeden om påkrævet sadel blev overset, fordi tydelige blå og grønne pile samtidig var synlige. Den tidligere kildeundersøgelse er lukket, fordi observationen ikke længere er aktuel; der er intet åbent pilepunkt.
 - Sadlede og usadlede tæmmede drager kunne ikke skelnes visuelt. Halsbåndet bruger nu rød tekstur uden sadel og guldfarvet tekstur med sadel. Der er ikke tilføjet ny sadlegeometri.
 - Den nonstokastiske instans rapporterer løsrevede vingerødder under flyvning, men foretrækker åbne mellemrum frem for vingeender gennem ryggen. De direkte målinger berettiger ikke en ny spekulativ geometriændring. C/D bevares derfor.
 - Lokal validering er bestået. Destinationsvalidering af den endelige revision, rytter-frame 15, halen og det aerielle kompromis er stadig åben. Der er ikke oprettet et nyt versionsmærke.
@@ -11,7 +11,7 @@
 
 Det uploadede billede `Løsrevede vinger.jpg` er på 27.483 bytes med SHA-256 `bdccdc834335a07d845e38eb6d77c60203e35992b2dbb5ed7aa5c657155c1aa2`. Det viser en rød halsring og himmelmellemrum på begge sider af kroppen. Billedet indeholder ingen fysisk sadlegeometri og ingen identificerbare blå eller grønne pile. Originalen er ikke kopieret til depotet.
 
-Den tidligere visuelle pijleundersøgelse fandt ingen pile, markeringsbokse eller monteringsikoner med deaktiveret sigtekorn og grundlæggende fejlsøgning. Resultatet kan ikke bruges til at tilskrive pilene selectionboxen eller monteringsfunktionen.
+Den tidligere visuelle pijleundersøgelse fandt ingen pile, markeringsbokse eller monteringsikoner med deaktiveret sigtekorn og grundlæggende fejlsøgning. Resultatet kan ikke bruges til at tilskrive pilene selectionboxen eller monteringsfunktionen. Den nonstokastiske instans har senere oplyst, at kilderne ikke længere er aktuelle. Den historiske observation bevares derfor kun som proveniens og ikke som et åbent arbejdspunkt.
 
 ## Sadelmarkering
 
