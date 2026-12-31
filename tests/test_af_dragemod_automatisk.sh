@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-automatisk-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=b483f2ea8eecb2ced4b88e99249b345acc983f1c
+MOD_SHA=631670c68fb60e8bf105701a4930335069d81418
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
 COMMAND_LOG="$WORK/commands.log"
