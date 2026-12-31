@@ -311,6 +311,43 @@ local function find_start_dragon(player)
 	return nil, nil
 end
 
+local function execute_visual_click_check(player, player_name)
+	local player_pos = player:get_pos()
+	local regression_center = {
+		x = math.floor(player_pos.x) + 20,
+		y = math.floor(player_pos.y),
+		z = math.floor(player_pos.z) + 20,
+	}
+	local regression_object, regression_entity = spawn_dragon(regression_center)
+	regression_entity.tamed = true
+	regression_entity.owner = player_name
+	regression_entity._saddle = true
+	regression_object:set_yaw(0)
+	player:set_wielded_item(ItemStack(""))
+	local visual_pos = regression_entity._visual:get_pos()
+	local wing_target = {x = visual_pos.x - 3, y = visual_pos.y + 4.5, z = visual_pos.z}
+	local ray = minetest.raycast(
+		{x = wing_target.x, y = wing_target.y, z = wing_target.z + 12},
+		wing_target,
+		true,
+		false
+	)
+	local hit = nil
+	for pointed in ray do
+		if pointed.type == "object" then
+			hit = pointed.ref
+			break
+		end
+	end
+	assert(hit == regression_entity._visual, "Vingepunktet ramte ikke den synlige dragemodel")
+	regression_entity._visual:right_click(player)
+	assert(regression_entity.driver == player, "Højreklik på den synlige model monterede ikke spilleren")
+	regression_entity._visual:right_click(player)
+	assert(regression_entity.driver == nil, "Højreklik på den synlige model afmonterede ikke spilleren")
+	assert(player:get_attach() == nil, "Spilleren er stadig vedhæftet efter afstigning fra modellen")
+	regression_object:remove()
+end
+
 local function execute_player_checks(player, attempts)
 	attempts = attempts or 0
 	local phase = test_storage:get_int("genindlogging_fase")
@@ -358,6 +395,9 @@ local function execute_player_checks(player, attempts)
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
 		assert(not start_entity.driver, "Startdragen har en fastlåst rytter før montering")
 		assert(player:get_attach() == nil, "Spilleren er vedhæftet før montering")
+		if minetest.settings:get("dragemod_test_expected_mesh") == "dragemod_drage.b3d" then
+			execute_visual_click_check(player, player_name)
+		end
 		if phase == 0 then
 			start_entity._genindlogging_test_id = "bevaret-startdrage"
 		elseif phase == 1 then

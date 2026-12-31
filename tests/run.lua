@@ -1128,6 +1128,36 @@ test("ejer kan montere sadel, stige op og stige ned", function()
 	assert_near(player.eye_offset_third_front.z, -5)
 end)
 
+test("synlig model videresender ét højreklik til dragen", function()
+	local definition = minetest.registered_entities[VISUAL_NAME]
+	local properties = definition.initial_properties
+	assert_equal(properties.pointable, true)
+	assert_equal(properties.selectionbox.rotate, true)
+	local expected = {-7.406, 0.693, -9.231, 7.406, 6.967, 6.933}
+	for index, value in ipairs(expected) do
+		assert_near(properties.selectionbox[index], value)
+	end
+	local dragon = make_dragon()
+	dragon.tamed = true
+	dragon.owner = "spiller"
+	dragon._saddle = true
+	dragon.do_custom(dragon, 0)
+	local player = make_player("spiller")
+	local calls = 0
+	dragon.object.right_click = function(_, clicker)
+		calls = calls + 1
+		mob_definition.on_rightclick(dragon, clicker)
+	end
+	local visual_entity = dragon._visual:get_luaentity()
+	definition.on_rightclick(visual_entity, player)
+	assert_equal(calls, 1)
+	assert_equal(dragon.driver, player)
+	definition.on_rightclick(visual_entity, player)
+	assert_equal(calls, 2)
+	assert_equal(dragon.driver, nil)
+	assert_equal(player:get_attach(), nil)
+end)
+
 test("ridning ændrer ikke spillerens FOV", function()
 	local dragon = make_dragon()
 	dragon.tamed = true

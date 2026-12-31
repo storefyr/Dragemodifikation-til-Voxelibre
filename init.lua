@@ -291,7 +291,7 @@ minetest.register_entity(VISUAL_NAME, {
 	initial_properties = {
 		physical = false,
 		collide_with_objects = false,
-		pointable = false,
+		pointable = true,
 		static_save = false,
 		visual = "mesh",
 		mesh = "dragemod_drage.b3d",
@@ -299,8 +299,15 @@ minetest.register_entity(VISUAL_NAME, {
 		textures = {"dragemod_drage.png"},
 		use_texture_alpha = true,
 		collisionbox = {0, 0, 0, 0, 0, 0},
-		selectionbox = {0, 0, 0, 0, 0, 0},
+		selectionbox = {-7.406, 0.693, -9.231, 7.406, 6.967, 6.933, rotate = true},
 	},
+	on_rightclick = function(self, clicker)
+		local parent = self.object:get_attach()
+		local dragon = parent and parent:get_luaentity()
+		if dragon and dragon.name == DRAGON_NAME then
+			parent:right_click(clicker)
+		end
+	end,
 	on_step = function(self, dtime)
 		local parent = self.object:get_attach()
 		if not parent then
