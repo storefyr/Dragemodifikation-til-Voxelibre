@@ -8,6 +8,7 @@ Produktionskandidaten bruger nu egen `visual_size = {x = 1.25, y = 1.25, z = 1.2
 
 ## Proveniens
 
+- Implementering: `d1898a2443df119bcd000e9b9c3eb29d6f51e891` med codeload-arkiv SHA-256 `1c9a390dcf632578fecd1da5d3663caadf63fba38d0532023060404ec6e11130`.
 - Grundlag: PR #17-head `8e2b2209aedc26fa56ebc71bc8bafdd55078f584` med de ændringer, som dette checkpoint dokumenterer.
 - Luanti: 5.18.1-3 anylinux x86_64 med arkivkontrolsum kontrolleret af testrammen.
 - VoxeLibre: `4492ce6ff8d856daa4567abe2ea689f4e7a39842` med arkivkontrolsum kontrolleret af testrammen.
@@ -96,7 +97,7 @@ Originalerne ligger uden for depotet under bevisidentifikation `dragemod-session
 - `sh tests/integration/run.sh`: to integrationssessioner med automatisk klient bestået, inklusive startdragens egen og effektive halsbåndsskalering.
 - Lua- og skalsyntaks, Pythonkompilering og `git diff --check` er bestået.
 
-De tre fulde integrationsforløb i CI afventer overførsel. Implementeringens endelige commitidentifikator og installationsarkivets kontrolsum fastlåses i et efterfølgende checkpoint før destinationskørsel.
+De tre fulde integrationsforløb i CI afventer den endelige overførsel. Implementeringens commitidentifikator og installationsarkivets kontrolsum er fastlåst ovenfor. Destinationsvejledningens scriptrevision registreres i en efterfølgende dokumentationsindskrivning.
 
 ## Åben status
 

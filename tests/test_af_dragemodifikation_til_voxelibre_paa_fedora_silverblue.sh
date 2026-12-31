@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=663493ac3fe6e55739b896849e6a2938f996f88b
+MOD_SHA=d1898a2443df119bcd000e9b9c3eb29d6f51e891
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -147,6 +147,8 @@ run_script > "$WORK/foerste-koersel.log"
 grep -q '^Formål:' "$WORK/foerste-koersel.log"
 grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
 grep -Fq 'Validering i Luanti:' "$WORK/foerste-koersel.log"
+grep -Fq 'første skærmbillede med F12 i trekvart' "$WORK/foerste-koersel.log"
+grep -Fq 'andet skærmbillede med F12' "$WORK/foerste-koersel.log"
 grep -Fq 'Ingen nye skærmbilleder blev fundet.' "$WORK/foerste-koersel.log"
 USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
 WORLD="$USER_PATH/worlds/dragemod"
