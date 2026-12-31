@@ -46,6 +46,26 @@ Orkestreringen skal holde alle skriveværktøjer låst og først åbne dem efter
 
 Lag 2 er den uafhængige online CI-kontrol. Den køres med `GH_TOKEN` og må ikke erstattes af sessionens lokale attestation.
 
+## Vibe AppImage-aktivering
+
+`scripts/vibe_app_server_preflight.sh` er den eksterne sessionstarter for Vibe AppImage. Den kræver `python3`, `git` og en godkendt `gh`. Før aktivering kontrolleres den med:
+
+```sh
+/var/home/cric/Dragemodifikation-til-Voxelibre/scripts/vibe_app_server_preflight.sh --preflight-only
+```
+
+Testtilstanden opretter en reel sessiongren og attestation, men starter ikke app-serveren. Forventet output begynder med `Preflight bestået` og viser sessions-ID, gren og logsti. Ved fejl forbliver Vibe lukket, og den viste log skal læses.
+
+Angiv derefter dette script med absolut sti som **App-server launch command** under Debug:
+
+```text
+/var/home/cric/Dragemodifikation-til-Voxelibre/scripts/vibe_app_server_preflight.sh
+```
+
+Tilføj ikke `--multiplex`. Wrapperen kører preflight med output til `~/.local/state/vibe-preflight` og erstatter derefter sig selv med `./vibe-app-server` fra den bundled mappe. JSON-RPC på stdout og app-serverens argumenter bevares.
+
+Luk Vibe helt, kontrollér at den gamle `vibe-app-server` er stoppet, og start AppImage igen. En eksisterende server må ikke genbruges under aktiveringen. Hver efterfølgende app-serverstart opretter et nyt sessions-ID, en ny `vibe/app-server-…`-gren og en ny attestation.
+
 ## Checkpointvedligeholdelse
 
 Hver arbejdsgang skal afsluttes med:
