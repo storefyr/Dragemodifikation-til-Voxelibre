@@ -13,17 +13,21 @@ jobs:
         with:
           fetch-depth: 0
       - name: Installér afprøvningsværktøjer
-        run: sudo apt-get update && sudo apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth
+        run: sudo apt-get update && sudo apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth gh
       - name: Kontrollér syntaks
         run: |
           sh -n scripts/install.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh scripts/afproev-dragemod-automatisk.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/test_af_dragemod_automatisk.sh tests/integration/run.sh tests/model/run.sh tests/visual/run.sh
           luac5.1 -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua tests/visual/worldmods/dragemod_visualtest/init.lua
           python3 -c 'import pathlib; compile(pathlib.Path("tests/visual/validate.py").read_text(encoding="utf-8"), "tests/visual/validate.py", "exec")'
-      - name: Kontrollér resilient genoptagelse
+      - name: Kontrollér PR-grundleje offline
         run: |
           python3 -m py_compile scripts/pr_grundleje_kontrol.py tests/test_pr_grundleje_kontrol.py
           python3 tests/test_pr_grundleje_kontrol.py
           python3 scripts/pr_grundleje_kontrol.py --offline
+      - name: Kontrollér PR-grundleje online
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/pr_grundleje_kontrol.py --no-fetch
       - name: Kør enhedsafprøvninger
         run: lua5.1 tests/run.lua
       - name: Validér numerisk model og gangdata

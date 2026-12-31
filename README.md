@@ -153,7 +153,7 @@ Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller p
 
 ## Genoptagelse efter sessionsterminering
 
-Før nye ændringer køres `python3 scripts/pr_grundleje_kontrol.py`. Kontrollen standser ved manglende PR-forfædre, flyttede registrerede PR-heads, uregistrerede åbne PR'er og tilbagetrukne heads. `docs/projekt-checkpoint.json` fastlægger det integrerede udgangspunkt, mens [docs/genoptagelse.md](docs/genoptagelse.md) beskriver vedligeholdelse og offline CI-kontrol. En checkpointredigering må ikke bruges til at omgå en versionsfejl.
+Nye sessioner skal starte med `python3 scripts/pr_grundleje_kontrol.py --start SESSION_ID --branch vibe/opgave-suffix`. Orkestreringen må først åbne skriveværktøjerne efter en bestået `--verify-start SESSION_ID`. Kontrollen standser ved manglende PR-forfædre, flyttede registrerede PR-heads, uregistrerede åbne PR'er, tilbagetrukne heads og ændringer efter attesteringen. `docs/projekt-checkpoint.json` fastlægger udgangspunktet, mens [docs/genoptagelse.md](docs/genoptagelse.md) beskriver den eksterne værktøjslås og de uafhængige offline og online CI-kontroller. En checkpointredigering må ikke bruges til at omgå en versionsfejl.
 
 ## Resurselet billedanalyse
 

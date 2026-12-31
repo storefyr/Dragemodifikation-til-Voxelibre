@@ -29,7 +29,22 @@ Offline kontrollen bruger kun checkpointets registrerede poster og kræver hverk
 python3 scripts/pr_grundleje_kontrol.py --offline
 ```
 
-CI kører denne offline kontrol, så en senere omskrivning ikke stille kan fjerne de integrerede rettelser. Online kontrollen er stadig nødvendig før genoptagelse, fordi offline tilstand ikke kan opdage nye åbne PR'er.
+CI kører både offline og online kontrol. Offline kontrollen opdager fjernede registrerede forfædre, mens online kontrollen med `GH_TOKEN` også opdager nye og flyttede åbne PR'er. Jobbet `test` skal være påkrævet som statuscheck før integration.
+
+## Sessionstart og orkestreringslås
+
+Lag 1 begynder med en entydig sessionsidentifikation og en ny `vibe/`-gren:
+
+```sh
+python3 scripts/pr_grundleje_kontrol.py --start SESSION_ID --branch vibe/opgave-suffix
+python3 scripts/pr_grundleje_kontrol.py --verify-start SESSION_ID
+```
+
+`--start` kræver en ren arbejdsmappe og en bestået online kontrol, før grenen oprettes. Attestationen skrives som `.git/dragemod-session-SESSION_ID.json` med filadgang 600. Den registrerer checkpoint-hash, base-HEAD, gren og øjebliksbilledet af åbne PR'er.
+
+Orkestreringen skal holde alle skriveværktøjer låst og først åbne dem efter en bestået `--verify-start`. Verificeringen afviser snavset arbejdsmappe samt ændret HEAD, gren, checkpoint eller PR-snapshot. Depotet kan levere attestationen og verificeringen, men kan ikke selv håndhæve orkestreringens eksterne værktøjslås.
+
+Lag 2 er den uafhængige online CI-kontrol. Den køres med `GH_TOKEN` og må ikke erstattes af sessionens lokale attestation.
 
 ## Checkpointvedligeholdelse
 

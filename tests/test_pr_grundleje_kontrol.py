@@ -1,5 +1,7 @@
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -89,6 +91,143 @@ class GrundlejeKontrolTest(unittest.TestCase):
         self.assertEqual([pr["number"] for pr in offline], [14, 15, 16])
         errors = grundleje.valider(self.checkpoint, self.head, offline, [])
         self.assertEqual(errors, [])
+
+
+class SessionStartTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="dragemod-session-start-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = pathlib.Path(self.temp.name) / "repo"
+        self.root.mkdir()
+        self.git(["init", "-b", "main"])
+        self.git(["config", "user.name", "Test"])
+        self.git(["config", "user.email", "test@example.invalid"])
+        required = []
+        for number in (14, 15, 16):
+            path = self.root / f"pr{number}.txt"
+            path.write_text(str(number), encoding="utf-8")
+            self.git(["add", path.name])
+            self.git(["commit", "-m", f"PR {number}"])
+            sha = self.git(["rev-parse", "HEAD"]).stdout.strip()
+            required.append(
+                {
+                    "pr": number,
+                    "branch": "main",
+                    "sha": sha,
+                    "formaal": f"Testgrundlag {number}",
+                }
+            )
+        self.checkpoint = {
+            "format": 1,
+            "depot": "test/depot",
+            "standardgren": "main",
+            "aktuel_pr": 17,
+            "base_pr": 16,
+            "krævede_pr": required,
+            "tilbagetrukne_heads": [],
+        }
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "projekt-checkpoint.json").write_text(
+            json.dumps(self.checkpoint), encoding="utf-8"
+        )
+        (self.root / "scripts").mkdir()
+        script = ROOT / "scripts" / "pr_grundleje_kontrol.py"
+        (self.root / "scripts" / script.name).write_text(script.read_text(encoding="utf-8"), encoding="utf-8")
+        self.git(["add", "."])
+        self.git(["commit", "-m", "Checkpoint"])
+        self.head = self.git(["rev-parse", "HEAD"]).stdout.strip()
+        self.git(["remote", "add", "origin", str(self.root)])
+        self.open_prs = [
+            {"number": item["pr"], "headRefName": item["branch"], "headRefOid": item["sha"]}
+            for item in required
+        ]
+        self.open_prs.append({"number": 17, "headRefName": "vibe/aktuel", "headRefOid": self.head})
+        fake_bin = pathlib.Path(self.temp.name) / "bin"
+        fake_bin.mkdir()
+        fake_gh = fake_bin / "gh"
+        fake_gh.write_text(
+            "#!/usr/bin/env python3\nimport os\nprint(os.environ['FAKE_GH_OUTPUT'])\n",
+            encoding="utf-8",
+        )
+        fake_gh.chmod(0o755)
+        self.env = os.environ.copy()
+        self.env["PATH"] = str(fake_bin) + os.pathsep + self.env["PATH"]
+        self.oppdater_gh()
+
+    def git(self, arguments):
+        result = subprocess.run(
+            ["git", *arguments],
+            cwd=self.root,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        return result
+
+    def oppdater_gh(self):
+        self.env["FAKE_GH_OUTPUT"] = json.dumps(self.open_prs)
+
+    def run_cli(self, *arguments):
+        return subprocess.run(
+            [sys.executable, str(self.root / "scripts" / "pr_grundleje_kontrol.py"), *arguments],
+            cwd=self.root,
+            env=self.env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+    def start(self, session="session01", branch="vibe/test-suffix"):
+        result = self.run_cli("--start", session, "--branch", branch, "--no-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def test_start_opretter_gren_og_verificerbar_attestation(self):
+        self.start()
+        branch = self.git(["branch", "--show-current"]).stdout.strip()
+        self.assertEqual(branch, "vibe/test-suffix")
+        path = self.root / ".git" / "dragemod-session-session01.json"
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["base_head"], self.head)
+        self.assertEqual(data["branch"], branch)
+        self.assertEqual(len(data["checkpoint_sha256"]), 64)
+        self.assertEqual(data["aabne_pr"][-1]["pr"], 17)
+        result = self.run_cli("--verify-start", "session01", "--no-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("attestation verificeret", result.stdout)
+
+    def test_verify_afviser_aendret_head(self):
+        self.start()
+        (self.root / "aendring.txt").write_text("ny", encoding="utf-8")
+        self.git(["add", "aendring.txt"])
+        self.git(["commit", "-m", "Ændret HEAD"])
+        result = self.run_cli("--verify-start", "session01", "--no-fetch")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("HEAD er ændret", result.stderr)
+
+    def test_verify_afviser_aendret_pr_snapshot(self):
+        self.start()
+        self.open_prs.append({"number": 18, "headRefName": "vibe/ny", "headRefOid": self.head})
+        self.oppdater_gh()
+        result = self.run_cli("--verify-start", "session01", "--no-fetch")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("åbne PR'er er ændret", result.stderr)
+
+    def test_start_afviser_beskadiget_arbejdsmappe(self):
+        (self.root / "kladde.txt").write_text("ikke committet", encoding="utf-8")
+        result = self.run_cli(
+            "--start", "session02", "--branch", "vibe/kladder-suffix", "--no-fetch"
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ren", result.stderr)
+        branches = self.git(["branch", "--list", "vibe/kladder-suffix"]).stdout.strip()
+        self.assertEqual(branches, "")
+        self.assertFalse((self.root / ".git" / "dragemod-session-session02.json").exists())
 
 
 if __name__ == "__main__":
