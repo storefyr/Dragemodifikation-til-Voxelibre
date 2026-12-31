@@ -300,13 +300,11 @@ def main(argv=None):
             return verify_session(ROOT, checkpoint, args.checkpoint, args)
         if args.offline:
             open_prs = offline_pr(checkpoint)
+            head = koer(ROOT, ["git", "rev-parse", "HEAD"]).stdout.strip()
+            missing = manglende_forfaedre(ROOT, checkpoint, open_prs)
+            errors = valider(checkpoint, head, open_prs, missing)
         else:
-            if not args.no_fetch:
-                hent_grundlag(ROOT, checkpoint)
-            open_prs = hent_aabne_pr(ROOT, checkpoint)
-        head = koer(ROOT, ["git", "rev-parse", "HEAD"]).stdout.strip()
-        missing = manglende_forfaedre(ROOT, checkpoint, open_prs)
-        errors = valider(checkpoint, head, open_prs, missing)
+            open_prs, head, errors = online_state(ROOT, checkpoint, args.no_fetch)
         if errors:
             vis_fejl(errors)
             return 1

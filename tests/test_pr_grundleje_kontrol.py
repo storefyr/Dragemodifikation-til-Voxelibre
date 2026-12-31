@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import pathlib
@@ -93,7 +94,7 @@ class GrundlejeKontrolTest(unittest.TestCase):
         errors = grundleje.valider(self.checkpoint, self.head, offline, [])
         self.assertEqual(errors, [])
 
-    def test_aktuel_pr_gren_hentes_foer_forfaderkontrol(self):
+    def test_online_hovedsti_henter_aktuel_pr_gren_foer_forfaderkontrol(self):
         open_prs = self.open_prs()
         calls = []
 
@@ -111,11 +112,12 @@ class GrundlejeKontrolTest(unittest.TestCase):
 
         with mock.patch.object(
             grundleje, "hent_aabne_pr", return_value=open_prs
-        ), mock.patch.object(grundleje, "koer", side_effect=fake_koer):
-            _, head, errors = grundleje.online_state(ROOT, self.checkpoint, False)
+        ), mock.patch.object(grundleje, "koer", side_effect=fake_koer), mock.patch(
+            "sys.stdout", new=io.StringIO()
+        ):
+            result = grundleje.main([])
 
-        self.assertEqual(head, self.head)
-        self.assertEqual(errors, [])
+        self.assertEqual(result, 0)
 
 
 class SessionStartTest(unittest.TestCase):

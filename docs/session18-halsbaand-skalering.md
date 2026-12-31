@@ -4,7 +4,7 @@
 
 Session16s visuelle accept af halsbåndets egen skala 3 er tilbagetrukket. De efterfølgende destinationsobservationer og Session18s direkte billedkontrol viser en løs rektangulær ramme ved store skalaer.
 
-Produktionskandidaten bruger nu egen `visual_size = {x = 1.25, y = 1.25, z = 1.25}`. Den synlige dragemodel bruger skala 3 på hver akse, så den registrerede effektive skalering er 3,75. Kandidaten er accepteret i den lokale testramme. Destinationsgodkendelse er stadig åben.
+Produktionskandidaten bruger nu egen `visual_size = {x = 1.25, y = 1.25, z = 1.25}`. Den synlige dragemodel bruger skala 3 på hver akse, så den registrerede effektive skalering er 3,75. Kandidaten er accepteret i den lokale testramme. Den nonstokastiske instans har efterfølgende godkendt visuelt alt for version `d1898a2443df119bcd000e9b9c3eb29d6f51e891`; den samlede destinationsafgørelse og dens bevisafgrænsning er registreret i [Session18s destinationsgodkendelse](session18-destinationsgodkendelse.md).
 
 ## Proveniens
 
@@ -100,8 +100,9 @@ Originalerne ligger uden for depotet under bevisidentifikation `dragemod-session
 
 CI for implementering og destinationsscripts bestod på head `469e09406cf17db8b24d3c8f6dfb7f28ea547445`: [pushkørsel 53045630574](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/53045630574) og [PR-kørsel 53045635163](https://github.com/storefyr/Dragemodifikation-til-Voxelibre/actions/runs/53045635163). Begge omfattede nær, fjern og opgraderet genindlogging. En efterfølgende indskrivning ændrer kun denne status og ingen programmel- eller scriptfiler. Implementeringens commitidentifikator, installationsarkivets kontrolsum og destinationsscriptets revision er fastlåst ovenfor. Den samlede kommando og acceptkriterierne findes i [destinationsvejledningen](session18-destination-validering.md).
 
-## Åben status
+## Afsluttet status
 
-- Destinationsmaskinellen skal validere den fastlåste produktionskandidat med registreret commitidentifikator, teksturens kontrolsummer, kamera og effektiv skalering.
-- Lokal billedkontrol er ikke destinationsbevis.
-- Pull request #17 forbliver et udkast, mens destinationsvalideringen og de øvrige registrerede visuelle emner er åbne.
+- Den nonstokastiske instans har godkendt visuelt alt for den fastlåste version `d1898a2443df119bcd000e9b9c3eb29d6f51e891`.
+- Den samlede afgørelse lukker også de øvrige registrerede visuelle emner for denne version uden at tilføje nye separate billedobservationer.
+- Pull request #17 er ikke længere blokeret af destinationsvalidering eller visuelle restpunkter. Den separate preflight for Vibe app-serveren er ikke omfattet af den visuelle godkendelse.
+- Afgørelsens bevisafgrænsning findes i [Session18s destinationsgodkendelse](session18-destinationsgodkendelse.md).

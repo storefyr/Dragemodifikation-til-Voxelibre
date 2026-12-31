@@ -1,5 +1,7 @@
 # Session18: Destinationsvalidering af halsbånd
 
+> **Afsluttet status:** Den nonstokastiske instans har efterfølgende godkendt visuelt alt for den fastlåste version `d1898a2443df119bcd000e9b9c3eb29d6f51e891`. Vejledningen bevares som proveniens for den anvendte versionskontrol og observationsramme. Den samlede afgørelse findes i [Session18s destinationsgodkendelse](session18-destinationsgodkendelse.md).
+
 ## Fastlåst tilstand
 
 Destinationskørslen skal bruge præcist disse versioner:
@@ -69,4 +71,4 @@ Returnér kun:
 - en kort observation for trekvart og bagvisning med godkendt, afvist eller uafklaret status,
 - eventuel fejltekst og sikkerhedskopiens sti, hvis forløbet standser.
 
-Store originaler og fulde logge skal forblive på destinationsmaskinellen. Lokal CI og lokale billeder er ikke destinationsgodkendelse. Pull request #17 forbliver et udkast, indtil den fastlåste tilstand er observeret på destinationsmaskinellen.
+Store originaler og fulde logge skal forblive på destinationsmaskinellen. Lokal CI og lokale billeder er ikke destinationsgodkendelse. Den efterfølgende udtrykkelige godkendelse fra den nonstokastiske instans er registreret i [Session18s destinationsgodkendelse](session18-destinationsgodkendelse.md); pull request #17 er dermed ikke længere blokeret af dette visuelle valideringskrav.
