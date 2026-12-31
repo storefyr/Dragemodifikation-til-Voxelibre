@@ -11,7 +11,7 @@ PR #16 integrerer PR #14 og #15 og fortsætter med C/D, montering, sadel og Sess
 Kør fra depotroden:
 
 ```sh
-python3 scripts/genoptagelse.py
+python3 scripts/pr_grundleje_kontrol.py
 ```
 
 Kontrollen henter `main` og de registrerede PR-grene, spørger GitHub om alle åbne PR'er og standser ved:
@@ -26,7 +26,7 @@ En fejl må ikke omgås ved blot at redigere SHA-værdierne. Den nye eller flytt
 Offline kontrollen bruger kun checkpointets registrerede poster og kræver hverken `gh` eller netværk:
 
 ```sh
-python3 scripts/genoptagelse.py --offline
+python3 scripts/pr_grundleje_kontrol.py --offline
 ```
 
 CI kører denne offline kontrol, så en senere omskrivning ikke stille kan fjerne de integrerede rettelser. Online kontrollen er stadig nødvendig før genoptagelse, fordi offline tilstand ikke kan opdage nye åbne PR'er.
@@ -37,7 +37,7 @@ Hver arbejdsgang skal afsluttes med:
 
 1. En beskrivende git-indskrivning med ændring, verifikation og næste trin.
 2. Opdatering af `docs/projekt-checkpoint.json`, når base, aktuel PR eller tilbagetrukne heads ændres.
-3. `python3 tests/test_genoptagelse.py` og `python3 scripts/genoptagelse.py` før overførsel.
+3. `python3 tests/test_pr_grundleje_kontrol.py` og `python3 scripts/pr_grundleje_kontrol.py` før overførsel.
 4. Bevarelse af tidligere commits som proveniens. Tilbagetrækning ændrer ikke historikken og sletter ingen grene eller mærker.
 
 Feltet `aktuel_pr` undtager den igangværende PR fra reglen om uregistrerede åbne PR'er, men kun når dens head allerede er en forfader. En anden gren, som mangler den aktuelle PR's head, standses derfor også. `base_pr` skal pege på den PR, hvis integrerede tilstand danner udgangspunktet. `tilbagetrukne_heads` kontrolleres kun mod præcis HEAD, så en senere mergecommit kan bevare gammel historik uden at genaktivere den tilbagetrukne tilstand.

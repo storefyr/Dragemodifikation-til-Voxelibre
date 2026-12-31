@@ -21,9 +21,9 @@ jobs:
           python3 -c 'import pathlib; compile(pathlib.Path("tests/visual/validate.py").read_text(encoding="utf-8"), "tests/visual/validate.py", "exec")'
       - name: Kontrollér resilient genoptagelse
         run: |
-          python3 -m py_compile scripts/genoptagelse.py tests/test_genoptagelse.py
-          python3 tests/test_genoptagelse.py
-          python3 scripts/genoptagelse.py --offline
+          python3 -m py_compile scripts/pr_grundleje_kontrol.py tests/test_pr_grundleje_kontrol.py
+          python3 tests/test_pr_grundleje_kontrol.py
+          python3 scripts/pr_grundleje_kontrol.py --offline
       - name: Kør enhedsafprøvninger
         run: lua5.1 tests/run.lua
       - name: Validér numerisk model og gangdata

@@ -126,8 +126,8 @@ Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
 python3 tests/test_billedanalyse.py
-python3 tests/test_genoptagelse.py
-python3 scripts/genoptagelse.py --offline
+python3 tests/test_pr_grundleje_kontrol.py
+python3 scripts/pr_grundleje_kontrol.py --offline
 sh tests/model/run.sh
 sh tests/install_test.sh
 sh tests/integration/run.sh
@@ -153,7 +153,7 @@ Med `DRAGEMOD_VISUAL_RIDE=1 sh tests/visual/run.sh` monteres klientens spiller p
 
 ## Genoptagelse efter sessionsterminering
 
-Før nye ændringer køres `python3 scripts/genoptagelse.py`. Kontrollen standser ved manglende PR-forfædre, flyttede registrerede PR-heads, uregistrerede åbne PR'er og tilbagetrukne heads. `docs/projekt-checkpoint.json` fastlægger det integrerede udgangspunkt, mens [docs/genoptagelse.md](docs/genoptagelse.md) beskriver vedligeholdelse og offline CI-kontrol. En checkpointredigering må ikke bruges til at omgå en versionsfejl.
+Før nye ændringer køres `python3 scripts/pr_grundleje_kontrol.py`. Kontrollen standser ved manglende PR-forfædre, flyttede registrerede PR-heads, uregistrerede åbne PR'er og tilbagetrukne heads. `docs/projekt-checkpoint.json` fastlægger det integrerede udgangspunkt, mens [docs/genoptagelse.md](docs/genoptagelse.md) beskriver vedligeholdelse og offline CI-kontrol. En checkpointredigering må ikke bruges til at omgå en versionsfejl.
 
 ## Resurselet billedanalyse
 

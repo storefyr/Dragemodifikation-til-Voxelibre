@@ -8,13 +8,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-class Genoptagelsesfejl(Exception):
+class Grundlejefejl(Exception):
     pass
 
 
 def kraev(betingelse, besked):
     if not betingelse:
-        raise Genoptagelsesfejl(besked)
+        raise Grundlejefejl(besked)
 
 
 def laes_checkpoint(path):
@@ -101,7 +101,7 @@ def koer(root, arguments, allow_failure=False):
     )
     if result.returncode and not allow_failure:
         detail = result.stderr.strip()[:500]
-        raise Genoptagelsesfejl(f"{' '.join(arguments)} fejlede: {detail}")
+        raise Grundlejefejl(f"{' '.join(arguments)} fejlede: {detail}")
     return result
 
 
@@ -150,12 +150,12 @@ def manglende_forfaedre(root, checkpoint, open_prs):
             missing.append(sha)
         elif result.returncode:
             detail = result.stderr.strip()[:500]
-            raise Genoptagelsesfejl(f"Kunne ikke kontrollere {sha}: {detail}")
+            raise Grundlejefejl(f"Kunne ikke kontrollere {sha}: {detail}")
     return missing
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Kontrollér projektlagerets genoptagelsesgrundlag")
+    parser = argparse.ArgumentParser(description="Kontrollér PR-grundlejet før arbejde")
     parser.add_argument("--checkpoint", type=pathlib.Path, default=ROOT / "docs" / "projekt-checkpoint.json")
     parser.add_argument("--offline", action="store_true", help="Kontrollér kun registrerede forfædre uden netværk")
     parser.add_argument("--no-fetch", action="store_true", help="Hent ikke grene før online kontrollen")
@@ -172,17 +172,17 @@ def main(argv=None):
         missing = manglende_forfaedre(ROOT, checkpoint, open_prs)
         errors = valider(checkpoint, head, open_prs, missing)
         if errors:
-            print("Genoptagelse standset:", file=sys.stderr)
+            print("PR-grundleje standset:", file=sys.stderr)
             for error in errors:
                 print(f"- {error}", file=sys.stderr)
             return 1
-        print(f"Genoptagelse verificeret for HEAD {head}")
+        print(f"PR-grundleje verificeret for HEAD {head}")
         for item in checkpoint["krævede_pr"]:
             print(f"- PR #{item['pr']} {item['sha'][:12]}: {item['formaal']}")
         print(f"Kontrollerede åbne PR-poster: {len(open_prs)}")
         return 0
-    except (Genoptagelsesfejl, json.JSONDecodeError, OSError, KeyError, TypeError) as error:
-        print(f"Genoptagelseskontrol fejlede: {error}", file=sys.stderr)
+    except (Grundlejefejl, json.JSONDecodeError, OSError, KeyError, TypeError) as error:
+        print(f"Kontrol af PR-grundleje fejlede: {error}", file=sys.stderr)
         return 2
 
 
