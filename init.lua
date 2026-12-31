@@ -375,6 +375,11 @@ minetest.register_entity(COLLAR_NAME, {
 			return
 		end
 		self._dragon = dragon
+		local texture = dragon._saddle and "dragemod_sadel.png" or "dragemod_halsbaand.png"
+		if self._texture ~= texture then
+			self._texture = texture
+			self.object:set_properties({textures = {texture}})
+		end
 		local properties = parent:get_properties()
 		if self._glow ~= properties.glow or self._shaded ~= properties.shaded then
 			self._glow = properties.glow

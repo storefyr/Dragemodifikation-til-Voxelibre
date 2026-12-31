@@ -15,6 +15,7 @@ local VIEW_POSITIONS = {
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
+local SADDLE_ENABLED = minetest.settings:get_bool("dragemod_visual_saddle", false)
 local RIDE_FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_ride_flight", false)
 local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false) or RIDE_FLIGHT_ENABLED
 local YAW_ENABLED = minetest.settings:get_bool("dragemod_visual_yaw", false)
@@ -176,9 +177,19 @@ local function build_scene()
 	local entity = object:get_luaentity()
 	controller_entity = entity
 	entity.tamed = true
+	entity._saddle = SADDLE_ENABLED
 	entity._flight_timer = 1000
 	entity.state = "stand"
 	entity.do_custom(entity, 0)
+	local collar_entity = entity._collar:get_luaentity()
+	minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
+	local saddle_marker = string.format(
+		"DRAGEMOD_VISUAL_SADDLE enabled=%s texture=%s",
+		tostring(SADDLE_ENABLED),
+		entity._collar:get_properties().textures[1]
+	)
+	minetest.log("action", saddle_marker)
+	print(saddle_marker)
 	object:set_velocity(vector.zero())
 	object:set_acceleration(vector.zero())
 	assert(entity._visual and entity._visual:get_pos(), "Den synlige model mangler")

@@ -51,6 +51,7 @@ done
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
+SADDLE=${DRAGEMOD_VISUAL_SADDLE:-0}
 FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
 YAW=${DRAGEMOD_VISUAL_YAW:-0}
 RIDE=${DRAGEMOD_VISUAL_RIDE:-0}
@@ -195,6 +196,9 @@ dragemod_startdrage = false
 __MINETEST_CONF__
 if [ "$MOTION" = "1" ]; then
 	printf 'dragemod_visual_motion = true\n' >> "$CONFIG"
+fi
+if [ "$SADDLE" = "1" ]; then
+	printf 'dragemod_visual_saddle = true\n' >> "$CONFIG"
 fi
 if [ "$FLIGHT" = "1" ]; then
 	printf 'dragemod_visual_flight = true\n' >> "$CONFIG"
@@ -461,6 +465,16 @@ if grep -q 'Tried to change animation of mesh dragemod_usynlig.obj' "$WORK/clien
 fi
 if [ "$CLIENT_STATUS" -ne 0 ]; then
 	exit "$CLIENT_STATUS"
+fi
+if [ "$SADDLE" = "1" ]; then
+	SADDLE_MARKER='DRAGEMOD_VISUAL_SADDLE enabled=true texture=dragemod_sadel.png'
+else
+	SADDLE_MARKER='DRAGEMOD_VISUAL_SADDLE enabled=false texture=dragemod_halsbaand.png'
+fi
+if ! grep -q "$SADDLE_MARKER" "$WORK/server-output.log"; then
+	printf 'Halsbåndets faktiske tekstur svarede ikke til sadelstillingen\n' >&2
+	grep 'DRAGEMOD_VISUAL_SADDLE' "$WORK/server-output.log" >&2 || true
+	exit 1
 fi
 if [ "$YAW" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --yaw "$OUTPUT" "$WORK/server-output.log"

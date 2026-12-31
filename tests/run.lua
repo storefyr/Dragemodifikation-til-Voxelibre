@@ -1627,6 +1627,25 @@ test("tæmmet drage får et oplyst halsbånd om neck1 og mister det som vild", f
 	assert_equal(dragon._collar, nil)
 end)
 
+test("sadel skifter halsbåndet mellem rød og guld", function()
+	local dragon = make_dragon()
+	dragon.tamed = true
+	mob_definition.do_custom(dragon, 0)
+	local collar = dragon._collar
+	assert_equal(collar ~= nil, true)
+	local collar_entity = collar:get_luaentity()
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
+	dragon._saddle = true
+	mob_definition.do_custom(dragon, 0)
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_sadel.png")
+	dragon._saddle = false
+	mob_definition.do_custom(dragon, 0)
+	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
+	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
+end)
+
 print(string.format("%d afprøvninger bestået, %d fejlede", passed, failed))
 if failed > 0 then
 	error("Testkørslen fejlede")

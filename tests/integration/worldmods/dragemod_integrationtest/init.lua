@@ -381,6 +381,7 @@ local function execute_player_checks(player, attempts)
 	end
 	local ok, err = xpcall(function()
 		local player_name = player:get_player_name()
+		local current_model = minetest.settings:get("dragemod_test_expected_mesh") == "dragemod_drage.b3d"
 		assert_clear_weather()
 		assert(minetest.settings:get_bool("creative_mode", false), "Testverdenen er ikke i kreativtilstand")
 		assert(minetest.is_creative_enabled(player_name), "Testspilleren er ikke i kreativtilstand")
@@ -395,7 +396,10 @@ local function execute_player_checks(player, attempts)
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
 		assert(not start_entity.driver, "Startdragen har en fastlåst rytter før montering")
 		assert(player:get_attach() == nil, "Spilleren er vedhæftet før montering")
-		if minetest.settings:get("dragemod_test_expected_mesh") == "dragemod_drage.b3d" then
+		if current_model then
+			local start_collar_entity = start_entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(start_collar_entity, 0)
+			assert(start_entity._collar:get_properties().textures[1] == "dragemod_sadel.png", "Startdragens sadelmarkering mangler")
 			execute_visual_click_check(player, player_name)
 		end
 		if phase == 0 then
@@ -425,10 +429,20 @@ local function execute_player_checks(player, attempts)
 		assert(entity._collar, "Tæmningen oprettede ikke halsbåndet")
 		local tamed_collar_parent, tamed_collar_bone = entity._collar:get_attach()
 		assert(tamed_collar_parent == entity._visual and tamed_collar_bone == "neck1", "Halsbåndet blev ikke vedhæftet neck1")
+		if current_model then
+			local collar_entity = entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
+			assert(entity._collar:get_properties().textures[1] == "dragemod_halsbaand.png", "Tæmmet drage uden sadel har ikke rød markering")
+		end
 
 		player:set_wielded_item(ItemStack("mcl_mobitems:saddle 1"))
 		object:right_click(player)
 		assert(entity._saddle == true, "Sadlen blev ikke monteret")
+		if current_model then
+			local collar_entity = entity._collar:get_luaentity()
+			minetest.registered_entities["dragemod:drage_halsbaand"].on_step(collar_entity, 0)
+			assert(entity._collar:get_properties().textures[1] == "dragemod_sadel.png", "Sadlen ændrede ikke markeringen til guld")
+		end
 
 		player:set_wielded_item(ItemStack(""))
 		player:set_fov(1.2, true, 0.25)
