@@ -27,7 +27,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
-> **Valideringsstatus:** C/D er genrejst og numerisk valideret. Det overførte Session15-checkpoint rapporterer en accepteret jorddel, men de oprindelige C/D-billedfiler og kildecommit var ikke tilgængelige i Session16. Rytter-frame 15, destinationsbekræftelse og billedebevis er derfor stadig åbne. Se [C/D-checkpointet](docs/session15-CD-checkpoint.md). Den seneste fastlåste udgivelse er stadig `session15-rytter-v2`.
+> **Valideringsstatus:** C/D er genrejst, og monteringsfejlen er rettet efter en reproduceret fejl i modelmarkeringen. Destinationsobservationen godkendte foldede vinger, men montering på vinge og krop afventer destinationsgentest. Rytter-frame 15, destinationsbekræftelse og det oprindelige billedebevis er stadig åbne. Se [C/D-checkpointet](docs/session15-CD-checkpoint.md) og [monteringscheckpointet](docs/session16-monteringsrettelse.md). Den seneste fastlåste udgivelse er stadig `session15-rytter-v2`.
 
 ## Automatiseret installation
 
