@@ -27,7 +27,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Danske tekster og gydeæg i kreativbeholdningen.
 - Bytte i form af oksekød, læder, ben og eventuelt sadlen.
 
-> **Valideringsstatus:** B/D er en igangværende kladdekandidat, ikke en accepteret udgivelse. Bagkrydset er fjernet numerisk og i den originalopløste neutrale bagvisning, men cyklusmålingen viser flere benkontakter end E/E i alle 257 stillinger. C/D er det numeriske alternativ med færre krop- og benkontakter. Se [B/D-checkpointet](docs/session15-BD-checkpoint.md). Den seneste fastlåste udgivelse er stadig `session15-rytter-v2`.
+> **Valideringsstatus:** C/D er genrejst og numerisk valideret. Det overførte Session15-checkpoint rapporterer en accepteret jorddel, men de oprindelige C/D-billedfiler og kildecommit var ikke tilgængelige i Session16. Rytter-frame 15, destinationsbekræftelse og billedebevis er derfor stadig åbne. Se [C/D-checkpointet](docs/session15-CD-checkpoint.md). Den seneste fastlåste udgivelse er stadig `session15-rytter-v2`.
 
 ## Automatiseret installation
 
@@ -129,7 +129,7 @@ sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
 
-Modelkontrollen verificerer vingekandidat B/D's højde, bredde og længde mod kroppen, den teoretiske rytterreference på 3,433373 og det empiriske kontaktmål på 2,8. En separat geometrikontrol låser produktionsmodellens SHA-256 og kontrollerer alle 928 flader, vinge–vinge-treff i bagregionen `abs(x) < 0.25` og `z < -6.0`, kontakter mod krop, ben, hale og hals/hoved samt komparativ synlighed i en ortografisk 128×128 z-buffer. E/E bruges som negativ kontrol med 72 vinge–vinge-treff og to bagtreff; B/D skal have nul af begge. Generatoren afviser samtidig en utilsigtet tilbagevenden til en anden vingekandidat og kontrollerer, at `gait.lua` kan genskabes deterministisk. Vingekandidat kan vælges til diagnostik med `DRAGEMOD_WING_CANDIDATE`.
+Modelkontrollen verificerer vingekandidat C/D's højde, bredde og længde mod kroppen, den teoretiske rytterreference på 3,433373 og det empiriske kontaktmål på 2,8. En separat geometrikontrol låser produktionsmodellens SHA-256 og kontrollerer alle 928 flader, vinge–vinge-treff i bagregionen `abs(x) < 0.25` og `z < -6.0`, kontakter mod krop, ben, hale og hals/hoved samt komparativ synlighed i en ortografisk 128×128 z-buffer. E/E bruges som negativ kontrol med 72 vinge–vinge-treff og to bagtreff; C/D skal have nul af begge. Generatoren afviser samtidig en utilsigtet tilbagevenden til en anden vingekandidat og kontrollerer, at `gait.lua` kan genskabes deterministisk. Vingekandidat kan vælges til diagnostik med `DRAGEMOD_WING_CANDIDATE`.
 
 Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
 

@@ -398,12 +398,12 @@ def assert_evaluation(candidate, result):
             "bounds": (10.076016, 17.041148, 7.420529, -9.011678, 5.033952),
             "visibility": {"rear": (549, 1873), "side": (721, 2145)},
         },
-        "B/D": {
+        "C/D": {
             "wing_wing": 0,
             "rear": 0,
-            "groups": {"body": (78, 0), "tail": (0, 0), "legs": (252, 0), "neck_head": (0, 0)},
-            "bounds": (4.374546, 18.104439, 6.003637, -8.508357, 5.014029),
-            "visibility": {"rear": (590, 1867), "side": (1901, 1710)},
+            "groups": {"body": (38, 0), "tail": (0, 0), "legs": (144, 0), "neck_head": (0, 0)},
+            "bounds": (5.130452, 20.478746, 10.322760, -9.484544, 5.476286),
+            "visibility": {"rear": (1888, 1825), "side": (2170, 1513)},
         },
     }[candidate]
     for key in ("wing_wing", "rear"):
@@ -458,7 +458,7 @@ def main():
     groups, owners = classify_faces(model, faces)
     print(f"Model-SHA-256: {hashlib.sha256(args.model.read_bytes()).hexdigest()}")
     print(f"Flader: {len(faces)}; rene vingetrekant pr. side: {len(groups['left'])}")
-    for candidate in ("E/E", "B/D"):
+    for candidate in ("E/E", "C/D"):
         result = evaluate(model, faces, groups, owners, candidate)
         print_evaluation(candidate, result)
         assert_evaluation(candidate, result)
