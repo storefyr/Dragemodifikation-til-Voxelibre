@@ -98,6 +98,7 @@ Med Lua 5.1 eller en kompatibel Luanti-Lua-kørsel:
 ```sh
 luac -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua
 lua tests/run.lua
+python3 tests/halsbaand_geometry_test.py
 sh tests/install_test.sh
 sh tests/integration/run.sh
 ```
@@ -111,5 +112,7 @@ Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrol
 ## Grafik og licens
 
 Dragemodellen, dens originale tekstur og lydene belastes direkte fra VoxeLibres `mobs_mc`-mod og kopieres ikke til dette depot. Den synlige model følger som en vedhæftet entitetsmodel, mens en gennemsigtig 1×1 PNG skjuler væsenmotorens styreentitet og det usynlige rytteranker. Rytterankeret giver førstepersonskameraet en fri position over dragemodellen. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt den røde 1×1 tekstur `textures/dragemod_halsbaand.png`. Halsbåndet er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
+
+Halsbåndets egen `visual_size` skal være 1. Den synlige dragemodels skala 3 nedarves gennem `neck1`, så den effektive skalering bliver 3; en egen værdi på 3 ville give 9. De målte halsgrænser, versionsreferencer og kravene til billeddokumentation er beskrevet i [docs/halsbaand-maaling.md](docs/halsbaand-maaling.md).
 
 Koden udgives under GPLv3 som angivet i `LICENSE`.

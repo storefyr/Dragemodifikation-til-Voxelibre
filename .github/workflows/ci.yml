@@ -17,7 +17,9 @@ jobs:
           sh -n scripts/install.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/integration/run.sh
           luac5.1 -p init.lua movement.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua
       - name: Kør enhedsafprøvninger
-        run: lua5.1 tests/run.lua
+        run: |
+          lua5.1 tests/run.lua
+          python3 tests/halsbaand_geometry_test.py
       - name: Kontrollér automatiseret installation
         run: |
           sh tests/install_test.sh

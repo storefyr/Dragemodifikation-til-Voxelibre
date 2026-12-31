@@ -1340,6 +1340,15 @@ test("tæmmet drage får et oplyst halsbånd om neck1 og mister det som vild", f
 	assert_equal(bone, "neck1")
 	assert_equal(collar:get_properties().mesh, "dragemod_halsbaand.obj")
 	local visual = dragon._visual
+	local collar_size = collar:get_properties().visual_size
+	local visual_size = visual:get_properties().visual_size
+	assert_equal(collar_size.x, 1)
+	assert_equal(collar_size.y, 1)
+	assert_equal(collar_size.z, 1)
+	assert_equal(visual_size.x, 3)
+	assert_equal(visual_size.y, 3)
+	assert_equal(collar_size.x * visual_size.x, 3)
+	assert_equal(collar_size.y * visual_size.y, 3)
 	visual:set_pos({x = 0, y = ground_y, z = 0})
 	minetest.registered_entities[VISUAL_NAME].on_step(visual:get_luaentity(), 0.1)
 	local collar_entity = collar:get_luaentity()

@@ -283,6 +283,11 @@ local function execute_player_checks(player, attempts)
 		assert(start_entity._collar, "Startdragen har intet halsbånd")
 		local collar_parent, collar_bone = start_entity._collar:get_attach()
 		assert(collar_parent == start_entity._visual and collar_bone == "neck1", "Startdragens halsbånd sidder forkert")
+		local collar_size = start_entity._collar:get_properties().visual_size
+		local visual_size = start_entity._visual:get_properties().visual_size
+		assert(collar_size.x == 1 and collar_size.y == 1 and collar_size.z == 1, "Halsbåndets egen skalering skal være 1")
+		assert(visual_size.x == 3 and visual_size.y == 3, "Dragemodellens skalering er ændret")
+		assert(collar_size.x * visual_size.x == 3, "Halsbåndets effektive skalering skal være 3")
 		start_object:remove()
 
 		local player_pos = player:get_pos()
