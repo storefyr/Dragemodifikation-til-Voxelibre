@@ -2,9 +2,9 @@
   "format": 1,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 17,
-  "base_pr": 16,
-  "formaal": "Genoptagelse skal bygge på det integrerede PR16-grundlag og ikke stiltiende på main. Nye og flyttede åbne PR'er kræver udtrykkelig vurdering før checkpointet opdateres.",
+  "aktuel_pr": 18,
+  "base_pr": 17,
+  "formaal": "Genoptagelse skal bygge på main med det integrerede grundlag gennem PR17 og ikke på en uregistreret gren. Nye og flyttede åbne PR'er kræver udtrykkelig vurdering før checkpointet opdateres.",
   "krævede_pr": [
     {
       "pr": 14,
@@ -23,6 +23,12 @@
       "branch": "vibe/billedanalysemetodik-79dcfb",
       "sha": "81e6f09eb13ebb8ef004ac142be71ca97105844f",
       "formaal": "Integreret C/D-grundlag med montering, sadel og Session16-checkpoints"
+    },
+    {
+      "pr": 17,
+      "branch": "vibe/halsbaand-maaling-5373bb",
+      "sha": "635c9136e8017db8ec5cd7d447331cd7857027a4",
+      "formaal": "Integreret genoptagelse, preflight og Session18-destinationsgodkendelse"
     }
   ],
   "tilbagetrukne_heads": [
