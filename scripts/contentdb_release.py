@@ -224,7 +224,13 @@ def create_archive(root, output, ref="HEAD"):
     commit = run_git(root, ["rev-parse", "--verify", f"{ref}^{{commit}}"])
     output.mkdir(parents=True, exist_ok=True)
     archive_path = output / "dragemod.zip"
-    run_git(root, ["archive", "--format=zip", "--prefix=dragemod/", f"--output={archive_path}", commit])
+    raw_path = output / "git-archive.zip"
+    run_git(root, ["archive", "--format=zip", "--prefix=dragemod/", f"--output={raw_path}", commit])
+    with zipfile.ZipFile(raw_path) as source, zipfile.ZipFile(archive_path, "w") as target:
+        for info in source.infolist():
+            if not info.is_dir():
+                target.writestr(info, source.read(info.filename))
+    raw_path.unlink()
     names = inspect_archive(archive_path)
     data = archive_path.read_bytes()
     metadata = {
