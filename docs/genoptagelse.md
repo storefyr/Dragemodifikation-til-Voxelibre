@@ -2,7 +2,7 @@
 
 ## Aktuelt integreret grundlag
 
-`main` ved `978f52463b486b7c237b6a254f9a98f45b8a4937` indeholder PR #14–#17. En ny opgavegren skal registrere sin faktiske aktuelle PR og PR #17 som `base_pr` i `docs/projekt-checkpoint.json`, før online CI køres mod den åbne PR. PR #17s head `635c9136e8017db8ec5cd7d447331cd7857027a4` er det registrerede integrerede grundlag sammen med de bevarede forfadre fra PR #14–#16.
+`main` ved `67da4bb7d7c9b11fe40bc80d50700108129d1a91` indeholder PR #14–#18. En ny opgavegren skal registrere sin faktiske aktuelle PR og PR #18 som `base_pr` i `docs/projekt-checkpoint.json`, før online CI køres mod den åbne PR. PR #18s head `2fe5dfc8e18fd1d92457cd0b4c8dfd54995ebe07` er det registrerede integrerede grundlag sammen med de bevarede forfadre fra PR #14–#17.
 
 ## Historisk fejlårsag
 
