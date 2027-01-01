@@ -4,8 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-automatisk-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=3ae6db9eec536cc3c5b482eef34841ce6846ae7d
-MOD_ARCHIVE_SHA256=c21227969ab1f64ad5ecb02513a5b0ccfe0d609340a18a4c5c234f301ad8b7ba
+MOD_SHA=c4558a107b048d93573321ca0f91c0cdbf994a08
+MOD_ARCHIVE_SHA256=0a5b2c2983de116180e7aa3cb1e55aa8a3ebc68b5c49b1a3d277a0a767dcd1f9
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
 COMMAND_LOG="$WORK/commands.log"
@@ -105,6 +105,8 @@ grep -Fq "codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$M
 grep -Fq 'DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_MOTION=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_IDLE=1' "$COMMAND_LOG"
+grep -Fq 'DRAGEMOD_VISUAL_PHASES="0 32 64 96"' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_YAW=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_FLIGHT=1' "$COMMAND_LOG"
 grep -Fq 'DRAGEMOD_VISUAL_RIDE_FLIGHT=1' "$COMMAND_LOG"
