@@ -37,6 +37,14 @@ class GrundlejeKontrolTest(unittest.TestCase):
         )
         return result
 
+    def current_pr(self, state):
+        return {
+            "number": self.checkpoint["aktuel_pr"],
+            "state": state,
+            "headRefName": "vibe/aktuel",
+            "headRefOid": self.head,
+        }
+
     def test_integreret_grundlag_accepteres(self):
         errors = grundleje.valider(self.checkpoint, self.head, self.open_prs(), [])
         self.assertEqual(errors, [])
@@ -53,6 +61,57 @@ class GrundlejeKontrolTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn(f"Aktuel PR #{self.checkpoint['aktuel_pr']}", errors[0])
         self.assertIn("mangler som forfader", errors[0])
+
+    def test_merget_aktuel_pr_accepteres_som_integreret_main(self):
+        open_prs = [self.open_pr(item) for item in self.required]
+        errors = grundleje.valider(
+            self.checkpoint,
+            self.head,
+            open_prs,
+            [],
+            self.current_pr("MERGED"),
+        )
+        self.assertEqual(errors, [])
+
+    def test_merget_aktuel_pr_skal_være_forfader(self):
+        open_prs = [self.open_pr(item) for item in self.required]
+        errors = grundleje.valider(
+            self.checkpoint,
+            self.head,
+            open_prs,
+            [self.head],
+            self.current_pr("MERGED"),
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn(f"Integreret PR #{self.checkpoint['aktuel_pr']}", errors[0])
+        self.assertIn("mangler som forfader", errors[0])
+
+    def test_lukket_aktuel_pr_uden_merge_afvises(self):
+        open_prs = [self.open_pr(item) for item in self.required]
+        errors = grundleje.valider(
+            self.checkpoint,
+            self.head,
+            open_prs,
+            [],
+            self.current_pr("CLOSED"),
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn("lukket uden merge", errors[0])
+
+    def test_null_aktuel_pr_repræsenterer_main_uden_aktiv_pr(self):
+        data = json.loads(json.dumps(self.checkpoint))
+        data["aktuel_pr"] = None
+        with tempfile.TemporaryDirectory(prefix="dragemod-checkpoint-test-") as work:
+            path = pathlib.Path(work) / "checkpoint.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            checkpoint = grundleje.laes_checkpoint(path)
+        open_prs = [self.open_pr(item) for item in self.required]
+        self.assertEqual(grundleje.valider(checkpoint, self.head, open_prs, []), [])
+        number = max(item["pr"] for item in self.required) + 1000
+        open_prs.append({"number": number, "headRefName": "vibe/ny", "headRefOid": "3" * 40})
+        errors = grundleje.valider(checkpoint, self.head, open_prs, [])
+        self.assertEqual(len(errors), 1)
+        self.assertIn(f"Uregistreret åben PR #{number}", errors[0])
 
     def test_flyttet_pr_head_afvises(self):
         open_prs = self.open_prs()
@@ -89,7 +148,7 @@ class GrundlejeKontrolTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="dragemod-checkpoint-test-") as work:
             path = pathlib.Path(work) / "checkpoint.json"
             path.write_text(json.dumps(data), encoding="utf-8")
-            with self.assertRaisesRegex(grundleje.Grundlejefejl, "Aktuel PR mangler"):
+            with self.assertRaisesRegex(grundleje.Grundlejefejl, "Aktuel PR"):
                 grundleje.laes_checkpoint(path)
 
     def test_offline_post_omfatter_alle_kraevede_pr(self):
@@ -107,6 +166,14 @@ class GrundlejeKontrolTest(unittest.TestCase):
 
         def fake_koer(root, arguments, allow_failure=False):
             calls.append(arguments)
+            if arguments[:3] == ["gh", "pr", "view"]:
+                current = {
+                    "number": self.checkpoint["aktuel_pr"],
+                    "state": "OPEN",
+                    "headRefName": "vibe/aktuel",
+                    "headRefOid": self.head,
+                }
+                return subprocess.CompletedProcess(arguments, 0, json.dumps(current), "")
             if arguments[:2] == ["git", "fetch"]:
                 return subprocess.CompletedProcess(arguments, 0, "", "")
             if arguments == ["git", "rev-parse", "HEAD"]:
@@ -125,6 +192,27 @@ class GrundlejeKontrolTest(unittest.TestCase):
             result = grundleje.main([])
 
         self.assertEqual(result, 0)
+
+    def test_merget_aktuel_head_hentes_og_kontrolleres_som_sha(self):
+        current = self.current_pr("MERGED")
+        calls = []
+
+        def fake_koer(root, arguments, allow_failure=False):
+            calls.append(arguments)
+            if arguments[:3] == ["git", "merge-base", "--is-ancestor"]:
+                status = 1 if arguments[3] == self.head else 0
+                return subprocess.CompletedProcess(arguments, status, "", "")
+            return subprocess.CompletedProcess(arguments, 0, "", "")
+
+        with mock.patch.object(grundleje, "koer", side_effect=fake_koer):
+            grundleje.hent_grundlag(ROOT, self.checkpoint, [], current)
+            missing = grundleje.manglende_forfaedre(ROOT, self.checkpoint, [], current)
+
+        self.assertEqual(missing, [self.head])
+        fetch = ["git", "fetch", "origin", self.head]
+        ancestor = ["git", "merge-base", "--is-ancestor", self.head, "HEAD"]
+        self.assertIn(fetch, calls)
+        self.assertLess(calls.index(fetch), calls.index(ancestor))
 
 
 class SessionStartTest(unittest.TestCase):
@@ -152,11 +240,10 @@ class SessionStartTest(unittest.TestCase):
                 }
             )
         self.checkpoint = {
-            "format": 1,
+            "format": 2,
             "depot": "test/depot",
             "standardgren": "main",
             "aktuel_pr": 17,
-            "base_pr": 16,
             "krævede_pr": required,
             "tilbagetrukne_heads": [],
         }
@@ -180,7 +267,7 @@ class SessionStartTest(unittest.TestCase):
         fake_bin.mkdir()
         fake_gh = fake_bin / "gh"
         fake_gh.write_text(
-            "#!/usr/bin/env python3\nimport os\nprint(os.environ['FAKE_GH_OUTPUT'])\n",
+            "#!/usr/bin/env python3\nimport os\nimport sys\n\nif sys.argv[1:3] == ['pr', 'view']:\n    print(os.environ['FAKE_GH_CURRENT'])\nelse:\n    print(os.environ['FAKE_GH_OUTPUT'])\n",
             encoding="utf-8",
         )
         fake_gh.chmod(0o755)
@@ -203,6 +290,11 @@ class SessionStartTest(unittest.TestCase):
 
     def oppdater_gh(self):
         self.env["FAKE_GH_OUTPUT"] = json.dumps(self.open_prs)
+        current = next(
+            pr for pr in self.open_prs
+            if pr["number"] == self.checkpoint["aktuel_pr"]
+        )
+        self.env["FAKE_GH_CURRENT"] = json.dumps({**current, "state": "OPEN"})
 
     def run_cli(self, *arguments):
         return subprocess.run(
