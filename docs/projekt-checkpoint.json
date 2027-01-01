@@ -2,7 +2,7 @@
   "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 19,
+  "aktuel_pr": 20,
   "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
@@ -34,6 +34,12 @@
       "branch": "vibe/preflight-destinationsbevis-5373bb",
       "sha": "2fe5dfc8e18fd1d92457cd0b4c8dfd54995ebe07",
       "formaal": "Integreret destinationsbevis for preflight og opdateret genoptagelscheckpoint"
+    },
+    {
+      "pr": 19,
+      "branch": "vibe/statusoprydning-31cb0b",
+      "sha": "6235b0bf89e13029665489b7963493e11e300fa9",
+      "formaal": "Integreret statusoprydning, versionsstatus og genoptagelsbase"
     }
   ],
   "tilbagetrukne_heads": [
