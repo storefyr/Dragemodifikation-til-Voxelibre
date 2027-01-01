@@ -258,19 +258,32 @@ mkdir -p "$DESTINATION" || fail "Dragemod-mappen kunne ikke oprettes"
 if ! cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/gait.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT/README.md" "$MOD_ROOT/LICENSE" "$DESTINATION/"; then
 	fail "Dragemodifikationens filer kunne ikke kopieres"
 fi
-rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models" || fail "Tidligere moddata kunne ikke fjernes"
+rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models" "$DESTINATION/licenses" || fail "Tidligere moddata kunne ikke fjernes"
+rm -f "$DESTINATION/CREDITS.md" "$DESTINATION/screenshot.png" || fail "Tidligere kreditfiler kunne ikke fjernes"
 if ! cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$MOD_ROOT/models" "$DESTINATION/"; then
 	fail "Dragemodifikationens data kunne ikke kopieres"
+fi
+for FILE in CREDITS.md screenshot.png; do
+	if [ -f "$MOD_ROOT/$FILE" ]; then
+		cp "$MOD_ROOT/$FILE" "$DESTINATION/" || fail "Kreditfilen $FILE kunne ikke kopieres"
+	fi
+done
+if [ -d "$MOD_ROOT/licenses" ]; then
+	cp -R "$MOD_ROOT/licenses" "$DESTINATION/" || fail "Licensmappe kunne ikke kopieres"
 fi
 mkdir -p "$TEST_DESTINATION" || fail "Testudvidelsens mappe kunne ikke oprettes"
 if ! cp "$TEST_MOD_ROOT/init.lua" "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/"; then
 	fail "Testudvidelsen kunne ikke kopieres"
 fi
-for FILE in init.lua movement.lua gait.lua mod.conf README.md LICENSE; do
-	cmp -s "$MOD_ROOT/$FILE" "$DESTINATION/$FILE" || fail "Den installerede fil $FILE afviger fra det verificerede arkiv"
+for FILE in init.lua movement.lua gait.lua mod.conf README.md LICENSE CREDITS.md screenshot.png; do
+	if [ -f "$MOD_ROOT/$FILE" ]; then
+		cmp -s "$MOD_ROOT/$FILE" "$DESTINATION/$FILE" || fail "Den installerede fil $FILE afviger fra det verificerede arkiv"
+	fi
 done
-for DIRECTORY in locale textures models; do
-	diff -r "$MOD_ROOT/$DIRECTORY" "$DESTINATION/$DIRECTORY" >/dev/null || fail "Den installerede mappe $DIRECTORY afviger fra det verificerede arkiv"
+for DIRECTORY in locale textures models licenses; do
+	if [ -d "$MOD_ROOT/$DIRECTORY" ]; then
+		diff -r "$MOD_ROOT/$DIRECTORY" "$DESTINATION/$DIRECTORY" >/dev/null || fail "Den installerede mappe $DIRECTORY afviger fra det verificerede arkiv"
+	fi
 done
 cmp -s "$TEST_MOD_ROOT/init.lua" "$TEST_DESTINATION/init.lua" || fail "Den installerede testudvidelse afviger fra det verificerede arkiv"
 cmp -s "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/mod.conf" || fail "Testudvidelsens mod.conf afviger fra det verificerede arkiv"

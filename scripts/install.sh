@@ -26,9 +26,9 @@ if [ -f "$DESTINATION/mod.conf" ] && ! grep -q '^name[[:space:]]*=[[:space:]]*dr
 fi
 
 mkdir -p "$DESTINATION"
-cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/gait.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$DESTINATION/"
-rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
-cp -R "$SOURCE/locale" "$SOURCE/textures" "$SOURCE/models" "$DESTINATION/"
+cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/gait.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$SOURCE/CREDITS.md" "$SOURCE/screenshot.png" "$DESTINATION/"
+rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models" "$DESTINATION/licenses"
+cp -R "$SOURCE/locale" "$SOURCE/textures" "$SOURCE/models" "$SOURCE/licenses" "$DESTINATION/"
 
 if grep -q '^load_mod_dragemod[[:space:]]*=' "$WORLD/world.mt"; then
 	sed -i 's/^load_mod_dragemod[[:space:]]*=.*/load_mod_dragemod = true/' "$WORLD/world.mt"

@@ -31,6 +31,12 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 > **Valideringsstatus:** Den nonstokastiske instans har i Session18 udtrykkeligt godkendt visuelt alt for dragemodversion `d1898a2443df119bcd000e9b9c3eb29d6f51e891`. Godkendelsen lukker halsbåndet med egen skala 1,25 og effektiv skala 3,75 samt de tidligere registrerede emner om montering på vinge og krop, markeringens destinationssynlighed, rytter-frame 15, halen, C/D-vingerne og det oprindelige billedebevis. Se [Session18s destinationsgodkendelse](docs/session18-destinationsgodkendelse.md) og [halsbåndcheckpointet](docs/session18-halsbaand-skalering.md). Session18-udgivelsen er `session18-destinationsgodkendt` på den godkendte indskrivning ovenfor.
 >
 > **Destinationsgodkendelse:** Den nonstokastiske instans har i Session21 udtrykkeligt godkendt den visuelle destinationsafprøvning af dragemodversion `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` med den fælles terrestriske hvileanimation. Godkendelsen er afgrænset til denne halekandidat og er ikke en ny samlet godkendelse af alle funktioner. Se [Session21s destinationsgodkendelse](docs/session21-destinationsgodkendelse.md). Den seneste fastlåste udgivelse er `session21-destinationsgodkendt` på den godkendte indskrivning.
+>
+> **ContentDB-kandidat:** Den aktuelle gren forbereder engelsk grundtekst, danske oversættelser, publiceringsmetadata og en godkendelsesstyret udgivelsesarbejdsgang. Kandidaten er ikke publiceret og kræver gennemgang samt fornyet visuel destinationsgodkendelse før release. Se [ContentDB-publicering](docs/contentdb-publicering.md).
+
+## ContentDB
+
+[Documentationen for ContentDB-publicering](docs/contentdb-publicering.md) beskriver engangsopsætningen, den manuelle godkendelsesport og releasekontrollen. Et versionsmærkat giver kun test og et releaseartefakt; publicering kræver et separat manuelt workflow med `publish = true`. Licens- og kreditproveniens findes i [CREDITS.md](CREDITS.md).
 
 ## Automatiseret installation
 
@@ -40,7 +46,7 @@ Luk først en kørende udgave af verdenen, og kør derefter:
 sh scripts/install.sh /sti/til/verden
 ```
 
-Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/` og `textures/`, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen og dens tekstur følger med modifikationen, mens lydene og alle øvrige afhængigheder følger med VoxeLibre.
+Installationsskriptet kopierer mod-filerne, herunder `locale/`, `models/`, `textures/`, `licenses/` og kreditfilerne, til `worldmods/dragemod` og aktiverer modifikationen i `world.mt`. Det kan køres flere gange uden at oprette dublerede indstillinger. Dragemodellen og dens tekstur følger med modifikationen, mens lydene og alle øvrige afhængigheder følger med VoxeLibre.
 
 Installation og start kan også kombineres:
 
@@ -170,4 +176,4 @@ Destinationsscriptet begrænser den automatiske efterbehandling til de seneste f
 
 Dragemodellen (`models/dragemod_drage.b3d`) og dens tekstur (`textures/dragemod_drage.png`) er tilpassede udgaver af VoxeLibres `mobs_mc`-dragemodel. Inderste membranhjørner er flyttet udad og vingens rotationsudsving er dæmpet, så membranen ikke krydser ryggen under nedadgående vingeslag. De halvtransparente tekler er gjort fuldt transparente for at fjerne den løsrevne mørke pixel nær venstre skulders vingeforkant. Lydene belastes stadig direkte fra VoxeLibres `mobs_mc`-mod. Den synlige model følger som en vedhæftet entitetsmodel i skala 3. Væsenmotorens styreentitet bruger `models/dragemod_usynlig.obj`, én lille gyldig trekant 50 blokke under oprindelsen i skala 1, så vedhæftede modeller arver rotation uden overlappende drageflader eller nedskalering. Controllerens trekant og det usynlige rytteranker bruger den gennemsigtige 1×1 tekstur `textures/dragemod_usynlig.png`. Styreentiteten har ingen aktive animationsdata; frameområder og hastighed anvendes kun på den synlige model. Rytterankeret er vedhæftet den synlige models `body`-knogle med et genereret kontaktmål og en modrotation på −90°, så spillerens såler følger ryggens animation. Førstepersonskameraet bruger samme vedhæftningskæde, mens tredjeperson bagfra og front får et fælles offset på `(0,0,-5)`. Ridning ændrer ikke spillerens FOV. Depotet indeholder desuden `models/dragemod_halsbaand.obj`, en hul ringmesh med 16 hjørner og 16 quadflader, samt de 1×1 teksturer `textures/dragemod_halsbaand.png` og `textures/dragemod_sadel.png`. Halsbåndet er rødt uden sadel og guldfarvet med sadel. Dets `visual_size` er 1,25 på alle akser i den godkendte version. Med dragemodellens nedarvede skala 3 giver det en registreret effektiv skalering på 3,75; den lokale visuelle accept og destinationsgodkendelsen er dokumenteret i [Session18s destinationsgodkendelse](docs/session18-destinationsgodkendelse.md). Det er en selvstændig entitet vedhæftet den synlige models `neck1`-knogle og arver modellens belysning ved blokklipning.
 
-Koden udgives under GPLv3 som angivet i `LICENSE`.
+Koden og de egne ændringer udgives under GPLv3 eller senere som angivet i `LICENSE` og [CREDITS.md](CREDITS.md). De afledte model- og teksturfiler bevarer deres separate kilde- og medielicenser.

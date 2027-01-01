@@ -1,0 +1,10 @@
+* text=auto
+.* export-ignore
+/.github/** export-ignore
+/docs/** export-ignore
+/scripts/** export-ignore
+/tests/** export-ignore
+/README.md export-ignore
+/locale/template.txt export-ignore
+/*.zip export-ignore
+/*.tar export-ignore

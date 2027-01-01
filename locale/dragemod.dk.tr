@@ -1,17 +1,18 @@
 # textdomain: dragemod
 ##[ init.lua ]##
-Drage=Drage
-Drageæg=Drageæg
-Dragen er mere rolig. Fodringer: @1/4=Dragen er mere rolig. Fodringer: @1/4
-Dragen er nu tæmmet og tilhører @1.=Dragen er nu tæmmet og tilhører @1.
-Dragen er ved fuldt helbred.=Dragen er ved fuldt helbred.
-Giv dragen råt oksekød for at tæmme den.=Giv dragen råt oksekød for at tæmme den.
-Kun dragens ejer kan ride den.=Kun dragens ejer kan ride den.
-Sadlen er lagt på dragen.=Sadlen er lagt på dragen.
-Dragen bærer allerede en rytter.=Dragen bærer allerede en rytter.
-En sadel kræves for ridning.=En sadel kræves for ridning.
-Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning.=Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning.
-Flyvning slået til. Brug specialtasten for at lande.=Flyvning slået til. Brug specialtasten for at lande.
-Landing påbegyndt. Brug specialtasten for at flyve igen.=Landing påbegyndt. Brug specialtasten for at flyve igen.
-Dragen landede.=Dragen landede.
-Gang slået til.=Gang slået til.
+The dragon is now tamed and belongs to @1.=Dragen er nu tæmmet og tilhører @1.
+The dragon is calmer. Feedings: @1/4=Dragen er mere rolig. Fodringer: @1/4
+The dragon is at full health.=Dragen er ved fuldt helbred.
+Give the dragon raw beef to tame it.=Giv dragen råt oksekød for at tæmme den.
+Only the dragon's owner can ride it.=Kun dragens ejer kan ride den.
+The saddle has been placed on the dragon.=Sadlen er lagt på dragen.
+The dragon already has a rider.=Dragen bærer allerede en rytter.
+A saddle is required for riding.=En sadel kræves for ridning.
+Riding: use the movement keys, mouse, jump, sneak and the special key for flying.=Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning.
+Flying enabled. Use the special key to land.=Flyvning slået til. Brug specialtasten for at lande.
+Landing started. Use the special key to fly again.=Landing påbegyndt. Brug specialtasten for at flyve igen.
+The dragon landed.=Dragen landede.
+Walking enabled.=Gang slået til.
+Dragon=Drage
+A tamed and saddled starter dragon has appeared nearby.=En tæmmet og sadlet startdrage er fremkommet i nærheden.
+Dragon Spawn Egg=Drageæg

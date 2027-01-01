@@ -1,17 +1,18 @@
 # textdomain: dragemod
 ##[ init.lua ]##
-Drage=
-Drageæg=
-Dragen er mere rolig. Fodringer: @1/4=
-Dragen er nu tæmmet og tilhører @1.=
-Dragen er ved fuldt helbred.=
-Giv dragen råt oksekød for at tæmme den.=
-Kun dragens ejer kan ride den.=
-Sadlen er lagt på dragen.=
-Dragen bærer allerede en rytter.=
-En sadel kræves for ridning.=
-Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning.=
-Flyvning slået til. Brug specialtasten for at lande.=
-Landing påbegyndt. Brug specialtasten for at flyve igen.=
-Dragen landede.=
-Gang slået til.=
+The dragon is now tamed and belongs to @1.=
+The dragon is calmer. Feedings: @1/4=
+The dragon is at full health.=
+Give the dragon raw beef to tame it.=
+Only the dragon's owner can ride it.=
+The saddle has been placed on the dragon.=
+The dragon already has a rider.=
+A saddle is required for riding.=
+Riding: use the movement keys, mouse, jump, sneak and the special key for flying.=
+Flying enabled. Use the special key to land.=
+Landing started. Use the special key to fly again.=
+The dragon landed.=
+Walking enabled.=
+Dragon=
+A tamed and saddled starter dragon has appeared nearby.=
+Dragon Spawn Egg=

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://content.luanti.org/api/cdb_schema/",
+  "type": "MOD",
+  "name": "dragemod",
+  "title": "Tameable Dragons",
+  "short_description": "Adds tameable dragons with walking, flying and riding. Requires VoxeLibre.",
+  "dev_state": "ACTIVELY_DEVELOPED",
+  "ai_disclosure": "GENERATED",
+  "tags": [
+    "mobs",
+    "survival",
+    "adventure__rpg",
+    "singleplayer",
+    "multiplayer"
+  ],
+  "content_warnings": [],
+  "licenses": [
+    "GPL-3.0-or-later",
+    "CC-BY-SA-4.0",
+    "MIT"
+  ],
+  "long_description": "Adds tameable dragons to VoxeLibre with terrestrial movement, swimming, flying and rider interaction.\n\n## Features\n\n- A tamed and saddled starter dragon appears near the first player in each world.\n- Tame wild dragons with raw beef and equip a saddle for riding.\n- Walk, swim and fly with animated legs, wings and a calm terrestrial tail.\n- Ride in first or third person with controller support.\n- Danish and English in-game text.\n\n## Requirements\n\n- Luanti 5.18 or newer.\n- VoxeLibre. This mod does not run as a standalone game.\n\n## Controls\n\n- Right-click with raw beef to feed and tame a wild dragon.\n- Right-click with a saddle to equip it.\n- Right-click with an empty hand to mount or dismount.\n- Use the movement keys and mouse while riding.\n- Use jump to jump, swim upward or fly upward, and sneak to descend.\n- Use the special key (aux1, normally E) to toggle flying or landing.\n\nThis is an unofficial community mod and is not endorsed by VoxeLibre.",
+  "website": "https://github.com/storefyr/Dragemodifikation-til-Voxelibre",
+  "issue_tracker": "https://github.com/storefyr/Dragemodifikation-til-Voxelibre/issues",
+  "translation_url": "https://github.com/storefyr/Dragemodifikation-til-Voxelibre/issues"
+}

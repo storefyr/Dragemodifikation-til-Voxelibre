@@ -637,9 +637,9 @@ local function feed_dragon(self, player, item)
 		self.tamed = true
 		self.owner = player:get_player_name()
 		self._tame_progress = nil
-		send_message(player, S("Dragen er nu tæmmet og tilhører @1.", player:get_player_name()))
+		send_message(player, S("The dragon is now tamed and belongs to @1.", player:get_player_name()))
 	else
-		send_message(player, S("Dragen er mere rolig. Fodringer: @1/4", self._tame_progress))
+		send_message(player, S("The dragon is calmer. Feedings: @1/4", self._tame_progress))
 	end
 end
 
@@ -661,30 +661,30 @@ local function on_rightclick(self, clicker)
 		if not self.tamed or (self.health or 0) < self.initial_properties.hp_max then
 			feed_dragon(self, clicker, item)
 		else
-			send_message(clicker, S("Dragen er ved fuldt helbred."))
+			send_message(clicker, S("The dragon is at full health."))
 		end
 		return
 	end
 	if not self.tamed then
-		send_message(clicker, S("Giv dragen råt oksekød for at tæmme den."))
+		send_message(clicker, S("Give the dragon raw beef to tame it."))
 		return
 	end
 	if self.owner ~= player_name then
-		send_message(clicker, S("Kun dragens ejer kan ride den."))
+		send_message(clicker, S("Only the dragon's owner can ride it."))
 		return
 	end
 	if not self._saddle and item_name == SADDLE then
 		self._saddle = true
 		take_item(clicker, item)
-		send_message(clicker, S("Sadlen er lagt på dragen."))
+		send_message(clicker, S("The saddle has been placed on the dragon."))
 		return
 	end
 	if self.driver then
-		send_message(clicker, S("Dragen bærer allerede en rytter."))
+		send_message(clicker, S("The dragon already has a rider."))
 		return
 	end
 	if not self._saddle then
-		send_message(clicker, S("En sadel kræves for ridning."))
+		send_message(clicker, S("A saddle is required for riding."))
 		return
 	end
 	movement.initialize(self)
@@ -704,7 +704,7 @@ local function on_rightclick(self, clicker)
 	set_ride_eye_offset(clicker, anchor_entity.driver_eye_offset)
 	self.driver = clicker
 	clicker:set_look_horizontal(self.object:get_yaw())
-	send_message(clicker, S("Ridning: brug bevægelsestasterne, mus, hop, snig og specialtasten for flyvning."))
+	send_message(clicker, S("Riding: use the movement keys, mouse, jump, sneak and the special key for flying."))
 end
 
 local function on_detach_child(self, child)
@@ -760,20 +760,20 @@ local function do_custom(self, dtime)
 	end
 	if event and self.driver then
 		if event == "takeoff" then
-			send_message(self.driver, S("Flyvning slået til. Brug specialtasten for at lande."))
+			send_message(self.driver, S("Flying enabled. Use the special key to land."))
 		elseif event == "landing" then
-			send_message(self.driver, S("Landing påbegyndt. Brug specialtasten for at flyve igen."))
+			send_message(self.driver, S("Landing started. Use the special key to fly again."))
 		elseif event == "landed" then
-			send_message(self.driver, S("Dragen landede."))
+			send_message(self.driver, S("The dragon landed."))
 		elseif event == "walk" then
-			send_message(self.driver, S("Gang slået til."))
+			send_message(self.driver, S("Walking enabled."))
 		end
 	end
 	return skip
 end
 
 mcl_mobs.register_mob(DRAGON_NAME, {
-	description = S("Drage"),
+	description = S("Dragon"),
 	type = "animal",
 	spawn_class = "passive",
 	spawn_in_group = 1,
@@ -1045,7 +1045,7 @@ local function spawn_start_dragon_near(player)
 						mod_storage:set_string(START_ID_KEY, entity._start_dragon_id)
 						entity._start_dragon = true
 						store_start_dragon(object)
-						send_message(player, S("En tæmmet og sadlet startdrage er fremkommet i nærheden."))
+						send_message(player, S("A tamed and saddled starter dragon has appeared nearby."))
 						minetest.log("action", string.format(
 							"[dragemod] Startdrage fremkommet for %s ved %.2f %.2f %.2f",
 							player_name, spawn_pos.x, spawn_pos.y, spawn_pos.z
@@ -1133,4 +1133,4 @@ end
 
 minetest.register_on_joinplayer(spawn_start_dragon)
 
-mcl_mobs.register_egg(DRAGON_NAME, S("Drageæg"), "#173f35", "#d7b56d", 0, false)
+mcl_mobs.register_egg(DRAGON_NAME, S("Dragon Spawn Egg"), "#173f35", "#d7b56d", 0, false)
