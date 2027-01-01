@@ -6,6 +6,10 @@ local finished = false
 local server_checked = false
 local test_storage = minetest.get_mod_storage()
 
+local function is_tail_bone(bone)
+	return bone:match("^tail%d+$") ~= nil
+end
+
 local function assert_clear_weather()
 	assert(mcl_weather.get_weather() == "none", "Testverdenen har ikke klart vejr")
 	assert(minetest.settings:get_bool("mcl_doWeatherCycle", true) == false, "Testverdenens vejrcyklus er ikke deaktiveret")
@@ -75,6 +79,7 @@ local function execute_server_checks()
 		assert(entity.animation and next(entity.animation) == nil, "Styreentiteten har aktive animationsdata")
 		assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.visual == "mesh", "Den synlige model bruger ikke mesh")
 		local expected_mesh = minetest.settings:get("dragemod_test_expected_mesh")
+		local current_model = expected_mesh == "dragemod_drage.b3d"
 		if expected_mesh and expected_mesh ~= "" then
 			assert(minetest.registered_entities["dragemod:drage_visual"].initial_properties.mesh == expected_mesh, "Den synlige model bruger ikke dragemeshen")
 		end
@@ -113,8 +118,33 @@ local function execute_server_checks()
 		entity._flying = false
 		entity._landing = false
 		visual_entity.on_step(visual_entity, 0)
+		if current_model then
+			visual_entity._walk_strength = 0
+			visual_entity._tail_phase = 0
+			visual_entity.on_step(visual_entity, 0.1)
+			local idle_first = visual:get_bone_overrides()
+			visual_entity.on_step(visual_entity, 0.4)
+			local idle_second = visual:get_bone_overrides()
+			local idle_moved = false
+			for index = 1, 12 do
+				local bone = "tail" .. index
+				local first_override = idle_first[bone]
+				local second_override = idle_second[bone]
+				assert(first_override and second_override, "Hvilehalens knogle mangler: " .. bone)
+				local base = gait.static[bone] or gait.neutral[bone]
+				assert(base, "Hvilehalens grundstilling mangler: " .. bone)
+				local first_angle = first_override.rotation.vec.x
+				local second_angle = second_override.rotation.vec.x
+				assert(math.abs(second_angle - math.rad(base.x)) <= math.rad(2.4) + 0.0001, "Hvilehalens udsving er for stort: " .. bone)
+				if math.abs(second_angle - first_angle) > 0.0001 then
+					idle_moved = true
+				end
+			end
+			assert(idle_moved, "Hvilehalen bevæger sig ikke")
+		end
 		visual_entity._walk_phase = 0
 		visual_entity._walk_strength = 1
+		visual_entity._tail_phase = 0
 		object:set_velocity(vector.new(0, 0, 2.5))
 		for _ = 1, 5 do
 			visual_entity.on_step(visual_entity, 0.1)
@@ -127,18 +157,36 @@ local function execute_server_checks()
 		assert(math.abs(ground_position.y - gait.ground_offset) < 0.0001, "Gangoffset blev ikke genaktiveret")
 		assert(math.abs(visual_entity._walk_phase - 0.25) < 0.0001, "Gangfasen er forkert")
 		assert(math.abs(visual_entity._walk_strength - 1) < 0.0001, "Gangstyrken er forkert")
+		if current_model then
+			assert(math.abs(visual_entity._tail_phase - 0.125) < 0.0001, "Halefasen følger ikke hvileanimationshastigheden")
+		end
 		for bone, angles in pairs(gait.keys[33]) do
-			local override = ground_overrides[bone]
-			assert(override, "Gangnøglens knogleoverstyring mangler: " .. bone)
-			for _, axis in ipairs({"x", "y", "z"}) do
-				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Gangnøglens vinkel er forkert: " .. bone)
+			if not is_tail_bone(bone) then
+				local override = ground_overrides[bone]
+				assert(override, "Gangnøglens knogleoverstyring mangler: " .. bone)
+				for _, axis in ipairs({"x", "y", "z"}) do
+					assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Gangnøglens vinkel er forkert: " .. bone)
+				end
+			end
+		end
+		if current_model then
+			for index = 1, 12 do
+				local bone = "tail" .. index
+				local override = ground_overrides[bone]
+				local base = gait.static[bone] or gait.neutral[bone]
+				assert(override and base, "Ganghalens knogle mangler: " .. bone)
+				local phase = visual_entity._tail_phase - (index - 1) * gait.tail_phase_step
+				local expected = math.rad(base.x) + math.rad(gait.tail_amplitude) * math.sin(2 * math.pi * phase)
+				assert(math.abs(override.rotation.vec.x - expected) < 0.0001, "Ganghalen bruger ikke hvileanimationen: " .. bone)
 			end
 		end
 		for bone, angles in pairs(gait.static) do
-			local override = ground_overrides[bone]
-			assert(override and override.rotation.absolute == false, "Jordstillingens knogle mangler: " .. bone)
-			for _, axis in ipairs({"x", "y", "z"}) do
-				assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Jordstillingens vinkel er forkert: " .. bone)
+			if not is_tail_bone(bone) then
+				local override = ground_overrides[bone]
+				assert(override and override.rotation.absolute == false, "Jordstillingens knogle mangler: " .. bone)
+				for _, axis in ipairs({"x", "y", "z"}) do
+					assert(math.abs(override.rotation.vec[axis] - math.rad(angles[axis])) < 0.0001, "Jordstillingens vinkel er forkert: " .. bone)
+				end
 			end
 		end
 		local wing_angle = ground_overrides["wingbone1left"].rotation.vec.y

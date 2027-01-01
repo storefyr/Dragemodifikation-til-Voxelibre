@@ -18,9 +18,7 @@ from b3d_model import (
     mirrored_overrides,
     quat_conjugate,
     quat_matrix_transposed,
-    quat_multiply,
     quat_normalize,
-    quat_to_euler,
 )
 
 CHAINS = {
@@ -30,6 +28,9 @@ CHAINS = {
     "foot.right": ("leg.upper.right", "leg.middle.right", "foot.right"),
 }
 TAIL_BONES = tuple(f"tail{index}" for index in range(1, 13))
+TAIL_AMPLITUDE = 2.4
+TAIL_FREQUENCY = 0.25
+TAIL_PHASE_STEP = 1.0 / len(TAIL_BONES)
 RENDER_CHAINS = {**CHAINS, "tail": TAIL_BONES}
 PHASE_OFFSETS = {
     "hand.left": 0.0,
@@ -280,18 +281,21 @@ def tail_angles_override(angles):
     }
 
 
-def generate_tail_keys(model, key_count):
-    zero = model.pose(frame=0.0)
+def generate_tail_keys(static, key_count):
     keys = []
     for index in range(key_count):
-        target = model.pose(frame=index * 20.0 / key_count)
+        phase = index / key_count
         angles = []
-        for bone in TAIL_BONES:
-            joint = model.by_name[bone]
-            first = zero["locals"][joint].rotation
-            second = target["locals"][joint].rotation
-            override = quat_multiply(quat_conjugate(second), first)
-            angles.extend(quat_to_euler(override))
+        for bone_index, bone in enumerate(TAIL_BONES):
+            base = static[bone]
+            wave = math.radians(TAIL_AMPLITUDE) * math.sin(
+                2 * math.pi * (phase - bone_index * TAIL_PHASE_STEP)
+            )
+            angles.extend((
+                math.radians(base[0]) + wave,
+                math.radians(base[1]),
+                math.radians(base[2]),
+            ))
         keys.append(tuple(angles))
     return keys
 
@@ -500,7 +504,7 @@ def generate(
         name: [records[index * step][0] for index in range(key_count)]
         for name, records in solved.items()
     }
-    keys["tail"] = generate_tail_keys(model, key_count)
+    keys["tail"] = generate_tail_keys(static, key_count)
     maximum_center_error = 0.0
     maximum_spread = 0.0
     minimum_mesh_y = None
@@ -586,6 +590,9 @@ def render_lua(static, keys, report):
         f"\twing_candidate = \"{report['wing_candidate']}\",",
         f"\trider_offset = {report['rider_offset']:.6f},",
         f"\trider_reference_offset = {report['rider_reference_offset']:.6f},",
+        f"\ttail_amplitude = {TAIL_AMPLITUDE:.6f},",
+        f"\ttail_frequency = {TAIL_FREQUENCY:.6f},",
+        f"\ttail_phase_step = {TAIL_PHASE_STEP:.6f},",
         "\tstatic = {",
     ]
     for bone in STATIC_BONES:

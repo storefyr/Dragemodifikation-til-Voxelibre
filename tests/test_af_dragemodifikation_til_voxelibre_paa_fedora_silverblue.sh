@@ -4,8 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=3ae6db9eec536cc3c5b482eef34841ce6846ae7d
-MOD_ARCHIVE_SHA256=c21227969ab1f64ad5ecb02513a5b0ccfe0d609340a18a4c5c234f301ad8b7ba
+MOD_SHA=277f2ac53fceb4099c0cf5bc51273fc8c42d0889
+MOD_ARCHIVE_SHA256=febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -151,8 +151,12 @@ grep -q '^Formål:' "$WORK/foerste-koersel.log"
 grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
 grep -Fq "codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" "$COMMAND_LOG"
 grep -Fq 'Validering i Luanti:' "$WORK/foerste-koersel.log"
-grep -Fq 'Halen skal bøje løbende gennem hele halekæden' "$WORK/foerste-koersel.log"
-grep -Fq 'Den må ikke forblive helt lige og stiv' "$WORK/foerste-koersel.log"
+grep -Fq 'hvilehalen gennem en hel rolig cyklus' "$WORK/foerste-koersel.log"
+grep -Fq 'uden store udsving' "$WORK/foerste-koersel.log"
+grep -Fq 'tredje skærmbillede med F12 fra siden i hvile' "$WORK/foerste-koersel.log"
+grep -Fq 'samme rolige hvileanimation som før montering' "$WORK/foerste-koersel.log"
+grep -Fq 'samme amplitude og fasehastighed' "$WORK/foerste-koersel.log"
+grep -Fq 'uden at skifte til en hurtigere ganganimation' "$WORK/foerste-koersel.log"
 grep -Fq 'første skærmbillede med F12 fra siden, når halespidsen er hævet' "$WORK/foerste-koersel.log"
 grep -Fq 'andet skærmbillede med F12' "$WORK/foerste-koersel.log"
 grep -Fq 'Ingen nye skærmbilleder blev fundet.' "$WORK/foerste-koersel.log"

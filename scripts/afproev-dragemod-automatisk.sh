@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-MOD_SHA=3ae6db9eec536cc3c5b482eef34841ce6846ae7d
-MOD_ARCHIVE_SHA256=c21227969ab1f64ad5ecb02513a5b0ccfe0d609340a18a4c5c234f301ad8b7ba
+MOD_SHA=277f2ac53fceb4099c0cf5bc51273fc8c42d0889
+MOD_ARCHIVE_SHA256=febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6
 IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
@@ -105,7 +105,7 @@ podman run --rm \
 		apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth xdotool
 		export DRAGEMOD_CACHE=/cache
 		export PYTHONDONTWRITEBYTECODE=1
-		mkdir -p /cache /result/static /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first /result/ride-flight
+		mkdir -p /cache /result/static /result/idle /result/motion /result/yaw /result/flight /result/ride-third /result/ride-front /result/ride-first /result/ride-flight
 		printf "\n=== Enhedstests ===\n"
 		lua5.1 tests/run.lua
 		printf "\n=== Numerisk model ===\n"
@@ -121,6 +121,8 @@ podman run --rm \
 		DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
 		printf "\n=== Statiske visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh
+		printf "\n=== Visuelle hvilekontroller ===\n"
+		DRAGEMOD_VISUAL_IDLE=1 DRAGEMOD_VISUAL_VIEWS=side DRAGEMOD_VISUAL_PHASES="0 32 64 96" DRAGEMOD_VISUAL_OUTPUT=/result/idle sh tests/visual/run.sh
 		printf "\n=== Kontinuerlige visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_MOTION=1 DRAGEMOD_VISUAL_OUTPUT=/result/motion sh tests/visual/run.sh
 		printf "\n=== Visuelle rotationskontroller ===\n"

@@ -663,6 +663,10 @@ local function assert_near(actual, expected)
 	end
 end
 
+local function is_tail_bone(bone)
+	return bone:match("^tail%d+$") ~= nil
+end
+
 local function assert_bone_angles(overrides, bone, angles)
 	local override = overrides[bone]
 	assert_equal(override ~= nil, true)
@@ -678,26 +682,34 @@ local function assert_gait_pose(overrides, phase, strength)
 	local second_index = first_index % key_count + 1
 	local fraction = scaled_phase - math.floor(scaled_phase)
 	for bone, neutral in pairs(gait.neutral) do
-		local first = gait.keys[first_index][bone]
-		local second = gait.keys[second_index][bone]
-		local expected = {}
-		for _, axis in ipairs({"x", "y", "z"}) do
-			local angle = first[axis] + (second[axis] - first[axis]) * fraction
-			expected[axis] = neutral[axis] + (angle - neutral[axis]) * strength
+		if not is_tail_bone(bone) then
+			local first = gait.keys[first_index][bone]
+			local second = gait.keys[second_index][bone]
+			local expected = {}
+			for _, axis in ipairs({"x", "y", "z"}) do
+				local angle = first[axis] + (second[axis] - first[axis]) * fraction
+				expected[axis] = neutral[axis] + (angle - neutral[axis]) * strength
+			end
+			assert_bone_angles(overrides, bone, expected)
 		end
-		assert_bone_angles(overrides, bone, expected)
 	end
 	for bone, angles in pairs(gait.static) do
-		assert_bone_angles(overrides, bone, angles)
+		if not is_tail_bone(bone) then
+			assert_bone_angles(overrides, bone, angles)
+		end
 	end
 end
 
 local function assert_neutral_pose(overrides)
 	for bone, angles in pairs(gait.neutral) do
-		assert_bone_angles(overrides, bone, angles)
+		if not is_tail_bone(bone) then
+			assert_bone_angles(overrides, bone, angles)
+		end
 	end
 	for bone, angles in pairs(gait.static) do
-		assert_bone_angles(overrides, bone, angles)
+		if not is_tail_bone(bone) then
+			assert_bone_angles(overrides, bone, angles)
+		end
 	end
 end
 
@@ -1336,7 +1348,7 @@ test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
 end)
 
-test("halebølgen følger gangfasen gennem hele halekæden", function()
+test("halebølgen følger sin egen fase gennem hele halekæden", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1347,17 +1359,25 @@ test("halebølgen følger gangfasen gennem hele halekæden", function()
 		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	end
 	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
-	local first = visual.bone_overrides["tail12"].rotation.vec.x
-	assert(math.abs(first) > 0.0001, "Halespidsen står stille")
+	local first = {}
+	for index = 1, 12 do
+		local override = visual.bone_overrides["tail" .. index]
+		assert(override ~= nil, "Haleknogle mangler: " .. index)
+		first[index] = override.rotation.vec.x
+	end
 	entity._walk_phase = 0.75
+	entity._tail_phase = 0.75
 	entity._pose_timer = 0.08
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0)
 	assert_gait_pose(visual.bone_overrides, 0.75, 1)
-	local second = visual.bone_overrides["tail12"].rotation.vec.x
-	assert(math.abs(second - first) > 0.0001, "Halebølgen ændrer ikke fase")
+	local changed = false
 	for index = 1, 12 do
-		assert(visual.bone_overrides["tail" .. index] ~= nil, "Haleknogle mangler: " .. index)
+		local second = visual.bone_overrides["tail" .. index].rotation.vec.x
+		if math.abs(second - first[index]) > 0.0001 then
+			changed = true
+		end
 	end
+	assert_equal(changed, true)
 end)
 
 test("gangfasen følger den effektive skridtlængde uden loft", function()
@@ -1675,6 +1695,57 @@ test("sadel skifter halsbåndet mellem rød og guld", function()
 	mob_definition.do_custom(dragon, 0)
 	minetest.registered_entities[COLLAR_NAME].on_step(collar_entity)
 	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
+end)
+
+test("halen bruger samme hvileanimation i hvile og gang", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	local function tail_angles()
+		local result = {}
+		for index = 1, 12 do
+			local bone = "tail" .. index
+			local override = visual.bone_overrides[bone]
+			assert_equal(override ~= nil, true)
+			local base = gait.static[bone] or gait.neutral[bone]
+			result[index] = math.deg(override.rotation.vec.x) - base.x
+		end
+		return result
+	end
+	local function pose_at(phase, speed, strength)
+		dragon.object:set_velocity(vector.new(0, 0, speed))
+		entity._walk_strength = strength
+		entity._tail_phase = phase
+		entity._pose_timer = 0.08
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0)
+		return tail_angles()
+	end
+	dragon.object:set_velocity(vector.zero())
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	local first = tail_angles()
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.4)
+	local second = tail_angles()
+	local moved = false
+	for index = 1, 12 do
+		assert(math.abs(second[index]) <= 2.4001, "Hvilehalens udsving er for stort")
+		if math.abs(second[index] - first[index]) > 0.0001 then
+			moved = true
+		end
+	end
+	assert_equal(moved, true)
+	local idle = pose_at(0.25, 0, 0)
+	local walking = pose_at(0.25, 2.5, 1)
+	for index = 1, 12 do
+		assert_near(walking[index], idle[index])
+		assert(math.abs(walking[index]) <= 2.4001, "Ganghalens udsving er for stort")
+	end
+	entity._walk_phase = 0
+	entity._walk_strength = 1
+	entity._tail_phase = 0
+	dragon.object:set_velocity(vector.new(0, 0, 2.5))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.4)
+	assert_near(entity._tail_phase, 0.1)
 end)
 
 print(string.format("%d afprøvninger bestået, %d fejlede", passed, failed))

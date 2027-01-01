@@ -22,6 +22,9 @@ local START_ID_KEY = "start_dragon_id"
 local START_NEXT_ID_KEY = "start_dragon_next_id"
 local MAX_FLY_ANIMATION_SPEED = 20
 local MINIMUM_MODEL_GLOW = 12
+local TAIL_AMPLITUDE = gait.tail_amplitude
+local TAIL_FREQUENCY = gait.tail_frequency
+local TAIL_PHASE_STEP = gait.tail_phase_step
 local DRAGON_ANIMATION = {
 	stand_speed = 4,
 	stand_start = 0,
@@ -36,6 +39,20 @@ local DRAGON_ANIMATION = {
 	fly_start = 0,
 	fly_end = 20,
 }
+local TAIL_BONES = {
+	"tail1",
+	"tail2",
+	"tail3",
+	"tail4",
+	"tail5",
+	"tail6",
+	"tail7",
+	"tail8",
+	"tail9",
+	"tail10",
+	"tail11",
+	"tail12",
+}
 local GAIT_BONES = {
 	"arm.upper.left",
 	"arm.middle.left",
@@ -49,18 +66,6 @@ local GAIT_BONES = {
 	"leg.upper.right",
 	"leg.middle.right",
 	"foot.right",
-	"tail1",
-	"tail2",
-	"tail3",
-	"tail4",
-	"tail5",
-	"tail6",
-	"tail7",
-	"tail8",
-	"tail9",
-	"tail10",
-	"tail11",
-	"tail12",
 }
 local GROUND_BONES = {
 	"body",
@@ -220,6 +225,19 @@ local function blended_gait_angles(neutral, first, second, fraction, strength)
 	return result
 end
 
+local function update_tail_pose(self)
+	for index, bone in ipairs(TAIL_BONES) do
+		local base = gait.static[bone] or gait.neutral[bone]
+		local phase = self._tail_phase - (index - 1) * TAIL_PHASE_STEP
+		local wave = TAIL_AMPLITUDE * math.sin(2 * math.pi * phase)
+		rotate_bone_degrees(self, bone, {
+			x = base.x + wave,
+			y = base.y,
+			z = base.z,
+		})
+	end
+end
+
 local function clear_ground_pose(self)
 	if not self._ground_pose then
 		return
@@ -239,6 +257,7 @@ local function update_ground_pose(self, mob, dtime)
 		self._ground_pose = true
 		self._walk_phase = 0
 		self._walk_strength = 0
+		self._tail_phase = 0
 		self._pose_timer = 0.08
 	end
 	local velocity = mob.object:get_velocity()
@@ -254,6 +273,7 @@ local function update_ground_pose(self, mob, dtime)
 		frequency = speed * gait.stance_fraction / (gait.stride_blocks * self._walk_strength)
 		self._walk_phase = (self._walk_phase + dtime * frequency) % 1
 	end
+	self._tail_phase = (self._tail_phase + dtime * TAIL_FREQUENCY) % 1
 	self._pose_timer = (self._pose_timer or 0) + dtime
 	local update_interval = 0.08
 	if frequency > 0 then
@@ -279,6 +299,7 @@ local function update_ground_pose(self, mob, dtime)
 		)
 		rotate_bone_degrees(self, bone, angles)
 	end
+	update_tail_pose(self)
 end
 
 local function update_frame_animation(self, mob, animation_name)

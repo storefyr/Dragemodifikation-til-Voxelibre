@@ -222,6 +222,21 @@ def validate_positions(log_path, views=None, phases=None):
     )
 
 
+def validate_idle(output, log_path, views, phases):
+    text = log_path.read_text(errors="replace")
+    require("hvile_styrke=0.000" in text, "Hvileserien mangler logget gangstyrke 0")
+    require(len(phases) >= 2, "Hvileserien kræver mindst to faser")
+    for view, (file_prefix, _, _) in views.items():
+        first = output / f"{file_prefix}phase-{phases[0]:02d}.png"
+        differences = [
+            png_rmse_percent(first, output / f"{file_prefix}phase-{phase:02d}.png")
+            for phase in phases[1:]
+        ]
+        maximum = max(differences)
+        require(maximum > 0.5, f"{view}: hvilehalen er visuelt frossen")
+        print(f"{view}: største hvilebilledforskel {maximum:.4f}% RMSE")
+
+
 def position_values(position):
     values = tuple(float(value) for value in position.strip("()").split(","))
     require(len(values) == 3, f"Ugyldig position: {position}")
@@ -493,6 +508,7 @@ def validate_collar_scales(log_path, scales, views):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--motion", action="store_true")
+    parser.add_argument("--idle", action="store_true")
     parser.add_argument("--flight", action="store_true")
     parser.add_argument("--yaw", action="store_true")
     parser.add_argument("--ride", action="store_true")
@@ -512,6 +528,7 @@ def main():
             bool(selected)
             for selected in (
                 args.motion,
+                args.idle,
                 args.flight,
                 args.yaw,
                 args.ride,
@@ -567,6 +584,9 @@ def main():
         validate_flight_positions(args.server_log)
     elif args.motion:
         validate_motion_positions(args.server_log)
+    elif args.idle:
+        validate_positions(args.server_log, ground_views, ground_phases)
+        validate_idle(args.output, args.server_log, ground_views, ground_phases)
     else:
         validate_positions(args.server_log, ground_views, ground_phases)
     print("Visuel validering bestået")

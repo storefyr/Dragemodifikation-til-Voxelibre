@@ -40,7 +40,33 @@ def read_gait(path):
     return static, neutral, keys
 
 
-def measure(model, static, neutral, keys):
+TAIL_BONES = tuple(f"tail{index}" for index in range(1, 13))
+
+
+def read_tail_parameters(path):
+    text = path.read_text(encoding="utf-8")
+    names = {
+        "amplitude": "tail_amplitude",
+        "frequency": "tail_frequency",
+        "phase_step": "tail_phase_step",
+    }
+    result = {}
+    for key, name in names.items():
+        match = re.search(rf"\n\t{name} = (-?\d+\.\d+),", text)
+        if not match:
+            raise AssertionError(f"Haleparameteren {name} mangler")
+        result[key] = float(match.group(1))
+    return result
+
+
+def apply_tail_wave(overrides, static, neutral, phase, amplitude, phase_step):
+    for index, bone in enumerate(TAIL_BONES):
+        base = static[bone] if bone in static else neutral[bone]
+        wave = amplitude * math.sin(2 * math.pi * (phase - index * phase_step))
+        overrides[bone] = (base[0] + wave, base[1], base[2])
+
+
+def measure(model, static, neutral, keys, tail):
     minimum = [float("inf")] * 3
     maximum = [float("-inf")] * 3
 
@@ -52,12 +78,15 @@ def measure(model, static, neutral, keys):
 
     key_count = len(keys)
     for sample in range(257):
-        phase = sample / 256 * key_count
-        first_index = math.floor(phase) % key_count
+        phase = sample / 256
+        scaled_phase = phase * key_count
+        first_index = math.floor(scaled_phase) % key_count
         second_index = (first_index + 1) % key_count
-        fraction = phase - math.floor(phase)
+        fraction = scaled_phase - math.floor(scaled_phase)
         overrides = dict(static)
         for bone, neutral_angles in neutral.items():
+            if bone in TAIL_BONES:
+                continue
             first = keys[first_index][bone]
             second = keys[second_index][bone]
             overrides[bone] = tuple(
@@ -65,7 +94,18 @@ def measure(model, static, neutral, keys):
                 + (first[axis] + (second[axis] - first[axis]) * fraction - neutral_angles[axis])
                 for axis in range(3)
             )
+        apply_tail_wave(
+            overrides, static, neutral, phase, tail["amplitude"], tail["phase_step"]
+        )
         include(model.pose(overrides, frame=0.0)["positions"])
+        idle_overrides = dict(static)
+        for bone, angles in neutral.items():
+            if bone not in TAIL_BONES:
+                idle_overrides[bone] = angles
+        apply_tail_wave(
+            idle_overrides, static, neutral, phase, tail["amplitude"], tail["phase_step"]
+        )
+        include(model.pose(idle_overrides, frame=0.0)["positions"])
     for frame in range(21):
         include(model.pose(frame=float(frame))["positions"])
     margin = 0.1
@@ -100,14 +140,15 @@ def main():
     parser.add_argument("init", type=Path)
     args = parser.parse_args()
     static, neutral, keys = read_gait(args.gait)
-    expected = measure(B3DModel(args.model), static, neutral, keys)
+    tail = read_tail_parameters(args.gait)
+    expected = measure(B3DModel(args.model), static, neutral, keys, tail)
     actual = read_selectionbox(args.init)
     for index, (actual_value, expected_value) in enumerate(zip(actual, expected), 1):
         if abs(actual_value - expected_value) > 0.00001:
             raise AssertionError(
                 f"Selectionbox-koordinat {index}: forventede {expected_value}, fik {actual_value}"
             )
-    print(f"Selectionbox bestået for 257 gangstillinger og 21 flyvebilleder: {actual}")
+    print(f"Selectionbox bestået for 257 stillinger i gang og hvile samt 21 flyvebilleder: {actual}")
 
 
 if __name__ == "__main__":
