@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=d1898a2443df119bcd000e9b9c3eb29d6f51e891
-MOD_ARCHIVE_SHA256=1c9a390dcf632578fecd1da5d3663caadf63fba38d0532023060404ec6e11130
+MOD_SHA=3ae6db9eec536cc3c5b482eef34841ce6846ae7d
+MOD_ARCHIVE_SHA256=c21227969ab1f64ad5ecb02513a5b0ccfe0d609340a18a4c5c234f301ad8b7ba
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 BILLEDANALYSE_SHA=bf671d4ca29225b105b9a926feaa64f59e95fab7
@@ -47,7 +47,7 @@ Scriptet lukker selv Luanti og kontrollerer alle downloads med SHA-256. Der lave
 Brug: sh $0 [--sikkerhedskopi] [verdensnavn eller fuld verdenssti]
 Uden verdensargument vælges den eneste eksisterende verden. Hvis ingen verden findes, oprettes dragemod-verdenen.
 Tilvalget --sikkerhedskopi bruges kun for en værdifuld verden, hvis data skal bevares.
-Det er ikke en automatisk godkendelse: Startdrage, montering, rytterkontakt, rotation, kamera, gang og vinger skal kontrolleres i spillet.
+Det er ikke en automatisk godkendelse: Startdrage, halsbånd, halebølge under terrestrisk gang, montering, rytterkontakt, rotation, kamera og vinger skal kontrolleres i spillet.
 __PURPOSE__
 }
 
@@ -291,12 +291,13 @@ else
 fi
 cat <<'__destination_instructions__'
 Validering i Luanti:
-1. Find den tæmmede og sadlede startdrage nær startpositionen. Kontrollér at halsbåndet er guldfarvet, og lad dragen stå i neutralstilling.
-2. Brug C for tredjepersonskamera. Tag det første skærmbillede med F12 i trekvart, så halsbåndets kontakt og frigang kan ses.
-3. Drej kameraet til bagvisning uden at ændre dragens stilling, og tag det andet skærmbillede med F12. Kontrollér at ingen guld stribe går gennem ryggen.
-4. Brug højst to valgfrie skærmbilleder med F12 for montering, rytterkontakt, vinger eller terrestriske stillinger. Tag ikke flere billeder, hvis halsbåndet allerede er afklaret.
-5. Afslut Luanti efter højst fire skærmbilleder. Kontaktark og manifest oprettes derefter automatisk.
-Notér versionlinjerne og den synlige halsbåndsobservation. Originalerne kopieres ikke.
+1. Find den tæmmede og sadlede startdrage nær startpositionen. Kontrollér at halsbåndet er guldfarvet.
+2. Højreklik med tom hånd for at stige op, og brug C for tredjepersonskamera. Gå fremad på fladt land, og se dragen fra siden, så hele halen kan ses.
+3. Følg halen gennem en hel gangcyklus. Halen skal bøje løbende gennem hele halekæden, og halespidsen skal bevæge sig op og ned. Den må ikke forblive helt lige og stiv.
+4. Tag det første skærmbillede med F12 fra siden, når halespidsen er hævet, og det andet skærmbillede med F12 fra samme position, når halespidsen er sænket.
+5. Stig af med højreklik og tom hånd. Brug højst to yderligere skærmbilleder med F12 for halsbånd, montering, rytterkontakt, vinger eller flyveovergang.
+6. Afslut Luanti efter højst fire skærmbilleder. Kontaktark og manifest oprettes derefter automatisk.
+Notér versionlinjerne, haleobservationen og eventuelle øvrige observationer. Originalerne kopieres ikke.
 __destination_instructions__
 printf 'Luanti startes nu med dragemod-version %s...\n' "$MOD_SHA"
 CAPTURE_MARKER="$WORK/skærmbillede-start"
