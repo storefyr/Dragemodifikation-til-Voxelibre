@@ -1,6 +1,6 @@
 # Session21: Destinationsvalidering af fælles terrestre haleanimation
 
-> **Aktuel status:** Destinationskandidaten er forberedt for dragemodversion `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` og afventer visuel godkendelse fra den nonstokastiske instans. Session18s godkendelse af `d1898a2443df119bcd000e9b9c3eb29d6f51e891` er historisk proveniens og dækker ikke den nye haleændring.
+> **Aktuel status:** Den visuelle destinationsafprøvning af dragemodversion `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` er godkendt i Session21. Se [destinationsgodkendelsen](session21-destinationsgodkendelse.md) for afgørelsens omfang og bevisafgrænsning. Vejledningen nedenfor bevares som proveniens for den afprøvede kandidat. Session18s godkendelse af `d1898a2443df119bcd000e9b9c3eb29d6f51e891` er separat historisk proveniens.
 
 ## Fastlåst tilstand
 
@@ -70,7 +70,7 @@ Scriptet opretter derefter automatisk ét kontaktark og et manifest af de senest
 - Den deterministiske modelkontrol måler 3,878309 rå enheder i terrestrisk spidsbevægelse og maksimalt 2,4° pr. led.
 - Faktisk Luanti-loopbackintegration og visuelle hvile- og gangserier er bestået. Det visuelle overblik viser samme haleform ved samme fase.
 - Opgradering fra `d3b612133d565c6dd1507502ad7ab0297aa2c03c` med `DRAGEMOD_TEST_RELOGIN_DISTANCE=200` er bestået. Halekravene kører kun på den aktuelle model og ikke på det historiske udgangspunkt.
-- Lokal validering er ikke destinationsgodkendelse.
+- Lokal validering er ikke i sig selv destinationsgodkendelse; den separate destinationsafgørelse er registreret i [destinationsgodkendelsen](session21-destinationsgodkendelse.md).
 
 ## Returnering af bevis
 
