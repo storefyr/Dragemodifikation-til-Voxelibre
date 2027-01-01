@@ -1,8 +1,10 @@
 # Resilient genoptagelse efter sessionsterminering
 
-## Aktuelt integreret grundlag
+## Integreret grundlag uden aktiv PR
 
-`main` ved `67da4bb7d7c9b11fe40bc80d50700108129d1a91` indeholder PR #14–#18. En ny opgavegren skal registrere sin faktiske aktuelle PR og PR #18 som `base_pr` i `docs/projekt-checkpoint.json`, før online CI køres mod den åbne PR. PR #18s head `2fe5dfc8e18fd1d92457cd0b4c8dfd54995ebe07` er det registrerede integrerede grundlag sammen med de bevarede forfadre fra PR #14–#17.
+Checkpointformat 2 lader `aktuel_pr` være åben, merget eller `null`. En merget `aktuel_pr` er ikke en aktiv opgave-PR: Online kontrollen henter dens tilstand og head og kræver, at head er forfader til `HEAD`. Integreret `main` er derfor gyldig uden aktuel PR og uden post-merge SHA-redigering. Feltet `base_pr` er fjernet.
+
+Når en ny opgave-PR registreres, flyttes den senest mergede `aktuel_pr` til `krævede_pr`, og det nye PR-nummer sættes som `aktuel_pr` før online CI. Efter merge genkender kontrollen den mergede PR direkte, så hovedgrenen ikke efterlades med en forældet aktiv base.
 
 ## Historisk fejlårsag
 
@@ -84,8 +86,8 @@ Luk Vibe helt, kontrollér at den gamle `vibe-app-server` er stoppet, og start A
 Hver arbejdsgang skal afsluttes med:
 
 1. En beskrivende git-indskrivning med ændring, verifikation og næste trin.
-2. Opdatering af `docs/projekt-checkpoint.json`, når base, aktuel PR eller tilbagetrukne heads ændres.
+2. Registrering af en ny åben PR i `docs/projekt-checkpoint.json` ved at flytte senest mergede `aktuel_pr` til `krævede_pr` og sætte det nye nummer som `aktuel_pr`. Tilbagetrukne heads opdateres ved udtrykkelig afgørelse. Efter merge kræves ingen checkpointredigering.
 3. `python3 tests/test_pr_grundleje_kontrol.py` og `python3 scripts/pr_grundleje_kontrol.py` før overførsel.
 4. Bevarelse af tidligere commits som proveniens. Tilbagetrækning ændrer ikke historikken og sletter ingen grene eller mærker.
 
-Feltet `aktuel_pr` undtager den igangværende PR fra reglen om uregistrerede åbne PR'er, men kun når dens head allerede er en forfader. En anden gren, som mangler den aktuelle PR's head, standses derfor også. `base_pr` skal pege på den PR, hvis integrerede tilstand danner udgangspunktet. `tilbagetrukne_heads` kontrolleres kun mod præcis HEAD, så en senere mergecommit kan bevare gammel historik uden at genaktivere den tilbagetrukne tilstand.
+Feltet `aktuel_pr` undtager kun en åben PR fra reglen om uregistrerede åbne PR'er, og kun når dens head allerede er en forfader. En merget `aktuel_pr` behandles som integreret base, mens en lukket ikke-merget PR afvises. `null` repræsenterer integreret main uden senest registreret PR. `base_pr` findes ikke længere. `tilbagetrukne_heads` kontrolleres kun mod præcis HEAD, så en senere mergecommit kan bevare gammel historik uden at genaktivere den tilbagetrukne tilstand.

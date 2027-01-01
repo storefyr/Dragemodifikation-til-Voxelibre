@@ -23,10 +23,16 @@ def kraev(betingelse, besked):
 
 def laes_checkpoint(path):
     data = json.loads(path.read_text(encoding="utf-8"))
-    kraev(data.get("format") == 1, "Ukendt checkpointformat")
+    kraev(data.get("format") == 2, "Ukendt checkpointformat; format 2 kræves")
     kraev(isinstance(data.get("depot"), str) and data["depot"], "Depot mangler")
     kraev(isinstance(data.get("standardgren"), str) and data["standardgren"], "Standardgren mangler")
-    kraev(isinstance(data.get("aktuel_pr"), int), "Aktuel PR mangler")
+    kraev("aktuel_pr" in data, "Aktuel PR-felt mangler; brug null på integreret main")
+    current = data["aktuel_pr"]
+    kraev(
+        current is None
+        or (isinstance(current, int) and not isinstance(current, bool) and current > 0),
+        "Aktuel PR skal være et positivt heltal eller null",
+    )
     required = data.get("krævede_pr")
     kraev(isinstance(required, list) and required, "Krævede PR'er mangler")
     numbers = []
@@ -39,8 +45,8 @@ def laes_checkpoint(path):
         kraev(len(sha) == 40 and all(c in "0123456789abcdef" for c in sha), f"Ugyldig SHA for PR #{item['pr']}")
         numbers.append(item["pr"])
     kraev(len(numbers) == len(set(numbers)), "Dublerede PR-numre i checkpointet")
-    kraev(data.get("base_pr") in numbers, "Base-PR findes ikke blandt de krævede PR'er")
-    kraev(data.get("aktuel_pr") not in numbers, "Aktuel PR kan ikke også være base")
+    kraev(current not in numbers, "Aktuel PR kan ikke også være en krævet base")
+    kraev("base_pr" not in data, "base_pr er fjernet i checkpointformat 2")
     retracted = data.get("tilbagetrukne_heads")
     kraev(isinstance(retracted, list), "Tilbagetrukne heads mangler")
     for item in retracted:
@@ -62,10 +68,34 @@ def offline_pr(checkpoint):
     ]
 
 
-def valider(checkpoint, head, open_prs, missing):
+def aktuel_post(checkpoint, open_prs, current_pr):
+    if current_pr is not None:
+        return current_pr
+    number = checkpoint["aktuel_pr"]
+    return next((pr for pr in open_prs if pr["number"] == number), None)
+
+
+def valider(checkpoint, head, open_prs, missing, current_pr=None):
     errors = []
     required = {item["pr"]: item for item in checkpoint["krævede_pr"]}
     missing = set(missing)
+    current = aktuel_post(checkpoint, open_prs, current_pr)
+    current_number = checkpoint["aktuel_pr"]
+    if current:
+        state = current.get("state", "OPEN")
+        sha = current["headRefOid"]
+        if state == "CLOSED":
+            errors.append(
+                f"Aktuel PR #{current_number} er lukket uden merge; registrer en ny aktuel PR eller et integreret grundlag"
+            )
+        elif state == "MERGED" and sha in missing:
+            errors.append(
+                f"Integreret PR #{current_number} {sha[:12]} mangler som forfader til HEAD"
+            )
+        elif state == "OPEN" and sha in missing:
+            errors.append(
+                f"Aktuel PR #{current_number} {sha[:12]} mangler som forfader"
+            )
     for number, item in required.items():
         if item["sha"] in missing:
             errors.append(
@@ -73,11 +103,7 @@ def valider(checkpoint, head, open_prs, missing):
             )
     for pr in open_prs:
         number = pr["number"]
-        if number == checkpoint["aktuel_pr"]:
-            if pr["headRefOid"] in missing:
-                errors.append(
-                    f"Aktuel PR #{number} {pr['headRefOid'][:12]} mangler som forfader"
-                )
+        if current and number == current_number and current.get("state", "OPEN") == "OPEN":
             continue
         item = required.get(number)
         if item is None:
@@ -109,16 +135,16 @@ def koer(root, arguments, allow_failure=False):
     return result
 
 
-def hent_grundlag(root, checkpoint, open_prs):
+def hent_grundlag(root, checkpoint, open_prs, current_pr=None):
+    current = aktuel_post(checkpoint, open_prs, current_pr)
     branches = {checkpoint["standardgren"]}
     branches.update(item["branch"] for item in checkpoint["krævede_pr"])
-    branches.update(
-        pr["headRefName"]
-        for pr in open_prs
-        if pr["number"] == checkpoint["aktuel_pr"]
-    )
+    if current and current.get("state", "OPEN") == "OPEN":
+        branches.add(current["headRefName"])
     for branch in sorted(branches):
         koer(root, ["git", "fetch", "origin", branch])
+    if current and current.get("state") == "MERGED":
+        koer(root, ["git", "fetch", "origin", current["headRefOid"]])
 
 
 def hent_aabne_pr(root, checkpoint):
@@ -141,13 +167,34 @@ def hent_aabne_pr(root, checkpoint):
     return json.loads(result.stdout)
 
 
-def manglende_forfaedre(root, checkpoint, open_prs):
-    shas = [item["sha"] for item in checkpoint["krævede_pr"]]
-    shas.extend(
-        pr["headRefOid"]
-        for pr in open_prs
-        if pr["number"] == checkpoint["aktuel_pr"]
+def hent_aktuel_pr(root, checkpoint):
+    number = checkpoint["aktuel_pr"]
+    if number is None:
+        return None
+    result = koer(
+        root,
+        [
+            "gh",
+            "pr",
+            "view",
+            str(number),
+            "--repo",
+            checkpoint["depot"],
+            "--json",
+            "number,state,headRefName,headRefOid",
+        ],
     )
+    current = json.loads(result.stdout)
+    kraev(current.get("number") == number, "GitHub returnerede en anden aktuel PR")
+    kraev(current.get("state") in {"OPEN", "CLOSED", "MERGED"}, "Ukendt tilstand for aktuel PR")
+    return current
+
+
+def manglende_forfaedre(root, checkpoint, open_prs, current_pr=None):
+    current = aktuel_post(checkpoint, open_prs, current_pr)
+    shas = [item["sha"] for item in checkpoint["krævede_pr"]]
+    if current and current.get("state", "OPEN") in {"OPEN", "MERGED"}:
+        shas.append(current["headRefOid"])
     missing = []
     for sha in dict.fromkeys(shas):
         result = koer(
@@ -171,11 +218,12 @@ def vis_fejl(errors):
 
 def online_state(root, checkpoint, no_fetch):
     open_prs = hent_aabne_pr(root, checkpoint)
+    current_pr = hent_aktuel_pr(root, checkpoint)
     if not no_fetch:
-        hent_grundlag(root, checkpoint, open_prs)
+        hent_grundlag(root, checkpoint, open_prs, current_pr)
     head = koer(root, ["git", "rev-parse", "HEAD"]).stdout.strip()
-    missing = manglende_forfaedre(root, checkpoint, open_prs)
-    return open_prs, head, valider(checkpoint, head, open_prs, missing)
+    missing = manglende_forfaedre(root, checkpoint, open_prs, current_pr)
+    return open_prs, head, valider(checkpoint, head, open_prs, missing, current_pr)
 
 
 def kraev_ren(root):

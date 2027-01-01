@@ -1,10 +1,9 @@
 {
-  "format": 1,
+  "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 19,
-  "base_pr": 18,
-  "formaal": "Genoptagelse skal bygge på main ved 67da4bb7d7c9b11fe40bc80d50700108129d1a91, som indeholder det integrerede PR18-grundlag og dermed PR14–17. Nye og flyttede åbne PR'er kræver udtrykkelig vurdering før checkpointet opdateres.",
+  "aktuel_pr": 20,
+  "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
       "pr": 14,
@@ -35,6 +34,12 @@
       "branch": "vibe/preflight-destinationsbevis-5373bb",
       "sha": "2fe5dfc8e18fd1d92457cd0b4c8dfd54995ebe07",
       "formaal": "Integreret destinationsbevis for preflight og opdateret genoptagelscheckpoint"
+    },
+    {
+      "pr": 19,
+      "branch": "vibe/statusoprydning-31cb0b",
+      "sha": "6235b0bf89e13029665489b7963493e11e300fa9",
+      "formaal": "Integreret statusoprydning, versionsstatus og genoptagelsbase"
     }
   ],
   "tilbagetrukne_heads": [
