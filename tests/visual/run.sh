@@ -52,6 +52,7 @@ done
 CACHE=${DRAGEMOD_CACHE:-$WORK/cache}
 OUTPUT=${DRAGEMOD_VISUAL_OUTPUT:-$WORK/screenshots}
 MOTION=${DRAGEMOD_VISUAL_MOTION:-0}
+IDLE=${DRAGEMOD_VISUAL_IDLE:-0}
 SADDLE=${DRAGEMOD_VISUAL_SADDLE:-0}
 FLIGHT=${DRAGEMOD_VISUAL_FLIGHT:-0}
 YAW=${DRAGEMOD_VISUAL_YAW:-0}
@@ -72,6 +73,17 @@ VIEWS=${DRAGEMOD_VISUAL_VIEWS:-side front threequarter}
 PHASES=${DRAGEMOD_VISUAL_PHASES-0 16 32 48 64 80 96 112}
 WING_PAIR=${DRAGEMOD_VISUAL_WING_PAIR:-}
 COLLAR_SCALES=${DRAGEMOD_VISUAL_COLLAR_SCALES:-}
+case "$IDLE" in
+0|1) ;;
+*)
+	printf 'DRAGEMOD_VISUAL_IDLE skal være 0 eller 1\n' >&2
+	exit 2
+	;;
+esac
+if [ "$IDLE" = "1" ] && { [ "$MOTION" = "1" ] || [ "$FLIGHT" = "1" ] || [ "$YAW" = "1" ] || [ "$RIDE" = "1" ] || [ "$RIDE_FLIGHT" = "1" ] || [ -n "$COLLAR_SCALES" ]; }; then
+	printf 'DRAGEMOD_VISUAL_IDLE kan ikke kombineres med andre visuelle serier\n' >&2
+	exit 2
+fi
 if [ -z "$VIEWS" ]; then
 	printf 'DRAGEMOD_VISUAL_VIEWS skal angive mindst ét kamera\n' >&2
 	exit 2
@@ -224,6 +236,9 @@ dragemod_startdrage = false
 __MINETEST_CONF__
 if [ "$MOTION" = "1" ]; then
 	printf 'dragemod_visual_motion = true\n' >> "$CONFIG"
+fi
+if [ "$IDLE" = "1" ]; then
+	printf 'dragemod_visual_idle = true\n' >> "$CONFIG"
 fi
 if [ "$SADDLE" = "1" ]; then
 	printf 'dragemod_visual_saddle = true\n' >> "$CONFIG"
@@ -526,6 +541,8 @@ elif [ "$FLIGHT" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --flight "$OUTPUT" "$WORK/server-output.log"
 elif [ "$MOTION" = "1" ]; then
 	python3 "$ROOT/tests/visual/validate.py" --motion "$OUTPUT" "$WORK/server-output.log"
+elif [ "$IDLE" = "1" ]; then
+	python3 "$ROOT/tests/visual/validate.py" --idle --views "$VIEWS" --phases "$PHASES" "$OUTPUT" "$WORK/server-output.log"
 else
 	python3 "$ROOT/tests/visual/validate.py" --views "$VIEWS" --phases "$PHASES" "$OUTPUT" "$WORK/server-output.log"
 fi

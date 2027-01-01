@@ -16,6 +16,7 @@ local VIEW_POSITIONS = {
 local LOOK_TARGET = {x = 0, y = 82.5, z = 0}
 local PLAYER_EYE_HEIGHT = 1.625
 local MOTION_ENABLED = minetest.settings:get_bool("dragemod_visual_motion") or false
+local IDLE_ENABLED = minetest.settings:get_bool("dragemod_visual_idle") or false
 local SADDLE_ENABLED = minetest.settings:get_bool("dragemod_visual_saddle", false)
 local RIDE_FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_ride_flight", false)
 local FLIGHT_ENABLED = minetest.settings:get_bool("dragemod_visual_flight", false) or RIDE_FLIGHT_ENABLED
@@ -239,6 +240,7 @@ local function build_scene()
 		elseif self._visual_freeze_phase ~= nil then
 			self._walk_phase = self._visual_freeze_phase
 			self._walk_strength = self._visual_freeze_strength
+			self._tail_phase = self._visual_freeze_phase
 			result = original_on_step(self, 0)
 		else
 			result = original_on_step(self, dtime)
@@ -347,6 +349,9 @@ local function set_pose(player_name, phase, strength, marker, view, details)
 	visual_entity._visual_freeze_strength = strength
 	visual_entity._pose_timer = 0.08
 	visual_entity.on_step(visual_entity, 0)
+	if IDLE_ENABLED then
+		details = (details or "") .. string.format(" hvile_styrke=%.3f", strength)
+	end
 	local player_position = visual_player and visual_player:get_pos()
 	local controller_position = controller_object and controller_object:get_pos()
 	local visual_position = visual_entity.object:get_pos()
@@ -398,8 +403,9 @@ end
 
 local function schedule_view(player_name, view, start_delay)
 	schedule_pose(player_name, view, 0, 0, "NEUTRAL", start_delay)
+	local strength = IDLE_ENABLED and 0 or 1
 	for index, phase in ipairs(PHASE_NUMBERS) do
-		schedule_pose(player_name, view, phase / 128, 1, "PHASE_" .. phase, start_delay + index * 5)
+		schedule_pose(player_name, view, phase / 128, strength, "PHASE_" .. phase, start_delay + index * 5)
 	end
 end
 
