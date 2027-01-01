@@ -28,9 +28,8 @@ CHAINS = {
     "foot.right": ("leg.upper.right", "leg.middle.right", "foot.right"),
 }
 TAIL_BONES = tuple(f"tail{index}" for index in range(1, 13))
-TAIL_IDLE_AMPLITUDE = 2.4
-TAIL_WALK_AMPLITUDE = 1.0
-TAIL_IDLE_FREQUENCY = 0.25
+TAIL_AMPLITUDE = 2.4
+TAIL_FREQUENCY = 0.25
 TAIL_PHASE_STEP = 1.0 / len(TAIL_BONES)
 RENDER_CHAINS = {**CHAINS, "tail": TAIL_BONES}
 PHASE_OFFSETS = {
@@ -289,7 +288,7 @@ def generate_tail_keys(static, key_count):
         angles = []
         for bone_index, bone in enumerate(TAIL_BONES):
             base = static[bone]
-            wave = math.radians(TAIL_WALK_AMPLITUDE) * math.sin(
+            wave = math.radians(TAIL_AMPLITUDE) * math.sin(
                 2 * math.pi * (phase - bone_index * TAIL_PHASE_STEP)
             )
             angles.extend((
@@ -591,9 +590,8 @@ def render_lua(static, keys, report):
         f"\twing_candidate = \"{report['wing_candidate']}\",",
         f"\trider_offset = {report['rider_offset']:.6f},",
         f"\trider_reference_offset = {report['rider_reference_offset']:.6f},",
-        f"\ttail_idle_amplitude = {TAIL_IDLE_AMPLITUDE:.6f},",
-        f"\ttail_walk_amplitude = {TAIL_WALK_AMPLITUDE:.6f},",
-        f"\ttail_idle_frequency = {TAIL_IDLE_FREQUENCY:.6f},",
+        f"\ttail_amplitude = {TAIL_AMPLITUDE:.6f},",
+        f"\ttail_frequency = {TAIL_FREQUENCY:.6f},",
         f"\ttail_phase_step = {TAIL_PHASE_STEP:.6f},",
         "\tstatic = {",
     ]

@@ -154,6 +154,7 @@ local function execute_server_checks()
 		assert(math.abs(ground_position.y - gait.ground_offset) < 0.0001, "Gangoffset blev ikke genaktiveret")
 		assert(math.abs(visual_entity._walk_phase - 0.25) < 0.0001, "Gangfasen er forkert")
 		assert(math.abs(visual_entity._walk_strength - 1) < 0.0001, "Gangstyrken er forkert")
+		assert(math.abs(visual_entity._tail_phase - 0.125) < 0.0001, "Halefasen følger ikke hvileanimationshastigheden")
 		for bone, angles in pairs(gait.keys[33]) do
 			if not is_tail_bone(bone) then
 				local override = ground_overrides[bone]
@@ -168,7 +169,9 @@ local function execute_server_checks()
 			local override = ground_overrides[bone]
 			local base = gait.static[bone] or gait.neutral[bone]
 			assert(override and base, "Ganghalens knogle mangler: " .. bone)
-			assert(math.abs(override.rotation.vec.x - math.rad(base.x)) <= math.rad(1.0) + 0.0001, "Ganghalens udsving er for stort: " .. bone)
+			local phase = visual_entity._tail_phase - (index - 1) * gait.tail_phase_step
+			local expected = math.rad(base.x) + math.rad(gait.tail_amplitude) * math.sin(2 * math.pi * phase)
+			assert(math.abs(override.rotation.vec.x - expected) < 0.0001, "Ganghalen bruger ikke hvileanimationen: " .. bone)
 		end
 		for bone, angles in pairs(gait.static) do
 			if not is_tail_bone(bone) then

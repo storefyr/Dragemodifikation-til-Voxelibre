@@ -22,9 +22,8 @@ local START_ID_KEY = "start_dragon_id"
 local START_NEXT_ID_KEY = "start_dragon_next_id"
 local MAX_FLY_ANIMATION_SPEED = 20
 local MINIMUM_MODEL_GLOW = 12
-local TAIL_IDLE_AMPLITUDE = gait.tail_idle_amplitude
-local TAIL_WALK_AMPLITUDE = gait.tail_walk_amplitude
-local TAIL_IDLE_FREQUENCY = gait.tail_idle_frequency
+local TAIL_AMPLITUDE = gait.tail_amplitude
+local TAIL_FREQUENCY = gait.tail_frequency
 local TAIL_PHASE_STEP = gait.tail_phase_step
 local DRAGON_ANIMATION = {
 	stand_speed = 4,
@@ -227,13 +226,10 @@ local function blended_gait_angles(neutral, first, second, fraction, strength)
 end
 
 local function update_tail_pose(self)
-	local amplitude = TAIL_IDLE_AMPLITUDE + (
-		TAIL_WALK_AMPLITUDE - TAIL_IDLE_AMPLITUDE
-	) * self._walk_strength
 	for index, bone in ipairs(TAIL_BONES) do
 		local base = gait.static[bone] or gait.neutral[bone]
 		local phase = self._tail_phase - (index - 1) * TAIL_PHASE_STEP
-		local wave = amplitude * math.sin(2 * math.pi * phase)
+		local wave = TAIL_AMPLITUDE * math.sin(2 * math.pi * phase)
 		rotate_bone_degrees(self, bone, {
 			x = base.x + wave,
 			y = base.y,
@@ -277,8 +273,7 @@ local function update_ground_pose(self, mob, dtime)
 		frequency = speed * gait.stance_fraction / (gait.stride_blocks * self._walk_strength)
 		self._walk_phase = (self._walk_phase + dtime * frequency) % 1
 	end
-	local tail_frequency = frequency > 0 and frequency or TAIL_IDLE_FREQUENCY
-	self._tail_phase = (self._tail_phase + dtime * tail_frequency) % 1
+	self._tail_phase = (self._tail_phase + dtime * TAIL_FREQUENCY) % 1
 	self._pose_timer = (self._pose_timer or 0) + dtime
 	local update_interval = 0.08
 	if frequency > 0 then

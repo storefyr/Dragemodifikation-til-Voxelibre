@@ -46,9 +46,8 @@ TAIL_BONES = tuple(f"tail{index}" for index in range(1, 13))
 def read_tail_parameters(path):
     text = path.read_text(encoding="utf-8")
     names = {
-        "idle_amplitude": "tail_idle_amplitude",
-        "walk_amplitude": "tail_walk_amplitude",
-        "idle_frequency": "tail_idle_frequency",
+        "amplitude": "tail_amplitude",
+        "frequency": "tail_frequency",
         "phase_step": "tail_phase_step",
     }
     result = {}
@@ -96,7 +95,7 @@ def measure(model, static, neutral, keys, tail):
                 for axis in range(3)
             )
         apply_tail_wave(
-            overrides, static, neutral, phase, tail["walk_amplitude"], tail["phase_step"]
+            overrides, static, neutral, phase, tail["amplitude"], tail["phase_step"]
         )
         include(model.pose(overrides, frame=0.0)["positions"])
         idle_overrides = dict(static)
@@ -104,7 +103,7 @@ def measure(model, static, neutral, keys, tail):
             if bone not in TAIL_BONES:
                 idle_overrides[bone] = angles
         apply_tail_wave(
-            idle_overrides, static, neutral, phase, tail["idle_amplitude"], tail["phase_step"]
+            idle_overrides, static, neutral, phase, tail["amplitude"], tail["phase_step"]
         )
         include(model.pose(idle_overrides, frame=0.0)["positions"])
     for frame in range(21):

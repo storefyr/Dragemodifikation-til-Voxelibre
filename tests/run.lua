@@ -1348,7 +1348,7 @@ test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
 end)
 
-test("halebølgen følger gangfasen gennem hele halekæden", function()
+test("halebølgen følger sin egen fase gennem hele halekæden", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1697,7 +1697,7 @@ test("sadel skifter halsbåndet mellem rød og guld", function()
 	assert_equal(collar:get_properties().textures[1], "dragemod_halsbaand.png")
 end)
 
-test("halen bevæger sig roligt i hvile og har dæmpet gangudsving", function()
+test("halen bruger samme hvileanimation i hvile og gang", function()
 	local dragon = make_dragon()
 	mob_definition.after_activate(dragon)
 	local visual = dragon._visual
@@ -1713,6 +1713,14 @@ test("halen bevæger sig roligt i hvile og har dæmpet gangudsving", function()
 		end
 		return result
 	end
+	local function pose_at(phase, speed, strength)
+		dragon.object:set_velocity(vector.new(0, 0, speed))
+		entity._walk_strength = strength
+		entity._tail_phase = phase
+		entity._pose_timer = 0.08
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0)
+		return tail_angles()
+	end
 	dragon.object:set_velocity(vector.zero())
 	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
 	local first = tail_angles()
@@ -1726,14 +1734,18 @@ test("halen bevæger sig roligt i hvile og har dæmpet gangudsving", function()
 		end
 	end
 	assert_equal(moved, true)
-	dragon.object:set_velocity(vector.new(0, 0, 2.5))
-	for _ = 1, 5 do
-		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
-	end
-	local walking = tail_angles()
+	local idle = pose_at(0.25, 0, 0)
+	local walking = pose_at(0.25, 2.5, 1)
 	for index = 1, 12 do
-		assert(math.abs(walking[index]) <= 1.0001, "Ganghalens udsving er for stort")
+		assert_near(walking[index], idle[index])
+		assert(math.abs(walking[index]) <= 2.4001, "Ganghalens udsving er for stort")
 	end
+	entity._walk_phase = 0
+	entity._walk_strength = 1
+	entity._tail_phase = 0
+	dragon.object:set_velocity(vector.new(0, 0, 2.5))
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.4)
+	assert_near(entity._tail_phase, 0.1)
 end)
 
 print(string.format("%d afprøvninger bestået, %d fejlede", passed, failed))

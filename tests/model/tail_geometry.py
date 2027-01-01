@@ -11,7 +11,7 @@ from selection_geometry import (
 )
 
 
-def measure_wave(model, static, neutral, tail, amplitude):
+def measure_wave(model, static, neutral, tail):
     tip_positions = []
     maximum_deviation = 0.0
     for sample in range(257):
@@ -21,7 +21,7 @@ def measure_wave(model, static, neutral, tail, amplitude):
             if bone not in TAIL_BONES:
                 overrides[bone] = angles
         apply_tail_wave(
-            overrides, static, neutral, phase, amplitude, tail["phase_step"]
+            overrides, static, neutral, phase, tail["amplitude"], tail["phase_step"]
         )
         for bone in TAIL_BONES:
             base = static[bone] if bone in static else neutral[bone]
@@ -43,7 +43,7 @@ def validate_keys(static, neutral, keys, tail):
             static,
             neutral,
             index / len(keys),
-            tail["walk_amplitude"],
+            tail["amplitude"],
             tail["phase_step"],
         )
         for bone in TAIL_BONES:
@@ -67,31 +67,20 @@ def main():
     model = B3DModel(args.model)
     if not expected_bones.issubset(model.by_name):
         raise AssertionError("Modellen mangler haleknogler")
-    if tail["idle_amplitude"] != 2.4 or tail["walk_amplitude"] != 1.0:
-        raise AssertionError("Halens fastlåste amplituder er ændret")
-    if tail["idle_frequency"] <= 0 or tail["phase_step"] <= 0:
+    if tail["amplitude"] != 2.4:
+        raise AssertionError("Halens fastlåste amplitude er ændret")
+    if tail["frequency"] <= 0 or tail["phase_step"] <= 0:
         raise AssertionError("Halens faseparametre skal være positive")
     validate_keys(static, neutral, keys, tail)
-    idle_travel, idle_deviation = measure_wave(
-        model, static, neutral, tail, tail["idle_amplitude"]
-    )
-    walk_travel, walk_deviation = measure_wave(
-        model, static, neutral, tail, tail["walk_amplitude"]
-    )
-    if idle_deviation > 2.4001 or walk_deviation > 1.0001:
-        raise AssertionError("Halens ledudsving overskrider de fastlåste grænser")
-    if idle_travel <= 0.5:
-        raise AssertionError(f"Hvilehalen bevæger sig kun {idle_travel:.6f} rå enheder")
-    if walk_travel <= 0.1:
-        raise AssertionError(f"Ganghalen bevæger sig kun {walk_travel:.6f} rå enheder")
-    if walk_travel >= idle_travel:
-        raise AssertionError("Ganghalen er ikke dæmpet i forhold til hvilehalen")
-    if walk_travel > 2.0:
-        raise AssertionError(f"Ganghalens spidsudsving er for stort: {walk_travel:.6f}")
+    travel, deviation = measure_wave(model, static, neutral, tail)
+    if deviation > 2.4001:
+        raise AssertionError("Halens ledudsving overskrider den fastlåste grænse")
+    if travel <= 0.5:
+        raise AssertionError(f"Den terrestre hale bevæger sig kun {travel:.6f} rå enheder")
     print(
         f"Halevalidering bestået: {len(TAIL_BONES)} knogler, {len(keys)} nøgler; "
-        f"hvile-Y {idle_travel:.6f}, gang-Y {walk_travel:.6f} rå enheder; "
-        f"maksimale ledudsving {idle_deviation:.6f}° og {walk_deviation:.6f}°"
+        f"terrestrisk Y-bevægelse {travel:.6f} rå enheder; "
+        f"maksimalt ledudsving {deviation:.6f}°"
     )
 
 
