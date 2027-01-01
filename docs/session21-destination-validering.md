@@ -1,6 +1,6 @@
 # Session21: Destinationsvalidering af fælles terrestre haleanimation
 
-> **Aktuel status:** Destinationskandidaten er forberedt for dragemodversion `dbd232a6c55dd02e18e6040d91f73d06a1474e11` og afventer visuel godkendelse fra den nonstokastiske instans. Session18s godkendelse af `d1898a2443df119bcd000e9b9c3eb29d6f51e891` er historisk proveniens og dækker ikke den nye haleændring.
+> **Aktuel status:** Destinationskandidaten er forberedt for dragemodversion `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` og afventer visuel godkendelse fra den nonstokastiske instans. Session18s godkendelse af `d1898a2443df119bcd000e9b9c3eb29d6f51e891` er historisk proveniens og dækker ikke den nye haleændring.
 
 ## Fastlåst tilstand
 
@@ -8,13 +8,13 @@ Destinationskørslen skal bruge præcist disse versioner:
 
 | Del | Commitidentifikator | SHA-256 |
 | --- | --- | --- |
-| Dragemodifikation | `dbd232a6c55dd02e18e6040d91f73d06a1474e11` | Arkiv: `b05174f1f9913eec0c6b479e7f61f07817a857d61aaa24ed256e44aff7ba487b` |
-| Destinationsscript | `665494b8fa42763b7cd24d6df01fb397a0237fff` | Script: `56e80b05671144edbdb109af743b31e61a518542049e085aa4ddd494586ecddf` |
+| Dragemodifikation | `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` | Arkiv: `febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6` |
+| Destinationsscript | `74a83dfcb30033f52ac25834e2d0aa7948d05166` | Script: `1335d990bcbb33676098469ec22588436e1c6ac61bd68d1df436dd53cdb843fd` |
 | VoxeLibre | `4492ce6ff8d856daa4567abe2ea689f4e7a39842` | Arkiv: `3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98` |
 
 Den uforanderlige adresse for scriptet er:
 
-`https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/665494b8fa42763b7cd24d6df01fb397a0237fff/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh`
+`https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/74a83dfcb30033f52ac25834e2d0aa7948d05166/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh`
 
 Scriptet henter dragemodifikationen fra codeload med den fastlåste commitidentifikator og kontrollerer arkivets SHA-256 før installation.
 
@@ -31,8 +31,8 @@ Kopiér hele blokken til en terminal på destinationsmaskinellen:
 ```sh
 DRAGEMOD_WORK=$(mktemp -d /tmp/dragemod-session21-destination-XXXXXX) || exit 1
 DRAGEMOD_SCRIPT="$DRAGEMOD_WORK/afproev.sh"
-curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/665494b8fa42763b7cd24d6df01fb397a0237fff/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$DRAGEMOD_SCRIPT" &&
-printf '%s  %s\n' '56e80b05671144edbdb109af743b31e61a518542049e085aa4ddd494586ecddf' "$DRAGEMOD_SCRIPT" | sha256sum -c - &&
+curl -fsSL "https://raw.githubusercontent.com/storefyr/Dragemodifikation-til-Voxelibre/74a83dfcb30033f52ac25834e2d0aa7948d05166/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" -o "$DRAGEMOD_SCRIPT" &&
+printf '%s  %s\n' '1335d990bcbb33676098469ec22588436e1c6ac61bd68d1df436dd53cdb843fd' "$DRAGEMOD_SCRIPT" | sha256sum -c - &&
 sh "$DRAGEMOD_SCRIPT" --sikkerhedskopi
 ```
 
@@ -46,7 +46,7 @@ Stop ved kontrolsumfejl, versionsafvigelse eller installationsfejl. Et billede f
 
 ## Nødvendige observationer i spillet
 
-1. Kontrollér at versionlinjerne viser modcommit `dbd232a6c55dd02e18e6040d91f73d06a1474e11` og arkivkontrolsum `b05174f1f9913eec0c6b479e7f61f07817a857d61aaa24ed256e44aff7ba487b`.
+1. Kontrollér at versionlinjerne viser modcommit `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` og arkivkontrolsum `febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6`.
 2. Find den tæmmede og sadlede startdrage nær startpositionen. Kontrollér at halsbåndet er guldfarvet. Lad dragen stå stille, og følg hvilehalen gennem en hel rolig cyklus.
 3. Højreklik med tom hånd for at stige op, og brug `C` for tredjepersonskamera. Gå fremad på fladt land, og se dragen fra siden, så hele halen kan ses.
 4. Følg halen under gang. Den skal bruge samme rolige hvileanimation som før montering, med samme amplitude og fasehastighed gennem hele halekæden. Halespidsen skal bevæge sig op og ned uden at skifte til en hurtigere ganganimation eller svinge voldsomt.
@@ -69,6 +69,7 @@ Scriptet opretter derefter automatisk ét kontaktark og et manifest af de senest
 - 52 Lua-enhedstests kræver identiske halevinkler ved samme fase i hvile og gang samt fasehastigheden 0,25 cyklus/s under gang.
 - Den deterministiske modelkontrol måler 3,878309 rå enheder i terrestrisk spidsbevægelse og maksimalt 2,4° pr. led.
 - Faktisk Luanti-loopbackintegration og visuelle hvile- og gangserier er bestået. Det visuelle overblik viser samme haleform ved samme fase.
+- Opgradering fra `d3b612133d565c6dd1507502ad7ab0297aa2c03c` med `DRAGEMOD_TEST_RELOGIN_DISTANCE=200` er bestået. Halekravene kører kun på den aktuelle model og ikke på det historiske udgangspunkt.
 - Lokal validering er ikke destinationsgodkendelse.
 
 ## Returnering af bevis
