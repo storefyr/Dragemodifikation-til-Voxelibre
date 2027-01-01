@@ -1,0 +1,101 @@
+name: ContentDB
+
+on:
+  pull_request:
+    paths:
+      - .cdb.json
+      - .gitattributes
+      - mod.conf
+      - init.lua
+      - movement.lua
+      - locale/**
+      - models/**
+      - textures/**
+      - LICENSE
+      - CREDITS.md
+      - licenses/**
+      - scripts/contentdb_release.py
+      - tests/test_contentdb_release.py
+      - .github/workflows/ci.yml
+      - .github/workflows/contentdb.yml
+  push:
+    tags:
+      - contentdb-v*
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicér først efter manuel gennemgang af request og arkiv
+        type: boolean
+        default: false
+      release_name:
+        description: Releasenavn som 1.0.0
+        type: string
+        default: "1.0.0"
+      ref:
+        description: Tag eller fuld commit-SHA for den kontrollerede revision
+        type: string
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  package:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Kontrollér og pak ContentDB-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            RELEASE_NAME="${GITHUB_REF_NAME#contentdb-v}"
+            REF="${GITHUB_SHA}"
+          else
+            RELEASE_NAME="${{ inputs.release_name || '0.0.0' }}"
+            REF="${{ inputs.ref || github.sha }}"
+          fi
+          if [[ ! "${REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            REF="$(git rev-parse --verify "${REF}^{commit}")"
+          fi
+          python3 scripts/contentdb_release.py check
+          python3 scripts/contentdb_release.py archive --output contentdb-release --ref "${REF}"
+          python3 scripts/contentdb_release.py preview --output contentdb-release/request.json --release-name "${RELEASE_NAME}" --ref "${REF}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contentdb-release-${{ github.run_id }}
+          path: contentdb-release/
+          retention-days: 7
+
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: contentdb-production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: contentdb-release-${{ github.run_id }}
+          path: contentdb-release
+      - name: Publicér og verificér ContentDB-release
+        env:
+          CONTENTDB_API_TOKEN: ${{ secrets.CONTENTDB_API_TOKEN }}
+          CONTENTDB_AUTHOR: ${{ vars.CONTENTDB_AUTHOR }}
+          CONTENTDB_PUBLISH_APPROVED: "true"
+        run: python3 scripts/contentdb_release.py publish --request contentdb-release/request.json

@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_call:
 
 jobs:
   test:
@@ -45,6 +46,11 @@ jobs:
         run: |
           python3 -m py_compile scripts/billedanalyse.py tests/test_billedanalyse.py
           python3 tests/test_billedanalyse.py
+      - name: Kontrollér ContentDB-publicering
+        run: |
+          python3 -m py_compile scripts/contentdb_release.py tests/test_contentdb_release.py
+          python3 tests/test_contentdb_release.py
+          python3 scripts/contentdb_release.py check
       - name: Kør nær VoxeLibre-genindlogningstest
         run: sh tests/integration/run.sh
       - name: Kør fjern VoxeLibre-genindlogningstest
