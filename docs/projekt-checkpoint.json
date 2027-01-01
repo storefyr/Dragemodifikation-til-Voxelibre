@@ -2,7 +2,7 @@
   "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 22,
+  "aktuel_pr": 23,
   "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
@@ -52,6 +52,12 @@
       "branch": "vibe/halebevaegelse-31cb0b",
       "sha": "6966ce8042eecac86e551652e7ea5f53d824959e",
       "formaal": "Integreret naturlig halebølge for terrestriske drager"
+    },
+    {
+      "pr": 22,
+      "branch": "vibe/destinationsafproevning-31cb0b",
+      "sha": "20e8eb7a5e9a0fd5b26c90bb9341644902d9cf19",
+      "formaal": "Integreret destinationsvejledning for den tidligere halekandidat"
     }
   ],
   "tilbagetrukne_heads": [
