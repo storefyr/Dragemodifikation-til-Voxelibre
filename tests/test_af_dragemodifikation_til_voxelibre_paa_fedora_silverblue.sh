@@ -4,8 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=c4558a107b048d93573321ca0f91c0cdbf994a08
-MOD_ARCHIVE_SHA256=0a5b2c2983de116180e7aa3cb1e55aa8a3ebc68b5c49b1a3d277a0a767dcd1f9
+MOD_SHA=dbd232a6c55dd02e18e6040d91f73d06a1474e11
+MOD_ARCHIVE_SHA256=b05174f1f9913eec0c6b479e7f61f07817a857d61aaa24ed256e44aff7ba487b
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -154,8 +154,9 @@ grep -Fq 'Validering i Luanti:' "$WORK/foerste-koersel.log"
 grep -Fq 'hvilehalen gennem en hel rolig cyklus' "$WORK/foerste-koersel.log"
 grep -Fq 'uden store udsving' "$WORK/foerste-koersel.log"
 grep -Fq 'tredje skærmbillede med F12 fra siden i hvile' "$WORK/foerste-koersel.log"
-grep -Fq 'Halen skal bøje løbende gennem hele halekæden' "$WORK/foerste-koersel.log"
-grep -Fq 'Den må ikke forblive helt lige og stiv' "$WORK/foerste-koersel.log"
+grep -Fq 'samme rolige hvileanimation som før montering' "$WORK/foerste-koersel.log"
+grep -Fq 'samme amplitude og fasehastighed' "$WORK/foerste-koersel.log"
+grep -Fq 'uden at skifte til en hurtigere ganganimation' "$WORK/foerste-koersel.log"
 grep -Fq 'første skærmbillede med F12 fra siden, når halespidsen er hævet' "$WORK/foerste-koersel.log"
 grep -Fq 'andet skærmbillede med F12' "$WORK/foerste-koersel.log"
 grep -Fq 'Ingen nye skærmbilleder blev fundet.' "$WORK/foerste-koersel.log"

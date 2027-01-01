@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=c4558a107b048d93573321ca0f91c0cdbf994a08
-MOD_ARCHIVE_SHA256=0a5b2c2983de116180e7aa3cb1e55aa8a3ebc68b5c49b1a3d277a0a767dcd1f9
+MOD_SHA=dbd232a6c55dd02e18e6040d91f73d06a1474e11
+MOD_ARCHIVE_SHA256=b05174f1f9913eec0c6b479e7f61f07817a857d61aaa24ed256e44aff7ba487b
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 BILLEDANALYSE_SHA=bf671d4ca29225b105b9a926feaa64f59e95fab7
@@ -293,7 +293,7 @@ cat <<'__destination_instructions__'
 Validering i Luanti:
 1. Find den tæmmede og sadlede startdrage nær startpositionen. Kontrollér at halsbåndet er guldfarvet. Lad dragen stå stille, og følg hvilehalen gennem en hel rolig cyklus. Den skal bevæge sig svagt gennem hele halekæden uden store udsving.
 2. Højreklik med tom hånd for at stige op, og brug C for tredjepersonskamera. Gå fremad på fladt land, og se dragen fra siden, så hele halen kan ses.
-3. Følg halen gennem en hel gangcyklus. Halen skal bøje løbende gennem hele halekæden, og halespidsen skal bevæge sig op og ned. Den må ikke forblive helt lige og stiv eller svinge voldsomt.
+3. Følg halen under gang. Den skal bruge samme rolige hvileanimation som før montering, med samme amplitude og fasehastighed gennem hele halekæden. Halespidsen skal bevæge sig op og ned uden at skifte til en hurtigere ganganimation eller svinge voldsomt.
 4. Tag det første skærmbillede med F12 fra siden, når halespidsen er hævet, og det andet skærmbillede med F12 fra samme position, når halespidsen er sænket.
 5. Stig af med højreklik og tom hånd. Lad dragen stå stille, og tag det tredje skærmbillede med F12 fra siden i hvile. Brug højst ét yderligere skærmbillede for halsbånd, montering, rytterkontakt, vinger eller flyveovergang.
 6. Afslut Luanti efter højst fire skærmbilleder. Kontaktark og manifest oprettes derefter automatisk.
