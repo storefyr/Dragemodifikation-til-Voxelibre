@@ -41,17 +41,17 @@ class GrundlejeKontrolTest(unittest.TestCase):
         errors = grundleje.valider(self.checkpoint, self.head, self.open_prs(), [])
         self.assertEqual(errors, [])
 
-    def test_main_uden_pr14_pr15_og_pr16_afvises(self):
+    def test_main_uden_integrerede_pr_afvises(self):
         missing = [item["sha"] for item in self.required]
         errors = grundleje.valider(self.checkpoint, self.head, self.open_prs(), missing)
-        self.assertEqual(len(errors), 3)
-        for number in (14, 15, 16):
-            self.assertTrue(any(f"PR #{number}" in error for error in errors))
+        self.assertEqual(len(errors), len(self.required))
+        for item in self.required:
+            self.assertTrue(any(f"PR #{item['pr']}" in error for error in errors))
 
     def test_aktuel_pr_paa_en_anden_gren_afvises(self):
         errors = grundleje.valider(self.checkpoint, self.head, self.open_prs(), [self.head])
         self.assertEqual(len(errors), 1)
-        self.assertIn("Aktuel PR #17", errors[0])
+        self.assertIn(f"Aktuel PR #{self.checkpoint['aktuel_pr']}", errors[0])
         self.assertIn("mangler som forfader", errors[0])
 
     def test_flyttet_pr_head_afvises(self):
@@ -63,10 +63,14 @@ class GrundlejeKontrolTest(unittest.TestCase):
 
     def test_uregistreret_aaben_pr_afvises(self):
         open_prs = self.open_prs()
-        open_prs.append({"number": 18, "headRefName": "vibe/ny", "headRefOid": "3" * 40})
+        number = max(
+            [self.checkpoint["aktuel_pr"]]
+            + [item["pr"] for item in self.required]
+        ) + 1000
+        open_prs.append({"number": number, "headRefName": "vibe/ny", "headRefOid": "3" * 40})
         errors = grundleje.valider(self.checkpoint, self.head, open_prs, [])
         self.assertEqual(len(errors), 1)
-        self.assertIn("Uregistreret åben PR #18", errors[0])
+        self.assertIn(f"Uregistreret åben PR #{number}", errors[0])
 
     def test_lukket_kraevet_pr_med_bevaret_forfaelder_accepteres(self):
         open_prs = [self.open_prs()[-1]]
@@ -90,7 +94,10 @@ class GrundlejeKontrolTest(unittest.TestCase):
 
     def test_offline_post_omfatter_alle_kraevede_pr(self):
         offline = grundleje.offline_pr(self.checkpoint)
-        self.assertEqual([pr["number"] for pr in offline], [14, 15, 16])
+        self.assertEqual(
+            [pr["number"] for pr in offline],
+            [item["pr"] for item in self.required],
+        )
         errors = grundleje.valider(self.checkpoint, self.head, offline, [])
         self.assertEqual(errors, [])
 
