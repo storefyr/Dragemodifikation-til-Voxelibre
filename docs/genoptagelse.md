@@ -1,6 +1,10 @@
 # Resilient genoptagelse efter sessionsterminering
 
-## Bekræftet fejlårsag
+## Aktuelt integreret grundlag
+
+`main` ved `978f52463b486b7c237b6a254f9a98f45b8a4937` indeholder PR #14–#17. En ny opgavegren skal registrere sin faktiske aktuelle PR og PR #17 som `base_pr` i `docs/projekt-checkpoint.json`, før online CI køres mod den åbne PR. PR #17s head `635c9136e8017db8ec5cd7d447331cd7857027a4` er det registrerede integrerede grundlag sammen med de bevarede forfadre fra PR #14–#16.
+
+## Historisk fejlårsag
 
 `main` ved `e9a0264a0283f8bf586860ba180a8734e2966e09` er kun det fælles udgangspunkt, ikke et fuldstændigt genoptagelsesgrundlag. `session15-rytter-v1` på `f5b7ab65274aa72c47f79c0b9124bd001d19905d` udelod åbne rettelser fra PR #14 og #15. Session17 gentog fejlformen med halsbåndsheads `bba1bc07e43e335b97172ed9ced5fe489e929a4d` og `56e8fed8a98f1d2ed3420be622e7a7a06ba8bd0c`, som også byggede på `main` uden det integrerede arbejde.
 
