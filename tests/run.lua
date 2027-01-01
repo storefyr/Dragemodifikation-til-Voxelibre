@@ -1336,6 +1336,30 @@ test("jordstilling følger målte gangnøgler og har stille vinger", function()
 	assert_near(visual.bone_overrides["wingbone2left"].rotation.vec.y, wing_angle)
 end)
 
+test("halebølgen følger gangfasen gennem hele halekæden", function()
+	local dragon = make_dragon()
+	mob_definition.after_activate(dragon)
+	local visual = dragon._visual
+	local entity = visual:get_luaentity()
+	dragon._current_animation = "walk"
+	dragon.object:set_velocity(vector.new(0, 0, 2.5))
+	for _ = 1, 5 do
+		minetest.registered_entities[VISUAL_NAME].on_step(entity, 0.1)
+	end
+	assert_gait_pose(visual.bone_overrides, 5 / 12, 1)
+	local first = visual.bone_overrides["tail12"].rotation.vec.x
+	assert(math.abs(first) > 0.0001, "Halespidsen står stille")
+	entity._walk_phase = 0.75
+	entity._pose_timer = 0.08
+	minetest.registered_entities[VISUAL_NAME].on_step(entity, 0)
+	assert_gait_pose(visual.bone_overrides, 0.75, 1)
+	local second = visual.bone_overrides["tail12"].rotation.vec.x
+	assert(math.abs(second - first) > 0.0001, "Halebølgen ændrer ikke fase")
+	for index = 1, 12 do
+		assert(visual.bone_overrides["tail" .. index] ~= nil, "Haleknogle mangler: " .. index)
+	end
+end)
+
 test("gangfasen følger den effektive skridtlængde uden loft", function()
 	local cases = {
 		{speed = 0.6, expected = 0.24},

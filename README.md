@@ -8,6 +8,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Gang har en 30° løftet krop, foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
+- Halen bruger modellens oprindelige lokale rotationer som en faseforskudt bølge gennem alle 12 haleknogler under terrestrisk bevægelse.
 - Foldede vinger bruger kandidat B på første vingled og D på andet vingled. Den numeriske modelkontrol afviser vinge–vinge-kryds i bagregionen og registrerer kontakter mod krop og ben separat.
 - Modellens offset skifter mellem gang og flyvning, så benene holdes over jorden uden at ændre flyvestillingen.
 - Vingebasken følger hastigheden op til 20 frames/s, så vandret topfart ikke giver unaturligt hurtige vingeslag.

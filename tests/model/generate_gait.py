@@ -18,7 +18,9 @@ from b3d_model import (
     mirrored_overrides,
     quat_conjugate,
     quat_matrix_transposed,
+    quat_multiply,
     quat_normalize,
+    quat_to_euler,
 )
 
 CHAINS = {
@@ -27,6 +29,8 @@ CHAINS = {
     "foot.left": ("leg.upper.left", "leg.middle.left", "foot.left"),
     "foot.right": ("leg.upper.right", "leg.middle.right", "foot.right"),
 }
+TAIL_BONES = tuple(f"tail{index}" for index in range(1, 13))
+RENDER_CHAINS = {**CHAINS, "tail": TAIL_BONES}
 PHASE_OFFSETS = {
     "hand.left": 0.0,
     "foot.right": 0.0,
@@ -38,7 +42,6 @@ STATIC_BONES = (
     "body",
     "neck1",
     "head",
-    "tail1",
     "wingbone1left",
     "wingbone1right",
     "wingbone2left",
@@ -270,6 +273,29 @@ def angles_override(leg, angles):
     }
 
 
+def tail_angles_override(angles):
+    return {
+        bone: tuple(math.degrees(value) for value in angles[index * 3:index * 3 + 3])
+        for index, bone in enumerate(TAIL_BONES)
+    }
+
+
+def generate_tail_keys(model, key_count):
+    zero = model.pose(frame=0.0)
+    keys = []
+    for index in range(key_count):
+        target = model.pose(frame=index * 20.0 / key_count)
+        angles = []
+        for bone in TAIL_BONES:
+            joint = model.by_name[bone]
+            first = zero["locals"][joint].rotation
+            second = target["locals"][joint].rotation
+            override = quat_multiply(quat_conjugate(second), first)
+            angles.extend(quat_to_euler(override))
+        keys.append(tuple(angles))
+    return keys
+
+
 def evaluate_leg(model, static, leg, angles, target, desired):
     parent = leg.parent_global
     for index, bone in enumerate(leg.chain):
@@ -474,6 +500,7 @@ def generate(
         name: [records[index * step][0] for index in range(key_count)]
         for name, records in solved.items()
     }
+    keys["tail"] = generate_tail_keys(model, key_count)
     maximum_center_error = 0.0
     maximum_spread = 0.0
     minimum_mesh_y = None
@@ -484,6 +511,8 @@ def generate(
         for name, leg in legs.items():
             angles = interpolate_keys(keys[name], sample, samples, key_count)
             overrides.update(angles_override(leg, angles))
+        tail_angles = interpolate_keys(keys["tail"], sample, samples, key_count)
+        overrides.update(tail_angles_override(tail_angles))
         pose = model.pose(overrides)
         mesh_minimum = min(position[1] for position in pose["positions"])
         if minimum_mesh_y is None or mesh_minimum < minimum_mesh_y:
@@ -566,7 +595,7 @@ def render_lua(static, keys, report):
         )
     lines.append("\t},")
     lines.append("\tneutral = {")
-    for chain in CHAINS.values():
+    for chain in RENDER_CHAINS.values():
         for bone in chain:
             angles = NEUTRAL[bone]
             lines.append(
@@ -577,7 +606,7 @@ def render_lua(static, keys, report):
     key_count = report["key_count"]
     for index in range(key_count):
         lines.append("\t\t{")
-        for name, chain in CHAINS.items():
+        for name, chain in RENDER_CHAINS.items():
             angles = keys[name][index]
             for bone_index, bone in enumerate(chain):
                 values = tuple(math.degrees(value) for value in angles[bone_index * 3:bone_index * 3 + 3])
