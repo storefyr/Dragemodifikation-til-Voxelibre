@@ -4,7 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=d1898a2443df119bcd000e9b9c3eb29d6f51e891
+MOD_SHA=3ae6db9eec536cc3c5b482eef34841ce6846ae7d
+MOD_ARCHIVE_SHA256=c21227969ab1f64ad5ecb02513a5b0ccfe0d609340a18a4c5c234f301ad8b7ba
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -55,6 +56,8 @@ __TEST_PNG__
 
 SCRIPT="$WORK/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh"
 cp "$ROOT/scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh" "$SCRIPT"
+grep -q "^MOD_SHA=$MOD_SHA$" "$SCRIPT"
+grep -q "^MOD_ARCHIVE_SHA256=$MOD_ARCHIVE_SHA256$" "$SCRIPT"
 MOD_SUM=$(sha256sum "$MOD_FIXTURE" | awk '{print $1}')
 VOXELIBRE_SUM=$(sha256sum "$VOXELIBRE_FIXTURE" | awk '{print $1}')
 BILLEDANALYSE_SUM=$(sha256sum "$BILLEDANALYSE_FIXTURE" | awk '{print $1}')
@@ -146,8 +149,11 @@ grep -Fq 'offerbar' "$WORK/hjaelp.log"
 run_script > "$WORK/foerste-koersel.log"
 grep -q '^Formål:' "$WORK/foerste-koersel.log"
 grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
+grep -Fq "codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" "$COMMAND_LOG"
 grep -Fq 'Validering i Luanti:' "$WORK/foerste-koersel.log"
-grep -Fq 'første skærmbillede med F12 i trekvart' "$WORK/foerste-koersel.log"
+grep -Fq 'Halen skal bøje løbende gennem hele halekæden' "$WORK/foerste-koersel.log"
+grep -Fq 'Den må ikke forblive helt lige og stiv' "$WORK/foerste-koersel.log"
+grep -Fq 'første skærmbillede med F12 fra siden, når halespidsen er hævet' "$WORK/foerste-koersel.log"
 grep -Fq 'andet skærmbillede med F12' "$WORK/foerste-koersel.log"
 grep -Fq 'Ingen nye skærmbilleder blev fundet.' "$WORK/foerste-koersel.log"
 USER_PATH="$HOME_DIR/.var/app/org.luanti.luanti/.minetest"
