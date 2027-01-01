@@ -2,7 +2,7 @@
   "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 21,
+  "aktuel_pr": 22,
   "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
@@ -46,6 +46,12 @@
       "branch": "vibe/checkpoint-main-tilstand-5373bb",
       "sha": "1247ca8264e7436188fabc3c7f5e2c2069f09a4c",
       "formaal": "Integreret checkpointformat 2 og gyldig main uden aktiv PR"
+    },
+    {
+      "pr": 21,
+      "branch": "vibe/halebevaegelse-31cb0b",
+      "sha": "6966ce8042eecac86e551652e7ea5f53d824959e",
+      "formaal": "Integreret naturlig halebølge for terrestriske drager"
     }
   ],
   "tilbagetrukne_heads": [
