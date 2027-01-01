@@ -24,3 +24,4 @@ WING_CANDIDATE=${DRAGEMOD_WING_CANDIDATE:-C/D}
 python3 "$ROOT/tests/model/generate_gait.py" "$MODEL" \
 	--stride 2.0 --lift 0.5 --ground-extra 0.1 --rider-offset 2.8 --passes 2 \
 	--wing-candidate "$WING_CANDIDATE" --samples 257 --keys 128 --check "$ROOT/gait.lua"
+python3 "$ROOT/tests/model/tail_geometry.py" "$ROOT/models/dragemod_drage.b3d" "$ROOT/gait.lua"
