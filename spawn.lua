@@ -1,6 +1,6 @@
 local FREQUENCY_CHANCES = {
 	fra = 0,
-	["sjælden"] = 60,
+	["sjaelden"] = 60,
 	normal = 120,
 	hyppig = 240,
 }

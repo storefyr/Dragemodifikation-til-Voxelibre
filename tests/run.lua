@@ -789,7 +789,7 @@ end)
 test("fremkomstmenuens værdier og standardværdi", function()
 	local cases = {
 		{value = "fra", chance = 0},
-		{value = "sjælden", chance = 60},
+		{value = "sjaelden", chance = 60},
 		{value = "normal", chance = 120},
 		{value = "hyppig", chance = 240},
 		{value = "ukendt", chance = 120},
@@ -842,7 +842,7 @@ test("settingtypes deklarerer alle modindstillinger", function()
 	local content = file:read("*a")
 	file:close()
 	assert_equal(content:find("dragemod_startdrage", 1, true) ~= nil, true)
-	assert_equal(content:find("enum normal fra,sjælden,normal,hyppig", 1, true) ~= nil, true)
+	assert_equal(content:find("enum normal fra,sjaelden,normal,hyppig", 1, true) ~= nil, true)
 	assert_equal(content:find("int 3 0 1000", 1, true) ~= nil, true)
 end)
 

@@ -98,11 +98,11 @@ fi
 FREQUENCY=${DRAGEMOD_TEST_FREQUENCY:-normal}
 case "$FREQUENCY" in
 	fra) DEFAULT_CHANCE=0 ;;
-	sjælden) DEFAULT_CHANCE=60 ;;
+	sjaelden) DEFAULT_CHANCE=60 ;;
 	normal) DEFAULT_CHANCE=120 ;;
 	hyppig) DEFAULT_CHANCE=240 ;;
 	*)
-		printf 'DRAGEMOD_TEST_FREQUENCY skal være fra, sjælden, normal eller hyppig\n' >&2
+		printf 'DRAGEMOD_TEST_FREQUENCY skal være fra, sjaelden, normal eller hyppig\n' >&2
 		exit 2
 		;;
 esac

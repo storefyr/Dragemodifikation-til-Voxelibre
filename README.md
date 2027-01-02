@@ -142,9 +142,11 @@ Genstart verdenen efter ændring af fremkomst eller bestandloft. Fremkomstværdi
 | Værdi | `chance` | Betydning |
 | --- | ---: | --- |
 | `fra` | 0 | Ingen naturlig fremkomst registreres |
-| `sjælden` | 60 | Halv vægt i forhold til normal |
+| `sjaelden` | 60 | Halv vægt i forhold til normal |
 | `normal` | 120 | Standardvægt |
 | `hyppig` | 240 | Dobbelt vægt i forhold til normal |
+
+Protokolværdien for sjælden skrives `sjaelden`, fordi Luantis enum-parser ikke accepterer `æ` i selve værdierne. Den danske menutekst bruger fortsat `sjælden`.
 
 `chance` er en relativ vægt blandt de væsner, som er egnede på fremkomststedet, ikke en fast procent eller en garanti for et bestemt antal drager. Højere værdi giver dragen en større andel af valgene. `fra` påvirker kun den naturlige fremkomst; startdragen styres separat med `dragemod_startdrage`, og manuelle gydeæg virker uændret.
 
