@@ -358,7 +358,7 @@ done
 for DIRECTORY in locale models textures; do
 	cp -R "$MOD_ROOT/$DIRECTORY" "$STAGING/"
 done
-for OPTIONAL in CREDITS.md screenshot.png licenses; do
+for OPTIONAL in spawn.lua settingtypes.txt CREDITS.md screenshot.png licenses; do
 	if [ -e "$MOD_ROOT/$OPTIONAL" ]; then
 		cp -R "$MOD_ROOT/$OPTIONAL" "$STAGING/"
 	fi

@@ -27,6 +27,12 @@ fi
 
 mkdir -p "$DESTINATION"
 cp "$SOURCE/init.lua" "$SOURCE/movement.lua" "$SOURCE/gait.lua" "$SOURCE/mod.conf" "$SOURCE/README.md" "$SOURCE/LICENSE" "$DESTINATION/"
+rm -f "$DESTINATION/spawn.lua" "$DESTINATION/settingtypes.txt"
+for FILE in spawn.lua settingtypes.txt; do
+	if [ -f "$SOURCE/$FILE" ]; then
+		cp "$SOURCE/$FILE" "$DESTINATION/"
+	fi
+done
 rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models"
 cp -R "$SOURCE/locale" "$SOURCE/textures" "$SOURCE/models" "$DESTINATION/"
 

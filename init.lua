@@ -2,6 +2,7 @@ local S = minetest.get_translator("dragemod")
 local mod_path = minetest.get_modpath("dragemod")
 local movement = dofile(mod_path .. "/movement.lua")
 local gait = dofile(mod_path .. "/gait.lua")
+local spawn = dofile(mod_path .. "/spawn.lua")
 
 local DRAGON_NAME = "dragemod:drage"
 local VISUAL_NAME = "dragemod:drage_visual"
@@ -909,18 +910,7 @@ minetest.registered_entities[DRAGON_NAME].on_deactivate = function(self, removal
 	end
 end
 
-mcl_mobs:spawn_setup({
-	name = DRAGON_NAME,
-	dimension = "overworld",
-	type_of_spawning = "ground",
-	min_light = 9,
-	max_light = minetest.LIGHT_MAX + 1,
-	chance = 120,
-	interval = 30,
-	aoc = 3,
-	min_height = mcl_vars.mg_overworld_min,
-	max_height = mcl_vars.mg_overworld_max,
-})
+spawn.setup(mcl_mobs, minetest.settings, DRAGON_NAME)
 
 local start_dragon_pending = false
 

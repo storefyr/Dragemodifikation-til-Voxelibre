@@ -17,7 +17,7 @@ jobs:
       - name: Kontrollér syntaks
         run: |
           sh -n scripts/install.sh scripts/dragemod-zenity.sh scripts/vibe_app_server_preflight.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh scripts/afproev-dragemod-automatisk.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/test_af_dragemod_automatisk.sh tests/integration/run.sh tests/model/run.sh tests/visual/run.sh
-          luac5.1 -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua tests/visual/worldmods/dragemod_visualtest/init.lua
+          luac5.1 -p init.lua movement.lua gait.lua spawn.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua tests/visual/worldmods/dragemod_visualtest/init.lua
           python3 -c 'import pathlib; compile(pathlib.Path("tests/visual/validate.py").read_text(encoding="utf-8"), "tests/visual/validate.py", "exec")'
       - name: Kontrollér PR-grundleje offline
         run: |
@@ -49,6 +49,6 @@ jobs:
       - name: Kør nær VoxeLibre-genindlogningstest
         run: sh tests/integration/run.sh
       - name: Kør fjern VoxeLibre-genindlogningstest
-        run: DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
+        run: DRAGEMOD_TEST_RELOGIN_DISTANCE=200 DRAGEMOD_TEST_POPULATION_CAP=0 sh tests/integration/run.sh
       - name: Kør fjern opgraderings-genindlogningstest
         run: DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh

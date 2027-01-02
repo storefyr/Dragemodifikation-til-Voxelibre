@@ -129,13 +129,28 @@ Et rødt halsbånd betyder, at dragen er tæmmet uden sadel. Et guldfarvet halsb
 
 Et gydeæg placerer normalt en tæmmet drage med placereren som ejer. VoxeLibres standardregel med at holde snig nede under placering fremkalder i stedet en vild drage. Naturligt fremkomne drager skal tæmmes.
 
-Den naturlige fremkomsthyppighed kan justeres med VoxeLibres almindelige væsenindstilling i `minetest.conf`:
+Den naturlige fremkomst og det bløde bestandloft kan ændres i Luanti under **Indstillinger → Mods**. Indstillingerne kan også sættes i `minetest.conf`:
 
 ```ini
-dragemod:drage = 120,3
+dragemod_fremkomst = normal
+dragemod_bestandloft = 3
+dragemod_startdrage = true
 ```
 
-Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Natten påvirker kun ny naturlig fremkomst, ikke eksisterende drager. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
+Genstart verdenen efter ændring af fremkomst eller bestandloft. Fremkomstværdierne har denne betydning:
+
+| Værdi | `chance` | Betydning |
+| --- | ---: | --- |
+| `fra` | 0 | Ingen naturlig fremkomst registreres |
+| `sjælden` | 60 | Halv vægt i forhold til normal |
+| `normal` | 120 | Standardvægt |
+| `hyppig` | 240 | Dobbelt vægt i forhold til normal |
+
+`chance` er en relativ vægt blandt de væsner, som er egnede på fremkomststedet, ikke en fast procent eller en garanti for et bestemt antal drager. Højere værdi giver dragen en større andel af valgene. `fra` påvirker kun den naturlige fremkomst; startdragen styres separat med `dragemod_startdrage`, og manuelle gydeæg virker uændret.
+
+`dragemod_bestandloft` sættes som VoxeLibres `soft_cap`. Standardværdien `3` stopper et naturligt fremkomstforsøg, når mindst tre indlæste drager uden navneskilt tælles. Værdien `0` fjerner det artspecifikke loft, og gyldige værdier går fra 0 til 1000. Tæmmede drager og startdrager tælles også, når de er indlæst og ikke har navneskilt. Loftet fjerner aldrig eksisterende drager, og VoxeLibres generelle væsenkapaciteter gælder fortsat.
+
+De ældre felter `interval = 30` og `aoc = 3` bevares i definitionen for kompatibilitet, men læses ikke af fremkomstalgoritmen i den fastlåste VoxeLibre-version. VoxeLibres gamle override `dragemod:drage = 120,3` kan stadig overskrive `chance` og `aoc`; den nye menu er den foretrukne indgang, og `aoc`-værdien har ingen praktisk effekt. Ved `dragemod_fremkomst = fra` registreres den naturlige fremkomst slet ikke.
 
 ## Automatiserede kontroller
 
