@@ -1,0 +1,1 @@
+dragemod_fremkomst (Naturlig dragefremkomst: Ingen, sjælden, normal, hyppig eller overbefolket) enum normal ingen,sjaelden,normal,hyppig,overbefolket

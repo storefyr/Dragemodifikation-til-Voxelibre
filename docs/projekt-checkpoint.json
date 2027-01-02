@@ -2,7 +2,7 @@
   "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 25,
+  "aktuel_pr": 26,
   "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
@@ -64,6 +64,12 @@
       "branch": "vibe/hale-hvile-gang-a58f79",
       "sha": "3bc60b8d5063c4ca607796577a4c1520d38c0e85",
       "formaal": "Integreret fælles terrestrisk haleanimation i hvile og gang"
+    },
+    {
+      "pr": 25,
+      "branch": "vibe/zenity-installation-opdatering-a58f79",
+      "sha": "18953d847e21314513cd3a3d3bde0a1ffd0df27b",
+      "formaal": "Integreret Zenity-installation og manuel opdatering for Flatpak"
     }
   ],
   "tilbagetrukne_heads": [

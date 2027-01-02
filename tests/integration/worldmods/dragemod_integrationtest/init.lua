@@ -20,6 +20,35 @@ local function set_rain_for_reuse()
 	assert(mcl_weather.get_weather() == "rain", "Regnen til genbrugstesten blev ikke gemt")
 end
 
+local function check_spawn_registration()
+	local spawn_path = minetest.get_modpath("dragemod") .. "/spawn.lua"
+	local file = io.open(spawn_path, "r")
+	if not file then
+		return
+	end
+	file:close()
+	local spawn = dofile(spawn_path)
+	local definition = nil
+	local mobs = {}
+	function mobs:spawn_setup(candidate)
+		definition = candidate
+	end
+	spawn.setup(mobs, minetest.settings, "dragemod:drage")
+	local expected_chance = tonumber(minetest.settings:get("dragemod_test_expected_chance")) or 0
+	local expected_cap = tonumber(minetest.settings:get("dragemod_test_expected_cap")) or 0
+	if expected_chance == 0 then
+		assert(definition == nil, "Naturlig dragefremkomst skulle være deaktiveret")
+		return
+	end
+	assert(definition, "Den naturlige dragefremkomst mangler")
+	assert(definition.chance == expected_chance, "Dragens fremkomstvægt er forkert")
+	if expected_cap == 0 then
+		assert(definition.soft_cap == nil, "Dragens bestandloft skulle være deaktiveret")
+	else
+		assert(definition.soft_cap == expected_cap, "Dragens bestandloft er forkert")
+	end
+end
+
 local function finish(success, message, wait_for_player)
 	if finished then
 		return
@@ -67,6 +96,7 @@ local function execute_server_checks()
 	server_checked = true
 	local ok, err = xpcall(function()
 		assert_clear_weather()
+		check_spawn_registration()
 		local spawn_pos = {x = 0, y = 80, z = 0}
 		local object, entity = spawn_dragon(spawn_pos, minetest.serialize({can_despawn = true}))
 		assert(entity.can_despawn == false, "Ældre aflastningsdata blev ikke tilsidesat")

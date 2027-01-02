@@ -4,7 +4,7 @@ Modifikationen tilføjer tæmbare drager, som kan gå, svømme, flyve og bære e
 
 ## Funktioner
 
-- Én garanteret startdrage nær den første spiller i hver verden.
+- Ingen automatisk startdrage som standard. Drager kan fremkomme naturligt eller placeres med gydeæg.
 - Naturlig fremkomst i alle oververdensbiomer med omtrent samme hyppighed som får.
 - Vilde drager skifter selv mellem gang og flyvning.
 - Gang har en 30° løftet krop, foldede vinger og en særskilt bensvingcyklus, mens flyvning bruger modellens oprindelige vingebasken.
@@ -88,7 +88,7 @@ Kun for en værdifuld verden, hvis data skal bevares, tilvælges en fuld sikkerh
 sh afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh --sikkerhedskopi Verdensmappe
 ```
 
-Kopi er ikke nødvendig for genindloggingstesten på en offerbar testverden. Ved opdatering genskabes en bekræftet fjernet startdrage ved næste indlogging, mens bevaret identitet eller positionsdata ikke erstattes.
+Kopi er ikke nødvendig for genindloggingstesten på en offerbar testverden. Automatisk startdrage er deaktiveret som standard, så afprøvningen bruger drager, som allerede findes eller placeres med gydeæg.
 
 De nødvendige værktøjer `flatpak`, `curl`, `tar` og `sha256sum` følger med en standard Fedora-installation.
 
@@ -106,13 +106,7 @@ Modifikationen er kontrolleret mod VoxeLibre-commit `4492ce6ff8d856daa4567abe2ea
 
 ## Brug
 
-Ved første indlogging i hver verden fremkommer én startdrage nær den første spiller. Startdragen er tæmmet til spilleren, har sadel og er blivende. Verdenslageret husker dragens position, så senere indlogginger ikke skaber dubletter. Hvis startdragen er fjernet, genskabes den nær spilleren ved næste indlogging. Fremkomststedet vælges på fast grund med plads. Hvis ingen naturlig plads kan godkendes, ryddes en lille platform på 3×3 blokke nær spilleren.
-
-Startdragen kan deaktiveres i `minetest.conf`:
-
-```ini
-dragemod_startdrage = false
-```
+Som standard oprettes ingen automatisk startdrage ved indlogning. Nye drager skal fremkomme naturligt eller placeres med gydeæg. Startdrager fra ældre versioner bevares, men der oprettes ikke nye som standard.
 
 | Handling | Resultat |
 | --- | --- |
@@ -125,17 +119,33 @@ dragemod_startdrage = false
 | Snig | Synker under svømning og flyvning |
 | Specialtast (`aux1`, normalt E) | Skifter mellem flyvning og landing; tryk igen for at afbryde landing |
 
-Et rødt halsbånd betyder, at dragen er tæmmet uden sadel. Et guldfarvet halsbånd betyder, at dragen er tæmmet og har sadel. Startdragen har sadel og derfor et guldfarvet halsbånd.
+Et rødt halsbånd betyder, at dragen er tæmmet uden sadel. Et guldfarvet halsbånd betyder, at dragen er tæmmet og har sadel. Ældre startdrager kan have sadel og derfor et guldfarvet halsbånd.
 
 Et gydeæg placerer normalt en tæmmet drage med placereren som ejer. VoxeLibres standardregel med at holde snig nede under placering fremkalder i stedet en vild drage. Naturligt fremkomne drager skal tæmmes.
 
-Den naturlige fremkomsthyppighed kan justeres med VoxeLibres almindelige væsenindstilling i `minetest.conf`:
+Den naturlige fremkomst kan ændres i Luanti under **Indstillinger → Mods → Dragemod**. Indstillingen kan også sættes i `minetest.conf`:
 
 ```ini
-dragemod:drage = 120,3
+dragemod_fremkomst = normal
 ```
 
-Første værdi er chancen, hvor en højere værdi giver sjældnere fremkomst. Anden værdi er det maksimale antal drager i det aktive fremkomstområde. Standardværdierne og intervallet på 30 svarer til fårs definition i den fastlåste VoxeLibre-version. Drager bruger samme lys- og højdespænd som får og forsvinder ikke ved almindelig naturlig aflastning. Natten påvirker kun ny naturlig fremkomst, ikke eksisterende drager. Værdien `0` som chance deaktiverer naturlig fremkomst ifølge VoxeLibres væsenmotor.
+Genstart verdenen efter ændring af fremkomst. Fremkomstværdierne har denne betydning:
+
+| Værdi | `chance` | Betydning |
+| --- | ---: | --- |
+| `ingen` | 0 | Ingen naturlig fremkomst registreres |
+| `sjaelden` | 60 | Halv vægt i forhold til normal |
+| `normal` | 120 | Standardvægt |
+| `hyppig` | 240 | Dobbelt vægt i forhold til normal |
+| `overbefolket` | 480 | Dobbelt vægt i forhold til hyppig |
+
+Menuteksten viser **Ingen, sjælden, normal, hyppig eller overbefolket**. Protokolværdien for sjælden skrives `sjaelden`, fordi Luantis enum-parser ikke accepterer `æ` i selve værdierne. Den tidligere værdi `fra` virker fortsat som `ingen` for ældre konfigurationer.
+
+`chance` er en relativ vægt blandt de væsner, som er egnede på fremkomststedet, ikke en fast procent eller en garanti for et bestemt antal drager. Højere værdi giver dragen en større andel af valgene. `ingen` påvirker kun den naturlige fremkomst, og manuelle gydeæg virker uændret.
+
+Automatisk startdrage og artspecifikt bestandloft er deaktiveret som standard. `dragemod_startdrage` og `dragemod_bestandloft` vises ikke længere i Mods-menuen. Nye verdener bruger `false` svarende til 0 for startdrage og `0` for loft, så VoxeLibres `soft_cap` ikke sættes. Ældre udtrykkelige værdier i `minetest.conf` bevares som kompatibilitet. Loftet fjerner aldrig eksisterende drager, og VoxeLibres generelle væsenkapaciteter gælder fortsat.
+
+De ældre felter `interval = 30` og `aoc = 3` bevares i definitionen for kompatibilitet, men læses ikke af fremkomstalgoritmen i den fastlåste VoxeLibre-version. VoxeLibres gamle override `dragemod:drage = 120,3` kan stadig overskrive `chance` og `aoc`; den nye menu er den foretrukne indgang, og `aoc`-værdien har ingen praktisk effekt. Ved `dragemod_fremkomst = ingen` registreres den naturlige fremkomst slet ikke.
 
 ## Automatiserede kontroller
 
@@ -159,9 +169,9 @@ Modelkontrollen verificerer vingekandidat C/D's højde, bredde og længde mod kr
 
 Enhedsafprøvningerne bruger efterlignede VoxeLibre-funktioner. Installationsafprøvningen kontrollerer gentagen installation og automatisk start. Integrationstesten henter en selvinddækkende anylinux-udgave af Luanti 5.18.1 og en fastlåst udgave af VoxeLibre, verificerer deres SHA-256-sum og starter en faktisk server på en ledig port på `127.0.0.1`. Serverannoncering er deaktiveret, og testen lukker selv serveren efter kontrol af opstart, gydeæg, model, let og landing.
 
-Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer startdragens fremkomst, synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
+Når `xvfb-run` er tilgængelig, starter testen også en automatisk klient med en tilfældig midlertidig adgangskode. En rigtig spillerentitet kontrollerer dragens synlige model, ejerskab og sadel samt gennemfører tæmning, sadelmontering, ridning og afstigning via spillets højreklikfunktion. Klient og server stoppes automatisk. `DRAGEMOD_TEST_CLIENT=0` vælger kun servertesten, mens `DRAGEMOD_TEST_CLIENT=1` kræver klientdelen.
 
-Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genfremkomst af en fjernet startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden hvilehalens bevægelse, at alle 12 haleled bruger samme hvileanimation og fasehastighed i både hvile og gang, samt oprydning ved flyvning og jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, teksturskift mellem rød og guld efter sadelmontering, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Rytterankerets vedhæftning til `body`, kontaktmål og modrotation samt offset for førsteperson og tredjeperson kontrolleres under både gang og flyvning. Enhedstesten kontrollerer desuden genvedhæftning af et ældre anker og fravær af gentagne spilleropdateringer. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
+Integrationstesten opretter altid verdenen med `creative_mode = true` og kontrollerer også spillerens faktiske kreativtilstand. To sessioner kører i samme verden, så genindlogging af en ældre startdrage, rettelse af en gemt overlevelsestilstand og genoprettelse af klart vejr efter regn kontrolleres. Ganghastighed efter motorens dæmpning, flyvehastighed, opstigning, bremsning og modellens fulde belysning ved blokklipning kontrolleres også. Integrationstesten kontrollerer desuden hvilehalens bevægelse, at alle 12 haleled bruger samme hvileanimation og fasehastighed i både hvile og gang, samt oprydning ved flyvning og jordstillingens kropsvinkel og dynamiske offset, diagonale bensving, foldede vinger, flyveanimationens hastighedsloft på 20 frames/s, svømmeframes og vandbevægelse med og uden rytter samt oprydning af knogleoverstyringer ved overgangen til flyvning. Halsbåndets oprettelse efter tæmning, vedhæftning til `neck1`, teksturskift mellem rød og guld efter sadelmontering, lyssynkronisering og oprydning ved dragens død kontrolleres i både enheds- og integrationstestene. Rytterankerets vedhæftning til `body`, kontaktmål og modrotation samt offset for førsteperson og tredjeperson kontrolleres under både gang og flyvning. Enhedstesten kontrollerer desuden genvedhæftning af et ældre anker og fravær af gentagne spilleropdateringer. Klientloggen afvises ved mesh-indlæsningsfejl. Testen kræver Linux på x86_64 eller aarch64 samt `curl`, `python3`, `sha256sum` og `timeout`. Klientdelen kræver desuden `xvfb` og `xauth`. Midlertidige filer kan bevares til fejlsøgning med `DRAGEMOD_KEEP_TEMP=1 sh tests/integration/run.sh`. En valgfri `DRAGEMOD_CACHE=/sti/til/cache` genbruger downloadede arkiver, som stadig SHA-256-verificeres ved hver kørsel.
 
 Den visuelle gangtest kræver desuden `xdotool` og `xvfb-run` og startes med `DRAGEMOD_KEEP_TEMP=1 sh tests/visual/run.sh`. Testen optager neutralstillingen og otte gangfaser fra side, front og trekvart, i alt 27 PNG-filer. `tests/visual/validate.py` kontrollerer derefter automatisk filintegritet og konstante positioner. Billederne og kørselsloggene ligger i en entydig midlertidig mappe; `DRAGEMOD_VISUAL_OUTPUT` kan vælge en anden outputmappe, og `DRAGEMOD_CACHE` genbruger verificerede downloadarkiver. `DRAGEMOD_VISUAL_SADDLE=1` vælger sadelstillingen med guld halsbånd i stedet for standardens røde halsbånd, og validatoren kontrollerer den faktiske tekstur i begge tilstande. `DRAGEMOD_VISUAL_COLLAR_SCALES='1 1.25 1.375 1.5'` vælger en halsbåndsserie med højst fire kandidater i én klient. Serien kræver præcist ét kamera gennem `DRAGEMOD_VISUAL_VIEWS` og ingen gangfaser gennem `DRAGEMOD_VISUAL_PHASES=''`. Validatoren kontrollerer filintegritet, faste positioner samt egen, nedarvet og beregnet effektiv skalering. Testrammen bruger `umask 077` for midlertidige originaler og logge.
 

@@ -112,7 +112,7 @@ exec /usr/bin/mv "$@"
         path.write_text(content, encoding="utf-8")
         path.chmod(0o755)
 
-    def make_release(self, tag, commit_character, object_character, minimum=None):
+    def make_release(self, tag, commit_character, object_character, minimum=None, with_settings=False):
         commit = commit_character * 40
         tag_object = object_character * 40
         root_name = f"Dragemodifikation-til-Voxelibre-{commit}"
@@ -125,6 +125,12 @@ exec /usr/bin/mv "$@"
         if minimum:
             mod_conf += f"min_minetest_version = {minimum}\n"
         (source / "mod.conf").write_text(mod_conf, encoding="utf-8")
+        if with_settings:
+            (source / "spawn.lua").write_text("return {}\n", encoding="utf-8")
+            (source / "settingtypes.txt").write_text(
+                "dragemod_fremkomst (Naturlig dragefremkomst) enum normal ingen,sjaelden,normal,hyppig,overbefolket\n",
+                encoding="utf-8",
+            )
         for directory in ("locale", "models", "textures", "docs", "tests", "scripts"):
             (source / directory).mkdir()
             (source / directory / "markør.txt").write_text(tag, encoding="utf-8")
@@ -222,6 +228,23 @@ exec /usr/bin/mv "$@"
         self.assertIn("allerede opdateret", (self.log / "zenity.log").read_text(encoding="utf-8"))
         self.assertEqual((self.log / "curl.log").read_text(encoding="utf-8").count("/archive/"), archive_downloads)
         self.assertEqual(len(list((self.user_path / "dragemod-sikkerhedskopier").glob("dragemod-*/dragemod"))), 1)
+
+    def test_optional_settings_files_are_installed(self):
+        release = self.make_release(
+            "session11-destinationsgodkendt",
+            "3",
+            "c",
+            with_settings=True,
+        )
+        self.write_refs([release])
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_installed(release)
+        self.assertEqual((self.destination / "spawn.lua").read_text(encoding="utf-8"), "return {}\n")
+        self.assertIn(
+            "dragemod_fremkomst",
+            (self.destination / "settingtypes.txt").read_text(encoding="utf-8"),
+        )
 
     def test_cancel_running_and_download_failure_preserve_version(self):
         self.install_old()

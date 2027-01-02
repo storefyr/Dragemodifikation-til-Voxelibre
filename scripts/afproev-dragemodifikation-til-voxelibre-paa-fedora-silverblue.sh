@@ -258,6 +258,14 @@ mkdir -p "$DESTINATION" || fail "Dragemod-mappen kunne ikke oprettes"
 if ! cp "$MOD_ROOT/init.lua" "$MOD_ROOT/movement.lua" "$MOD_ROOT/gait.lua" "$MOD_ROOT/mod.conf" "$MOD_ROOT/README.md" "$MOD_ROOT/LICENSE" "$DESTINATION/"; then
 	fail "Dragemodifikationens filer kunne ikke kopieres"
 fi
+rm -f "$DESTINATION/spawn.lua" "$DESTINATION/settingtypes.txt" || fail "Tidligere indstillingsfiler kunne ikke fjernes"
+for FILE in spawn.lua settingtypes.txt; do
+	if [ -f "$MOD_ROOT/$FILE" ]; then
+		if ! cp "$MOD_ROOT/$FILE" "$DESTINATION/"; then
+			fail "Dragemodifikationens fil $FILE kunne ikke kopieres"
+		fi
+	fi
+done
 rm -rf "$DESTINATION/locale" "$DESTINATION/textures" "$DESTINATION/models" || fail "Tidligere moddata kunne ikke fjernes"
 if ! cp -R "$MOD_ROOT/locale" "$MOD_ROOT/textures" "$MOD_ROOT/models" "$DESTINATION/"; then
 	fail "Dragemodifikationens data kunne ikke kopieres"
@@ -268,6 +276,13 @@ if ! cp "$TEST_MOD_ROOT/init.lua" "$TEST_MOD_ROOT/mod.conf" "$TEST_DESTINATION/"
 fi
 for FILE in init.lua movement.lua gait.lua mod.conf README.md LICENSE; do
 	cmp -s "$MOD_ROOT/$FILE" "$DESTINATION/$FILE" || fail "Den installerede fil $FILE afviger fra det verificerede arkiv"
+done
+for FILE in spawn.lua settingtypes.txt; do
+	if [ -f "$MOD_ROOT/$FILE" ]; then
+		cmp -s "$MOD_ROOT/$FILE" "$DESTINATION/$FILE" || fail "Den installerede fil $FILE afviger fra det verificerede arkiv"
+	elif [ -e "$DESTINATION/$FILE" ]; then
+		fail "Den installerede fil $FILE findes ikke i det verificerede arkiv"
+	fi
 done
 for DIRECTORY in locale textures models; do
 	diff -r "$MOD_ROOT/$DIRECTORY" "$DESTINATION/$DIRECTORY" >/dev/null || fail "Den installerede mappe $DIRECTORY afviger fra det verificerede arkiv"

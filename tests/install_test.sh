@@ -15,6 +15,8 @@ sh "$ROOT/scripts/install.sh" "$WORLD" >/dev/null
 test -f "$WORLD/worldmods/dragemod/init.lua"
 test -f "$WORLD/worldmods/dragemod/movement.lua"
 test -f "$WORLD/worldmods/dragemod/gait.lua"
+test -f "$WORLD/worldmods/dragemod/spawn.lua"
+test -f "$WORLD/worldmods/dragemod/settingtypes.txt"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_usynlig.png"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_halsbaand.png"
 test -f "$WORLD/worldmods/dragemod/textures/dragemod_sadel.png"

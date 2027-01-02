@@ -287,7 +287,7 @@ minetest = {
 }
 
 function minetest.settings:get_bool(name, default)
-	if name == "dragemod_startdrage" then
+	if name == "dragemod_startdrage" and start_dragon_enabled ~= nil then
 		return start_dragon_enabled
 	end
 	return default
@@ -590,6 +590,7 @@ end
 local movement = dofile("movement.lua")
 local gait = dofile("gait.lua")
 dofile("init.lua")
+local spawn_settings = dofile("spawn.lua")
 
 local function make_item(name, count)
 	local stack = {name = name, count = count or 1}
@@ -713,6 +714,14 @@ local function assert_neutral_pose(overrides)
 	end
 end
 
+local function settings_with(values)
+	return {
+		get = function(_, name)
+			return values[name]
+		end,
+	}
+end
+
 local passed = 0
 local failed = 0
 
@@ -771,9 +780,81 @@ test("naturlig fremkomst følger får i alle oververdensbiomer", function()
 	assert_equal(spawn_definition.chance, 120)
 	assert_equal(spawn_definition.interval, 30)
 	assert_equal(spawn_definition.aoc, 3)
+	assert_equal(spawn_definition.soft_cap, nil)
 	assert_equal(spawn_definition.min_height, mcl_vars.mg_overworld_min)
 	assert_equal(spawn_definition.max_height, mcl_vars.mg_overworld_max)
 	assert_equal(mob_definition.can_despawn, false)
+end)
+
+test("fremkomstmenuens værdier og standardværdi", function()
+	local cases = {
+		{value = "ingen", chance = 0},
+		{value = "fra", chance = 0},
+		{value = "sjaelden", chance = 60},
+		{value = "normal", chance = 120},
+		{value = "hyppig", chance = 240},
+		{value = "overbefolket", chance = 480},
+		{value = "ukendt", chance = 120},
+	}
+	for _, case in ipairs(cases) do
+		local definition = spawn_settings.create_definition(
+			settings_with({dragemod_fremkomst = case.value}),
+			DRAGON_NAME
+		)
+		assert_equal(definition.chance, case.chance)
+	end
+end)
+
+test("bestandloftets grænser og validering", function()
+	local function cap(value)
+		local definition = spawn_settings.create_definition(
+			settings_with({dragemod_bestandloft = value}),
+			DRAGON_NAME
+		)
+		return definition.soft_cap
+	end
+	assert_equal(cap("5"), 5)
+	assert_equal(cap("0"), nil)
+	assert_equal(cap("2.9"), 2)
+	assert_equal(cap("-1"), nil)
+	assert_equal(cap("1001"), nil)
+	assert_equal(cap("ugyldig"), nil)
+end)
+
+test("ingen registrerer ingen naturlig fremkomst", function()
+	local calls = 0
+	local mobs = {}
+	function mobs:spawn_setup(definition)
+		calls = calls + 1
+	end
+	local disabled = spawn_settings.setup(
+		mobs,
+		settings_with({dragemod_fremkomst = "ingen"}),
+		DRAGON_NAME
+	)
+	assert_equal(disabled, nil)
+	assert_equal(calls, 0)
+	local enabled = spawn_settings.setup(mobs, settings_with({}), DRAGON_NAME)
+	assert_equal(enabled.chance, 120)
+	assert_equal(calls, 1)
+end)
+
+test("settingtypes deklarerer kun fremkomstindstillingen", function()
+	local file = assert(io.open("settingtypes.txt", "r"))
+	local content = file:read("*a")
+	file:close()
+	assert_equal(content:find("dragemod_startdrage", 1, true), nil)
+	assert_equal(content:find("dragemod_bestandloft", 1, true), nil)
+	assert_equal(content:find("Ingen, sjælden, normal, hyppig eller overbefolket", 1, true) ~= nil, true)
+	assert_equal(content:find("enum normal ingen,sjaelden,normal,hyppig,overbefolket", 1, true) ~= nil, true)
+end)
+
+test("startdrage er deaktiveret som standard", function()
+	start_dragon_enabled = nil
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, nil)
 end)
 
 test("første spiller får én tæmmet og sadlet startdrage", function()
