@@ -48,6 +48,22 @@ Installation og start kan også kombineres:
 LUANTI_BIN=/sti/til/luanti sh scripts/install.sh /sti/til/verden
 ```
 
+## Installation og manuel opdatering med Zenity
+
+På både Debian Stable og Fedora Silverblue med Luanti installeret fra Flathub bruges [scripts/dragemod-zenity.sh](scripts/dragemod-zenity.sh). Scriptet kan downloades alene uden at klone depotet. Luk Luanti, og kør:
+
+```sh
+sh dragemod-zenity.sh
+```
+
+Første kørsel viser **Installér**. Senere kørsler kontrollerer manuelt nyeste godkendte version og viser **Opdatér**, hvis en ny version findes. Samme kommando bruges derfor til begge handlinger. Der oprettes ingen timer eller automatisk baggrundsopdatering.
+
+Scriptet finder annoterede mærkater med navnet `sessionN-destinationsgodkendt`, vælger det højeste sessionsnummer og kontrollerer mærkatets fulde commit-SHA samt arkivets SHA-256. Arkivet hentes fra codeload med den fulde commit-SHA. Kun den delte mappe `~/.var/app/org.luanti.luanti/.minetest/mods/dragemod` udskiftes. Verdener, `world.mt` og valgte mods ændres ikke, så børnene kan selv aktivere Dragemod for deres verdener i Luanti. Den tidligere version bevares under `~/.var/app/org.luanti.luanti/.minetest/dragemod-sikkerhedskopier`.
+
+På Debian kaldes Zenity direkte. På Fedora Silverblue startes scriptet automatisk i toolbox, når Zenity kun findes der, og Flatpak kaldes via `flatpak-spawn --host`. De nødvendige kommandoer er `curl`, `python3`, `zenity`, `mktemp` og `flatpak`. Hvis en kommando mangler, viser scriptet den konkrete pakkekommando for Debian eller Fedora toolbox før installationen standser uden ændringer.
+
+Nye godkendte versioner skal publiceres som annoterede mærkater med navnet `sessionN-destinationsgodkendt`. Mærkatbeskeden skal indeholde den fulde commit-SHA og præcis én linje med formen `Arkiv-SHA-256: <64 hex-tegn>` for codeload-arkivet på samme commit. En ny produktionsversion kræver fortsat særskilt visuel destinationsgodkendelse.
+
 ## Fedora Silverblue med Flatpak
 
 Til praktisk afprøvning af dragemodifikationen på en Fedora Silverblue-maskine bruges det selvstændige script [scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh](scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh). **Scriptet afprøves på en offerbar testverden.** Det forbereder verdenen, installerer og aktiverer modifikationen og starter Luanti, så dragerne kan afprøves direkte på maskinen. De automatiske kontroller udføres ikke på maskinellet, men af syntetisatoren i sandkassen eller CI. Funktionen ligger uden for selve modifikationen, og scriptet kan downloades alene uden at klone depotet. Til C/D er [Session16s destinationsvejledning](docs/session16-destination-validering.md) kun historisk for halsbåndet, fordi dens fastlåste skala 3 er forkastet. [Session18s destinationsvejledning](docs/session18-destination-validering.md) er historisk for den godkendte version `d1898a2443df119bcd000e9b9c3eb29d6f51e891`. Til halekandidaten `277f2ac53fceb4099c0cf5bc51273fc8c42d0889` bruges [Session21s destinationsvejledning](docs/session21-destination-validering.md), som fastlåser scriptrevision, modcommit og kontrolsummer. Den ældre Session15-vejledning tester v2 og må ikke bruges til C/D. Den generiske form nedenfor viser kun det lokale scriptkald:
@@ -130,6 +146,7 @@ luac -p init.lua movement.lua gait.lua tests/run.lua tests/integration/worldmods
 lua tests/run.lua
 python3 tests/test_billedanalyse.py
 python3 tests/test_pr_grundleje_kontrol.py
+python3 tests/test_dragemod_zenity.py
 python3 scripts/pr_grundleje_kontrol.py --offline
 sh tests/model/run.sh
 sh tests/install_test.sh
