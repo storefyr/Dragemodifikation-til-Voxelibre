@@ -16,7 +16,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes lua5.1 curl python3 ca-certificates xvfb xauth gh
       - name: Kontrollér syntaks
         run: |
-          sh -n scripts/install.sh scripts/dragemod-zenity.sh scripts/vibe_app_server_preflight.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh scripts/afproev-dragemod-automatisk.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/test_af_dragemod_automatisk.sh tests/integration/run.sh tests/model/run.sh tests/visual/run.sh
+          sh -n scripts/install.sh scripts/dragemod-zenity.sh scripts/vibe_app_server_preflight.sh scripts/afproev-dragemodifikation-til-voxelibre-paa-fedora-silverblue.sh scripts/afproev-dragemod-automatisk.sh scripts/afproev-fremkomstindstillinger.sh tests/install_test.sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh tests/test_af_dragemod_automatisk.sh tests/test_af_fremkomstindstillinger.sh tests/integration/run.sh tests/model/run.sh tests/visual/run.sh
           luac5.1 -p init.lua movement.lua gait.lua spawn.lua tests/run.lua tests/integration/worldmods/dragemod_integrationtest/init.lua tests/integration/worldmods/dragemod_testkreativ/init.lua tests/visual/worldmods/dragemod_visualtest/init.lua
           python3 -c 'import pathlib; compile(pathlib.Path("tests/visual/validate.py").read_text(encoding="utf-8"), "tests/visual/validate.py", "exec")'
       - name: Kontrollér PR-grundleje offline
@@ -42,6 +42,7 @@ jobs:
           python3 tests/test_dragemod_zenity.py
           sh tests/test_af_dragemodifikation_til_voxelibre_paa_fedora_silverblue.sh
           sh tests/test_af_dragemod_automatisk.sh
+          sh tests/test_af_fremkomstindstillinger.sh
       - name: Kør afprøvninger af billedanalyse
         run: |
           python3 -m py_compile scripts/billedanalyse.py tests/test_billedanalyse.py
