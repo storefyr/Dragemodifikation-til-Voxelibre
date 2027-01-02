@@ -54,7 +54,8 @@ grep -q '^dragemod_bestandloft = 0$' "$4"
 grep -q '^dragemod_startdrage = false$' "$4"
 [ -f "$APP_DIR/mods/dragemod/spawn.lua" ]
 [ -f "$APP_DIR/mods/dragemod/settingtypes.txt" ]
-grep -q '^dragemod_fremkomst .*enum normal ingen,sjaelden,normal,hyppig$' "$APP_DIR/mods/dragemod/settingtypes.txt"
+grep -q '^dragemod_fremkomst .*enum normal ingen,sjaelden,normal,hyppig,overbefolket$' "$APP_DIR/mods/dragemod/settingtypes.txt"
+grep -q 'overbefolket = 480' "$APP_DIR/mods/dragemod/spawn.lua"
 ! grep -q '^dragemod_startdrage' "$APP_DIR/mods/dragemod/settingtypes.txt"
 ! grep -q '^dragemod_bestandloft' "$APP_DIR/mods/dragemod/settingtypes.txt"
 grep -q '^load_mod_dragemod = true$' "$APP_DIR"/worlds/dragemod-pr26-test-*/world.mt

@@ -793,6 +793,7 @@ test("fremkomstmenuens værdier og standardværdi", function()
 		{value = "sjaelden", chance = 60},
 		{value = "normal", chance = 120},
 		{value = "hyppig", chance = 240},
+		{value = "overbefolket", chance = 480},
 		{value = "ukendt", chance = 120},
 	}
 	for _, case in ipairs(cases) do
@@ -844,8 +845,8 @@ test("settingtypes deklarerer kun fremkomstindstillingen", function()
 	file:close()
 	assert_equal(content:find("dragemod_startdrage", 1, true), nil)
 	assert_equal(content:find("dragemod_bestandloft", 1, true), nil)
-	assert_equal(content:find("Ingen, sjælden, normal eller hyppig", 1, true) ~= nil, true)
-	assert_equal(content:find("enum normal ingen,sjaelden,normal,hyppig", 1, true) ~= nil, true)
+	assert_equal(content:find("Ingen, sjælden, normal, hyppig eller overbefolket", 1, true) ~= nil, true)
+	assert_equal(content:find("enum normal ingen,sjaelden,normal,hyppig,overbefolket", 1, true) ~= nil, true)
 end)
 
 test("startdrage er deaktiveret som standard", function()

@@ -101,8 +101,9 @@ case "$FREQUENCY" in
 	sjaelden) DEFAULT_CHANCE=60 ;;
 	normal) DEFAULT_CHANCE=120 ;;
 	hyppig) DEFAULT_CHANCE=240 ;;
+	overbefolket) DEFAULT_CHANCE=480 ;;
 	*)
-		printf 'DRAGEMOD_TEST_FREQUENCY skal være ingen, sjaelden, normal eller hyppig\n' >&2
+		printf 'DRAGEMOD_TEST_FREQUENCY skal være ingen, sjaelden, normal, hyppig eller overbefolket\n' >&2
 		exit 2
 		;;
 esac

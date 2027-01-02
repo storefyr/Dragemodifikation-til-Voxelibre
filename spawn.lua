@@ -4,6 +4,7 @@ local FREQUENCY_CHANCES = {
 	["sjaelden"] = 60,
 	normal = 120,
 	hyppig = 240,
+	overbefolket = 480,
 }
 
 local function read_population_cap(settings)

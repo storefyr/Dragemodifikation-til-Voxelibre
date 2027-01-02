@@ -50,6 +50,6 @@ jobs:
       - name: Kør nær VoxeLibre-genindlogningstest
         run: sh tests/integration/run.sh
       - name: Kør fjern VoxeLibre-genindlogningstest
-        run: DRAGEMOD_TEST_RELOGIN_DISTANCE=200 DRAGEMOD_TEST_POPULATION_CAP=0 sh tests/integration/run.sh
+        run: DRAGEMOD_TEST_FREQUENCY=overbefolket DRAGEMOD_TEST_RELOGIN_DISTANCE=200 DRAGEMOD_TEST_POPULATION_CAP=0 sh tests/integration/run.sh
       - name: Kør fjern opgraderings-genindlogningstest
         run: DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh

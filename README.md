@@ -137,8 +137,9 @@ Genstart verdenen efter ændring af fremkomst. Fremkomstværdierne har denne bet
 | `sjaelden` | 60 | Halv vægt i forhold til normal |
 | `normal` | 120 | Standardvægt |
 | `hyppig` | 240 | Dobbelt vægt i forhold til normal |
+| `overbefolket` | 480 | Dobbelt vægt i forhold til hyppig |
 
-Menuteksten viser **Ingen, sjælden, normal eller hyppig**. Protokolværdien for sjælden skrives `sjaelden`, fordi Luantis enum-parser ikke accepterer `æ` i selve værdierne. Den tidligere værdi `fra` virker fortsat som `ingen` for ældre konfigurationer.
+Menuteksten viser **Ingen, sjælden, normal, hyppig eller overbefolket**. Protokolværdien for sjælden skrives `sjaelden`, fordi Luantis enum-parser ikke accepterer `æ` i selve værdierne. Den tidligere værdi `fra` virker fortsat som `ingen` for ældre konfigurationer.
 
 `chance` er en relativ vægt blandt de væsner, som er egnede på fremkomststedet, ikke en fast procent eller en garanti for et bestemt antal drager. Højere værdi giver dragen en større andel af valgene. `ingen` påvirker kun den naturlige fremkomst, og manuelle gydeæg virker uændret.
 

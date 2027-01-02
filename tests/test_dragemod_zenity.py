@@ -128,7 +128,7 @@ exec /usr/bin/mv "$@"
         if with_settings:
             (source / "spawn.lua").write_text("return {}\n", encoding="utf-8")
             (source / "settingtypes.txt").write_text(
-                "dragemod_fremkomst (Naturlig dragefremkomst) enum normal ingen,sjaelden,normal,hyppig\n",
+                "dragemod_fremkomst (Naturlig dragefremkomst) enum normal ingen,sjaelden,normal,hyppig,overbefolket\n",
                 encoding="utf-8",
             )
         for directory in ("locale", "models", "textures", "docs", "tests", "scripts"):
