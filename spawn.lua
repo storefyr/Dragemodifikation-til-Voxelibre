@@ -1,4 +1,5 @@
 local FREQUENCY_CHANCES = {
+	ingen = 0,
 	fra = 0,
 	["sjaelden"] = 60,
 	normal = 120,
@@ -6,9 +7,9 @@ local FREQUENCY_CHANCES = {
 }
 
 local function read_population_cap(settings)
-	local cap = tonumber(settings:get("dragemod_bestandloft")) or 3
+	local cap = tonumber(settings:get("dragemod_bestandloft")) or 0
 	if cap ~= cap or cap < 0 or cap > 1000 then
-		return 3
+		return 0
 	end
 	return math.floor(cap)
 end

@@ -97,17 +97,17 @@ fi
 
 FREQUENCY=${DRAGEMOD_TEST_FREQUENCY:-normal}
 case "$FREQUENCY" in
-	fra) DEFAULT_CHANCE=0 ;;
+	ingen|fra) DEFAULT_CHANCE=0 ;;
 	sjaelden) DEFAULT_CHANCE=60 ;;
 	normal) DEFAULT_CHANCE=120 ;;
 	hyppig) DEFAULT_CHANCE=240 ;;
 	*)
-		printf 'DRAGEMOD_TEST_FREQUENCY skal være fra, sjaelden, normal eller hyppig\n' >&2
+		printf 'DRAGEMOD_TEST_FREQUENCY skal være ingen, sjaelden, normal eller hyppig\n' >&2
 		exit 2
 		;;
 esac
 EXPECTED_CHANCE=${DRAGEMOD_TEST_EXPECTED_CHANCE:-$DEFAULT_CHANCE}
-POPULATION_CAP=${DRAGEMOD_TEST_POPULATION_CAP:-3}
+POPULATION_CAP=${DRAGEMOD_TEST_POPULATION_CAP:-0}
 case "$EXPECTED_CHANCE" in
 	''|*[!0-9]*)
 		printf 'DRAGEMOD_TEST_EXPECTED_CHANCE skal være et ikke-negativt heltal\n' >&2
@@ -126,7 +126,7 @@ if [ "$POPULATION_CAP" -gt 1000 ]; then
 fi
 LEGACY_SPAWN_OVERRIDE=
 if [ -n "$UPGRADE_FROM" ]; then
-	FREQUENCY=fra
+	FREQUENCY=ingen
 	LEGACY_SPAWN_OVERRIDE='dragemod:drage = 0,1'
 	EXPECTED_CHANCE=0
 fi

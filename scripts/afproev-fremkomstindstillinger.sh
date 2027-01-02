@@ -65,7 +65,7 @@ STAGING="$STAGE_WORLD/worldmods/dragemod"
 WORLD=$(mktemp -d "$APP_DIR/worlds/dragemod-pr26-test-XXXXXX")
 printf 'gameid = voxelibre\ncreative_mode = true\nload_mod_dragemod = true\n' > "$WORLD/world.mt"
 printf 'seed = 3073589164373077028\n[end_of_params]\n' > "$WORLD/map_meta.txt"
-printf 'creative_mode = true\ndragemod_fremkomst = fra\ndragemod_bestandloft = 3\ndragemod_startdrage = true\n' > "$WORK/minetest.conf"
+printf 'creative_mode = true\ndragemod_fremkomst = ingen\ndragemod_bestandloft = 0\ndragemod_startdrage = false\n' > "$WORK/minetest.conf"
 
 if [ -d "$DESTINATION" ]; then
 	ORIGINAL="$WORK/original"
@@ -77,6 +77,8 @@ rm -rf "$DESTINATION"
 cp -R "$STAGING" "$DESTINATION"
 
 printf 'Åbn testverdenen %s i Luanti.\n' "${WORLD##*/}"
+printf 'Kontrollér Indstillinger → Mods → Dragemod → Naturlig dragefremkomst.\n'
+printf 'Der oprettes ingen startdrage, og bestandloft er sat til 0.\n'
 printf 'Sikkerhedskopi under testen: %s\n' "$WORK"
 printf 'Den tidligere Dragemod genetableres, når Luanti lukkes.\n'
 flatpak run org.luanti.luanti --config "$WORK/minetest.conf"

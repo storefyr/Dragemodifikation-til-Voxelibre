@@ -997,7 +997,7 @@ local function make_start_platform(player_pos, ground)
 end
 
 local function spawn_start_dragon_near(player)
-	if not minetest.settings:get_bool(START_SETTING, true) or start_dragon_pending then
+	if not minetest.settings:get_bool(START_SETTING, false) or start_dragon_pending then
 		return
 	end
 	local player_pos = player:get_pos()
@@ -1017,7 +1017,7 @@ local function spawn_start_dragon_near(player)
 		function()
 			local current_pos = player:get_pos()
 			if current_pos
-				and minetest.settings:get_bool(START_SETTING, true)
+				and minetest.settings:get_bool(START_SETTING, false)
 				and mod_storage:get_int(START_STORAGE_KEY) == 0 then
 				local spawn_pos, fallback_ground = find_start_position(current_pos)
 				if not spawn_pos then
@@ -1063,7 +1063,7 @@ local function find_start_dragon(center, radius)
 end
 
 local function spawn_start_dragon(player)
-	if not minetest.settings:get_bool(START_SETTING, true) or start_dragon_pending then
+	if not minetest.settings:get_bool(START_SETTING, false) or start_dragon_pending then
 		return
 	end
 	local player_pos = player:get_pos()
@@ -1095,10 +1095,10 @@ local function spawn_start_dragon(player)
 		local function finish_search()
 			attempts = attempts + 1
 			local object = nil
-			if minetest.settings:get_bool(START_SETTING, true) then
+			if minetest.settings:get_bool(START_SETTING, false) then
 				object = find_start_dragon(center, radius)
 			end
-			if not object and attempts < 20 and minetest.settings:get_bool(START_SETTING, true) then
+			if not object and attempts < 20 and minetest.settings:get_bool(START_SETTING, false) then
 				minetest.after(0.1, finish_search)
 				return
 			end
@@ -1107,7 +1107,7 @@ local function spawn_start_dragon(player)
 			end
 			minetest.forceload_free_block(center, true)
 			start_dragon_pending = false
-			if not minetest.settings:get_bool(START_SETTING, true) or object then
+			if not minetest.settings:get_bool(START_SETTING, false) or object then
 				return
 			end
 			if mod_storage:get_string(START_ID_KEY) ~= ""

@@ -1,3 +1,1 @@
-dragemod_startdrage (Tæmmet og sadlet startdrage ved indlogning) bool true
-dragemod_fremkomst (Naturlig dragefremkomst: fra, sjælden, normal eller hyppig) enum normal fra,sjaelden,normal,hyppig
-dragemod_bestandloft (Blødt loft for indlæste drager uden navneskilt; 0 giver intet artspecifikt loft) int 3 0 1000
+dragemod_fremkomst (Naturlig dragefremkomst: Ingen, sjælden, normal eller hyppig) enum normal ingen,sjaelden,normal,hyppig

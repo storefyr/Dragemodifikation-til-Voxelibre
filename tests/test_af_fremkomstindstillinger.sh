@@ -49,15 +49,20 @@ APP_DIR="$HOME/.var/app/org.luanti.luanti/.minetest"
 [ "$2" = 'org.luanti.luanti' ]
 [ "$3" = '--config' ]
 [ -f "$4" ]
-grep -q '^dragemod_fremkomst = fra$' "$4"
+grep -q '^dragemod_fremkomst = ingen$' "$4"
+grep -q '^dragemod_bestandloft = 0$' "$4"
+grep -q '^dragemod_startdrage = false$' "$4"
 [ -f "$APP_DIR/mods/dragemod/spawn.lua" ]
 [ -f "$APP_DIR/mods/dragemod/settingtypes.txt" ]
+grep -q '^dragemod_fremkomst .*enum normal ingen,sjaelden,normal,hyppig$' "$APP_DIR/mods/dragemod/settingtypes.txt"
+! grep -q '^dragemod_startdrage' "$APP_DIR/mods/dragemod/settingtypes.txt"
+! grep -q '^dragemod_bestandloft' "$APP_DIR/mods/dragemod/settingtypes.txt"
 grep -q '^load_mod_dragemod = true$' "$APP_DIR"/worlds/dragemod-pr26-test-*/world.mt
 printf 'Mock Luanti kontrollerede fremkomstindstillingerne og testverdenen.\n'
 __MOCK_FLATPAK__
 chmod +x "$MOCK_BIN/flatpak"
 
-HOME="$HOME_DIR" PATH="$MOCK_BIN:/usr/bin:/bin" FIXTURE_ARCHIVE="$FIXTURE_ARCHIVE" COMMAND_LOG="$COMMAND_LOG" DRAGEMOD_TEST_ARCHIVE_SHA256="$ARCHIVE_SHA" sh "$REPO/scripts/afproev-fremkomstindstillinger.sh"
+HOME="$HOME_DIR" PATH="$MOCK_BIN:/usr/bin:/bin" FIXTURE_ARCHIVE="$FIXTURE_ARCHIVE" COMMAND_LOG="$COMMAND_LOG" DRAGEMOD_TEST_COMMIT="$COMMIT" DRAGEMOD_TEST_ARCHIVE_SHA256="$ARCHIVE_SHA" sh "$REPO/scripts/afproev-fremkomstindstillinger.sh"
 
 cmp "$WORK/original/mod.conf" "$APP_DIR/mods/dragemod/mod.conf"
 test ! -e "$APP_DIR/mods/dragemod/spawn.lua"

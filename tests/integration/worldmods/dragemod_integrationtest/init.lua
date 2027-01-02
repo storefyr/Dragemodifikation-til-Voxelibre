@@ -35,7 +35,7 @@ local function check_spawn_registration()
 	end
 	spawn.setup(mobs, minetest.settings, "dragemod:drage")
 	local expected_chance = tonumber(minetest.settings:get("dragemod_test_expected_chance")) or 0
-	local expected_cap = tonumber(minetest.settings:get("dragemod_test_expected_cap")) or 3
+	local expected_cap = tonumber(minetest.settings:get("dragemod_test_expected_cap")) or 0
 	if expected_chance == 0 then
 		assert(definition == nil, "Naturlig dragefremkomst skulle være deaktiveret")
 		return

@@ -287,7 +287,7 @@ minetest = {
 }
 
 function minetest.settings:get_bool(name, default)
-	if name == "dragemod_startdrage" then
+	if name == "dragemod_startdrage" and start_dragon_enabled ~= nil then
 		return start_dragon_enabled
 	end
 	return default
@@ -780,7 +780,7 @@ test("naturlig fremkomst følger får i alle oververdensbiomer", function()
 	assert_equal(spawn_definition.chance, 120)
 	assert_equal(spawn_definition.interval, 30)
 	assert_equal(spawn_definition.aoc, 3)
-	assert_equal(spawn_definition.soft_cap, 3)
+	assert_equal(spawn_definition.soft_cap, nil)
 	assert_equal(spawn_definition.min_height, mcl_vars.mg_overworld_min)
 	assert_equal(spawn_definition.max_height, mcl_vars.mg_overworld_max)
 	assert_equal(mob_definition.can_despawn, false)
@@ -788,6 +788,7 @@ end)
 
 test("fremkomstmenuens værdier og standardværdi", function()
 	local cases = {
+		{value = "ingen", chance = 0},
 		{value = "fra", chance = 0},
 		{value = "sjaelden", chance = 60},
 		{value = "normal", chance = 120},
@@ -814,12 +815,12 @@ test("bestandloftets grænser og validering", function()
 	assert_equal(cap("5"), 5)
 	assert_equal(cap("0"), nil)
 	assert_equal(cap("2.9"), 2)
-	assert_equal(cap("-1"), 3)
-	assert_equal(cap("1001"), 3)
-	assert_equal(cap("ugyldig"), 3)
+	assert_equal(cap("-1"), nil)
+	assert_equal(cap("1001"), nil)
+	assert_equal(cap("ugyldig"), nil)
 end)
 
-test("fra registrerer ingen naturlig fremkomst", function()
+test("ingen registrerer ingen naturlig fremkomst", function()
 	local calls = 0
 	local mobs = {}
 	function mobs:spawn_setup(definition)
@@ -827,7 +828,7 @@ test("fra registrerer ingen naturlig fremkomst", function()
 	end
 	local disabled = spawn_settings.setup(
 		mobs,
-		settings_with({dragemod_fremkomst = "fra"}),
+		settings_with({dragemod_fremkomst = "ingen"}),
 		DRAGON_NAME
 	)
 	assert_equal(disabled, nil)
@@ -837,13 +838,22 @@ test("fra registrerer ingen naturlig fremkomst", function()
 	assert_equal(calls, 1)
 end)
 
-test("settingtypes deklarerer alle modindstillinger", function()
+test("settingtypes deklarerer kun fremkomstindstillingen", function()
 	local file = assert(io.open("settingtypes.txt", "r"))
 	local content = file:read("*a")
 	file:close()
-	assert_equal(content:find("dragemod_startdrage", 1, true) ~= nil, true)
-	assert_equal(content:find("enum normal fra,sjaelden,normal,hyppig", 1, true) ~= nil, true)
-	assert_equal(content:find("int 3 0 1000", 1, true) ~= nil, true)
+	assert_equal(content:find("dragemod_startdrage", 1, true), nil)
+	assert_equal(content:find("dragemod_bestandloft", 1, true), nil)
+	assert_equal(content:find("Ingen, sjælden, normal eller hyppig", 1, true) ~= nil, true)
+	assert_equal(content:find("enum normal ingen,sjaelden,normal,hyppig", 1, true) ~= nil, true)
+end)
+
+test("startdrage er deaktiveret som standard", function()
+	start_dragon_enabled = nil
+	start_grounds = {{x = 3, y = 63, z = 0}}
+	join_player_callback(make_player("spiller"))
+	assert_equal(#spawn_calls, 0)
+	assert_equal(mod_storage_data.start_dragon_spawned, nil)
 end)
 
 test("første spiller får én tæmmet og sadlet startdrage", function()
