@@ -2,8 +2,8 @@
 set -eu
 
 APP_ID=org.luanti.luanti
-MOD_SHA=277f2ac53fceb4099c0cf5bc51273fc8c42d0889
-MOD_ARCHIVE_SHA256=febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6
+MOD_SHA=9387ab2efba1c2a41d00a43cc9fbafeebf1f5d06
+MOD_ARCHIVE_SHA256=414cc9c09d15ffb1d422b9e6239812231f2c8695db18551ac293fc55bce13e45
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 VOXELIBRE_ARCHIVE_SHA256=3ed8ba7e8e961506de03b32cf5d8064819fe1da5cac145040596caecb9fbae98
 BILLEDANALYSE_SHA=bf671d4ca29225b105b9a926feaa64f59e95fab7
@@ -47,7 +47,7 @@ Scriptet lukker selv Luanti og kontrollerer alle downloads med SHA-256. Der lave
 Brug: sh $0 [--sikkerhedskopi] [verdensnavn eller fuld verdenssti]
 Uden verdensargument vælges den eneste eksisterende verden. Hvis ingen verden findes, oprettes dragemod-verdenen.
 Tilvalget --sikkerhedskopi bruges kun for en værdifuld verden, hvis data skal bevares.
-Det er ikke en automatisk godkendelse: Startdrage, halsbånd, halebølge i hvile og under terrestrisk gang, montering, rytterkontakt, rotation, kamera og vinger skal kontrolleres i spillet.
+Det er ikke en automatisk godkendelse: Drage, halsbånd, halebølge i hvile og under terrestrisk gang, montering, rytterkontakt, rotation, kamera og vinger skal kontrolleres i spillet.
 __PURPOSE__
 }
 
@@ -306,7 +306,7 @@ else
 fi
 cat <<'__destination_instructions__'
 Validering i Luanti:
-1. Find den tæmmede og sadlede startdrage nær startpositionen. Kontrollér at halsbåndet er guldfarvet. Lad dragen stå stille, og følg hvilehalen gennem en hel rolig cyklus. Den skal bevæge sig svagt gennem hele halekæden uden store udsving.
+1. Placér en drage med gydeæg. Den er tæmmet og tilhører spilleren. Montér en sadel med højreklik, og kontrollér at halsbåndet er guldfarvet. Lad dragen stå stille, og følg hvilehalen gennem en hel rolig cyklus. Den skal bevæge sig svagt gennem hele halekæden uden store udsving.
 2. Højreklik med tom hånd for at stige op, og brug C for tredjepersonskamera. Gå fremad på fladt land, og se dragen fra siden, så hele halen kan ses.
 3. Følg halen under gang. Den skal bruge samme rolige hvileanimation som før montering, med samme amplitude og fasehastighed gennem hele halekæden. Halespidsen skal bevæge sig op og ned uden at skifte til en hurtigere ganganimation eller svinge voldsomt.
 4. Tag det første skærmbillede med F12 fra siden, når halespidsen er hævet, og det andet skærmbillede med F12 fra samme position, når halespidsen er sænket.

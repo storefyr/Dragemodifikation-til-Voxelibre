@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-MOD_SHA=277f2ac53fceb4099c0cf5bc51273fc8c42d0889
-MOD_ARCHIVE_SHA256=febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6
+MOD_SHA=9387ab2efba1c2a41d00a43cc9fbafeebf1f5d06
+MOD_ARCHIVE_SHA256=414cc9c09d15ffb1d422b9e6239812231f2c8695db18551ac293fc55bce13e45
 IMAGE=docker.io/library/ubuntu:24.04
 RESULT_DIR=
 LOG=
@@ -117,7 +117,7 @@ podman run --rm \
 		python3 tests/test_billedanalyse.py
 		printf "\n=== Integration ===\n"
 		sh tests/integration/run.sh
-		DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
+		DRAGEMOD_TEST_FREQUENCY=overbefolket DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
 		DRAGEMOD_TEST_UPGRADE_FROM=d3b612133d565c6dd1507502ad7ab0297aa2c03c DRAGEMOD_TEST_RELOGIN_DISTANCE=200 sh tests/integration/run.sh
 		printf "\n=== Statiske visuelle kontroller ===\n"
 		DRAGEMOD_VISUAL_OUTPUT=/result/static sh tests/visual/run.sh

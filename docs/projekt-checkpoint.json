@@ -2,7 +2,7 @@
   "format": 2,
   "depot": "storefyr/Dragemodifikation-til-Voxelibre",
   "standardgren": "main",
-  "aktuel_pr": 26,
+  "aktuel_pr": 27,
   "formaal": "Integreret main er gyldig uden aktiv PR, når den mergede aktuel_pr's head er forfader til HEAD. En åben aktuel_pr skal registreres før online CI; nye og flyttede åbne PR'er kræver udtrykkelig vurdering.",
   "krævede_pr": [
     {
@@ -70,6 +70,12 @@
       "branch": "vibe/zenity-installation-opdatering-a58f79",
       "sha": "18953d847e21314513cd3a3d3bde0a1ffd0df27b",
       "formaal": "Integreret Zenity-installation og manuel opdatering for Flatpak"
+    },
+    {
+      "pr": 26,
+      "branch": "vibe/dragefremkomst-indstillinger-a58f79",
+      "sha": "5c2fcb9c5ae5f5ef6f633e4c61b66d468b407d09",
+      "formaal": "Integreret fremkomstmenu med overbefolket og Session22-versionsgrundlag"
     }
   ],
   "tilbagetrukne_heads": [
@@ -84,6 +90,10 @@
     {
       "sha": "56e8fed8a98f1d2ed3420be622e7a7a06ba8bd0c",
       "aarsag": "Session17s main-baserede installationspind er erstattet af det integrerede PR16-grundlag"
+    },
+    {
+      "sha": "785235831373244fc4761c43a41b8b978f98c514",
+      "aarsag": "PR #24 blev lukket uden merge, og ContentDB-publicering er fravalgt; grenen bevares kun som historik"
     }
   ]
 }

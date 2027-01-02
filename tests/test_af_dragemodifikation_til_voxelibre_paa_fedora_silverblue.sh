@@ -4,8 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fedora-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-MOD_SHA=277f2ac53fceb4099c0cf5bc51273fc8c42d0889
-MOD_ARCHIVE_SHA256=febd9fd7a7d00b3d1d028c327dee06c22522d3230c2bfc3aabe79fb914a772b6
+MOD_SHA=9387ab2efba1c2a41d00a43cc9fbafeebf1f5d06
+MOD_ARCHIVE_SHA256=414cc9c09d15ffb1d422b9e6239812231f2c8695db18551ac293fc55bce13e45
 VOXELIBRE_SHA=4492ce6ff8d856daa4567abe2ea689f4e7a39842
 HOME_DIR="$WORK/home"
 MOCK_BIN="$WORK/bin"
@@ -151,6 +151,7 @@ grep -q '^Formål:' "$WORK/foerste-koersel.log"
 grep -Fq "Dragemod-version: $MOD_SHA" "$WORK/foerste-koersel.log"
 grep -Fq "codeload.github.com/storefyr/Dragemodifikation-til-Voxelibre/tar.gz/$MOD_SHA" "$COMMAND_LOG"
 grep -Fq 'Validering i Luanti:' "$WORK/foerste-koersel.log"
+grep -Fq 'Placér en drage med gydeæg' "$WORK/foerste-koersel.log"
 grep -Fq 'hvilehalen gennem en hel rolig cyklus' "$WORK/foerste-koersel.log"
 grep -Fq 'uden store udsving' "$WORK/foerste-koersel.log"
 grep -Fq 'tredje skærmbillede med F12 fra siden i hvile' "$WORK/foerste-koersel.log"
