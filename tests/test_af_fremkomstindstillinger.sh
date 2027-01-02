@@ -4,7 +4,7 @@ set -eu
 REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WORK=$(mktemp -d /tmp/dragemod-fremkomst-test-XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-COMMIT=e9593e910e2fc40d92bf511a581094ca6dc767ca
+COMMIT=98272a8e2fc75c4113bf0fb2fe1bd549da7d8f9d
 ROOT_NAME="Dragemodifikation-til-Voxelibre-$COMMIT"
 FIXTURE_ROOT="$WORK/fixture/$ROOT_NAME"
 mkdir -p "$FIXTURE_ROOT/scripts"
