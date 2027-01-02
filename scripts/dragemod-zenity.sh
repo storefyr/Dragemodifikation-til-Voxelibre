@@ -56,7 +56,7 @@ Brug: sh dragemod-zenity.sh
 Scriptet finder nyeste annoterede mærkat med navnet sessionN-destinationsgodkendt,
 verificerer commit-SHA og arkivets SHA-256 og opdaterer kun mods/dragemod.
 Verdener, world.mt og modvalg ændres ikke. Luanti skal være lukket under opdateringen.
-På Fedora Silverblue startes scriptet automatisk i toolbox, når Zenity kun findes der.
+På Fedora Silverblue findes en eksisterende toolboxcontainer med Zenity automatisk.
 __HELP__
 	exit 0
 fi
@@ -66,14 +66,44 @@ if [ "$#" -ne 0 ]; then
 	exit 2
 fi
 
+find_toolbox() {
+	TOOLBOX_CONTAINER=
+	if toolbox run sh -c 'command -v zenity' >/dev/null 2>&1; then
+		return 0
+	fi
+	if ! command -v podman >/dev/null 2>&1; then
+		return 1
+	fi
+	CONTAINERS=$(podman ps -a --format '{{.Names}}' 2>/dev/null) || return 1
+	for CONTAINER in $CONTAINERS; do
+		if toolbox run --container "$CONTAINER" sh -c 'command -v zenity' >/dev/null 2>&1; then
+			TOOLBOX_CONTAINER=$CONTAINER
+			return 0
+		fi
+	done
+	return 1
+}
+
 if [ "${DRAGEMOD_TOOLBOX_REEXEC:-0}" != '1' ] && ! command -v zenity >/dev/null 2>&1 && command -v toolbox >/dev/null 2>&1; then
 	SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-	exec toolbox run env DRAGEMOD_TOOLBOX_REEXEC=1 sh "$SCRIPT_DIR/$(basename -- "$0")"
+	if ! find_toolbox; then
+		show_error 'En eksisterende toolboxcontainer med Zenity kunne ikke findes. Opret en med toolbox create, og installér Zenity med toolbox run sudo dnf install zenity.'
+		exit 1
+	fi
+	if [ -n "$TOOLBOX_CONTAINER" ]; then
+		exec toolbox run --container "$TOOLBOX_CONTAINER" env DRAGEMOD_TOOLBOX_REEXEC=1 DRAGEMOD_TOOLBOX_CONTAINER="$TOOLBOX_CONTAINER" sh "$SCRIPT_DIR/$(basename -- "$0")"
+	fi
+	exec toolbox run env DRAGEMOD_TOOLBOX_REEXEC=1 DRAGEMOD_TOOLBOX_CONTAINER= sh "$SCRIPT_DIR/$(basename -- "$0")"
 fi
 
 in_toolbox() {
 	[ "${DRAGEMOD_TOOLBOX_REEXEC:-0}" = '1' ] || [ -f /run/.toolboxenv ]
 }
+
+TOOLBOX_RUN='toolbox run'
+if [ -n "${DRAGEMOD_TOOLBOX_CONTAINER:-}" ]; then
+	TOOLBOX_RUN="toolbox run --container $DRAGEMOD_TOOLBOX_CONTAINER"
+fi
 
 for TOOL in curl python3 zenity mktemp; do
 	if ! command -v "$TOOL" >/dev/null 2>&1; then
@@ -82,11 +112,11 @@ for TOOL in curl python3 zenity mktemp; do
 			mktemp) PACKAGE=coreutils ;;
 		esac
 		if in_toolbox; then
-			show_error "Kommandoen $TOOL mangler i toolbox. Kør: toolbox run sudo dnf install $PACKAGE"
+			show_error "Kommandoen $TOOL mangler i toolbox. Kør: $TOOLBOX_RUN sudo dnf install $PACKAGE"
 		elif command -v apt-get >/dev/null 2>&1; then
 			show_error "Kommandoen $TOOL mangler. Kør: sudo apt install $PACKAGE"
 		else
-			show_error "Kommandoen $TOOL mangler. Kør: toolbox run sudo dnf install $PACKAGE"
+			show_error "Kommandoen $TOOL mangler. Kør: $TOOLBOX_RUN sudo dnf install $PACKAGE"
 		fi
 		exit 1
 	fi

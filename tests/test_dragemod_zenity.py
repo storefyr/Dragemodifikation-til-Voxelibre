@@ -303,7 +303,7 @@ exec /usr/bin/mv "$@"
         self.assertIn("Ingen nedgradering", (self.log / "zenity.log").read_text(encoding="utf-8"))
         self.assert_installed(self.new)
 
-    def test_toolbox_reexec_uses_host_flatpak(self):
+    def run_toolbox_script(self, default_status):
         host_bin = self.work / "host-bin"
         toolbox_bin = self.work / "toolbox-bin"
         host_bin.mkdir()
@@ -315,11 +315,31 @@ exec /usr/bin/mv "$@"
             self.assertIsNotNone(source, tool)
             (host_bin / tool).symlink_to(source)
         (toolbox_bin / "zenity").symlink_to(self.mock_bin / "zenity")
+        podman = host_bin / "podman"
+        podman.write_text(r'''#!/bin/sh
+set -eu
+printf '%s\n' "$*" >> "$MOCK_LOG/podman.log"
+[ "${1:-}" = "ps" ]
+printf '%s\n' "${MOCK_TOOLBOX_CONTAINER:-fedora-toolbox-44}"
+''', encoding="utf-8")
+        podman.chmod(0o755)
         toolbox = host_bin / "toolbox"
         toolbox.write_text(r'''#!/bin/sh
 set -eu
 printf '%s\n' "$*" >> "$MOCK_LOG/toolbox.log"
 [ "${1:-}" = "run" ] && shift
+container=
+if [ "${1:-}" = "--container" ]; then
+	container=$2
+	shift 2
+fi
+if [ -z "$container" ] && [ "${MOCK_TOOLBOX_DEFAULT_STATUS:-0}" -ne 0 ]; then
+	printf 'Error: container fedora-toolbox-45 not found\n' >&2
+	exit "$MOCK_TOOLBOX_DEFAULT_STATUS"
+fi
+if [ -n "$container" ] && [ "$container" != "${MOCK_TOOLBOX_CONTAINER:-fedora-toolbox-44}" ]; then
+	exit 1
+fi
 export PATH="$MOCK_TOOLBOX_BIN:$MOCK_HOST_BIN"
 exec "$@"
 ''', encoding="utf-8")
@@ -336,15 +356,31 @@ exec flatpak "$@"
             {
                 "MOCK_HOST_BIN": str(host_bin),
                 "MOCK_TOOLBOX_BIN": str(toolbox_bin),
+                "MOCK_TOOLBOX_DEFAULT_STATUS": str(default_status),
+                "MOCK_TOOLBOX_CONTAINER": "fedora-toolbox-44",
             },
             path=str(host_bin),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_installed(self.old)
-        self.assertIn("DRAGEMOD_TOOLBOX_REEXEC=1", (self.log / "toolbox.log").read_text(encoding="utf-8"))
         spawn_log = (self.log / "flatpak-spawn.log").read_text(encoding="utf-8")
         self.assertIn("--host flatpak info", spawn_log)
         self.assertIn("--host flatpak ps", spawn_log)
+        return result
+
+    def test_toolbox_reexec_uses_host_flatpak(self):
+        self.run_toolbox_script(0)
+        self.assertIn("DRAGEMOD_TOOLBOX_REEXEC=1", (self.log / "toolbox.log").read_text(encoding="utf-8"))
+
+    def test_toolbox_reexec_finds_existing_container(self):
+        self.run_toolbox_script(1)
+        toolbox_log = (self.log / "toolbox.log").read_text(encoding="utf-8")
+        self.assertIn(
+            "run --container fedora-toolbox-44 env DRAGEMOD_TOOLBOX_REEXEC=1 "
+            "DRAGEMOD_TOOLBOX_CONTAINER=fedora-toolbox-44",
+            toolbox_log,
+        )
+        self.assertIn("ps -a --format {{.Names}}", (self.log / "podman.log").read_text(encoding="utf-8"))
 
     def test_help_needs_no_network_or_flatpak(self):
         help_bin = self.work / "help-bin"
